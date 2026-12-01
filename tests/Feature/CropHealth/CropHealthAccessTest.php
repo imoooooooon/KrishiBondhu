@@ -27,6 +27,8 @@ class CropHealthAccessTest extends TestCase
             $this->get(route('guidance.crop-health.create')),
             $this->get(route('guidance.crop-health.show', $record)),
             $this->post(route('guidance.crop-health.store')),
+            $this->post(route('guidance.crop-health.retry', $record)),
+            $this->get(route('guidance.crop-health.photo', $record)),
         ] as $response) {
             $response->assertRedirect(route('login'));
         }
@@ -41,23 +43,30 @@ class CropHealthAccessTest extends TestCase
         $this->actingAs($buyer)->get(route('guidance.crop-health.create'))->assertForbidden();
         $this->actingAs($buyer)->post(route('guidance.crop-health.store'))->assertForbidden();
         $this->actingAs($buyer)->get(route('guidance.crop-health.show', $record))->assertForbidden()->assertDontSee('Secret tomato');
+        $this->actingAs($buyer)->post(route('guidance.crop-health.retry', $record))->assertForbidden();
+        $this->actingAs($buyer)->get(route('guidance.crop-health.photo', $record))->assertForbidden();
     }
 
-    public function test_another_farmer_gets_not_found_and_sees_nothing(): void
+    public function test_another_farmer_gets_not_found_and_sees_or_changes_nothing(): void
     {
-        $record = CropHealthRecord::factory()->create(['crop_name' => 'Secret tomato', 'description' => 'Private note about my field.']);
+        $record = CropHealthRecord::factory()->failed()->create(['crop_name' => 'Secret tomato', 'description' => 'Private note about my field.']);
+        $intruder = $this->farmer();
 
-        $this->actingAs($this->farmer())->get(route('guidance.crop-health.show', $record))
-            ->assertNotFound()
-            ->assertDontSee('Secret tomato')
-            ->assertDontSee('Private note about my field.');
+        foreach ([
+            $this->actingAs($intruder)->get(route('guidance.crop-health.show', $record)),
+            $this->actingAs($intruder)->post(route('guidance.crop-health.retry', $record)),
+            $this->actingAs($intruder)->get(route('guidance.crop-health.photo', $record)),
+        ] as $response) {
+            $response->assertNotFound()->assertDontSee('Secret tomato')->assertDontSee('Private note about my field.');
+        }
+        $this->assertSame([CropHealthRecord::STATUS_FAILED, 1], [$record->fresh()->status, $record->fresh()->attempt_count]);
     }
 
-    public function test_the_owner_sees_status_and_own_input_but_no_photo_path_or_ai_output(): void
+    public function test_the_owner_sees_their_input_but_never_the_photo_path_or_unchecked_items(): void
     {
         $farmer = $this->farmer();
         $record = CropHealthRecord::factory()->for($farmer, 'farmer')
-            ->completed(['possible_problems' => ['Unchecked AI text that must not be shown yet']])
+            ->completed(['possible_problems' => ['Unchecked AI text that is not a complete problem']])
             ->create(['crop_name' => 'Brinjal', 'crop_stage' => 'flowering', 'affected_part' => 'fruit_or_grain', 'spread' => 'most_of_field']);
 
         $this->actingAs($farmer)->get(route('guidance.crop-health.show', $record))
@@ -66,8 +75,9 @@ class CropHealthAccessTest extends TestCase
             ->assertSee('Ready')
             ->assertSeeInOrder(['Flowering', 'Fruit or grain', 'Most of the field', 'Brown spots with yellow edges'])
             ->assertSee('not a confirmed diagnosis')
+            ->assertSee(route('guidance.crop-health.photo', $record))
             ->assertDontSee($record->photo_path)
-            ->assertDontSee(CropHealthRecord::PHOTO_DIRECTORY)
+            ->assertDontSee(CropHealthRecord::PHOTO_DIRECTORY.'/')
             ->assertDontSee('Unchecked AI text');
     }
 

@@ -105,7 +105,7 @@ class CropHealthAiTest extends TestCase
         Http::assertSentCount(1);
 
         $this->actingAs($record->farmer)->get(route('guidance.crop-health.show', $record))
-            ->assertOk()->assertSee('Ready')->assertSee('Guidance is ready')
+            ->assertOk()->assertSee('Ready')->assertSee('Early blight')
             ->assertSee('not a confirmed diagnosis'); // the application's own fixed notice
     }
 
@@ -254,7 +254,7 @@ class CropHealthAiTest extends TestCase
         $this->assertSame([CropHealthRecord::STATUS_FAILED, $expectedCode, null, null], [$record->status, $record->error_code, $record->guidance, $record->completed_at]);
         $this->actingAs($record->farmer)->get(route('guidance.crop-health.show', $record))
             ->assertSee('Guidance could not be generated')
-            ->assertDontSee('Guidance is ready');
+            ->assertDontSee('What you can do now');
     }
 
     public function test_a_code_fence_is_removed_and_extra_keys_are_dropped_and_text_trimmed(): void

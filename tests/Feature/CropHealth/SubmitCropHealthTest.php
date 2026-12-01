@@ -86,7 +86,7 @@ class SubmitCropHealthTest extends TestCase
         $this->actingAs($farmer)->get(route('guidance.crop-health.show', $record))
             ->assertOk()
             ->assertSee('Guidance could not be generated')
-            ->assertSee('Your answers and photo have been saved.')
+            ->assertSee('The AI guidance service is not set up correctly on this website yet.')
             ->assertSee('Failed')
             ->assertDontSee($record->photo_path);
         Http::assertNothingSent();
