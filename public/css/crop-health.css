@@ -1,0 +1,26 @@
+/*
+ | Crop disease identification (F16). Loaded only by resources/views/guidance/crop-health/*.
+ | Only what the shared components cannot express; colours, sizes and radii come from tokens.css.
+ */
+
+/* Farmer-written text wraps instead of breaking the layout on phones. */
+.crop-health-text, .crop-health-text h1 { overflow-wrap: anywhere; }
+.crop-health-text--lines { white-space: pre-line; }
+
+/* Form */
+.crop-health-form__section { display: grid; gap: var(--space-5); }
+.crop-health-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.crop-health-file { padding-block: 10px; height: auto; }
+
+/* Result page: status on the left, the farmer's own input on the right (below on phones). */
+.crop-health-layout { display: grid; gap: var(--space-8); align-items: start; }
+@media (min-width: 850px) { .crop-health-layout { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); } }
+.crop-health-facts { display: grid; gap: var(--space-3); margin: 0; }
+.crop-health-facts > div { display: grid; gap: var(--space-1); }
+.crop-health-facts dt { color: var(--fg-muted); font-size: var(--fs-callout); }
+.crop-health-facts dd { margin: 0; min-width: 0; }
+
+/* History list */
+.crop-health-records { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.crop-health-record { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; justify-content: space-between; }
+.crop-health-record p { margin: 0; }
