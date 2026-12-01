@@ -97,6 +97,18 @@ class CropHealthController extends Controller
         return $back;
     }
 
+    /**
+     * Start an F19 treatment record from this check: open the existing treatment form with the problem filled in.
+     * The record is looked up and checked here on the server, so a farmer cannot fill the form from someone else's
+     * check. Nothing is saved: the farmer writes what was actually done and presses Save on the F19 form.
+     */
+    public function treatment(CropHealthRecord $record): RedirectResponse
+    {
+        Gate::authorize('view', $record);
+
+        return redirect()->route('treatments.create')->withInput($record->treatmentDraft());
+    }
+
     /** The private crop photo: only its owner gets it, checked on every request. */
     public function photo(CropHealthRecord $record, CropListingPhotoService $photos): Response
     {

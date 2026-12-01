@@ -35,6 +35,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/guidance/crop-health', [CropHealthController::class, 'store'])->middleware('throttle:5,1,crop-health-create')->name('guidance.crop-health.store');
     Route::post('/guidance/crop-health/{record}/retry', [CropHealthController::class, 'retry'])->middleware('throttle:6,1,crop-health-retry')->name('guidance.crop-health.retry');
     Route::get('/guidance/crop-health/{record}/photo', [CropHealthController::class, 'photo'])->name('guidance.crop-health.photo');
+    // F19 link. POST: it writes the form values into the session.
+    Route::post('/guidance/crop-health/{record}/treatment', [CropHealthController::class, 'treatment'])->name('guidance.crop-health.treatment');
 });
 
 // AI guidance: animal health — F17

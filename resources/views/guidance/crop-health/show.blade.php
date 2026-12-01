@@ -105,6 +105,15 @@
                         @endif
                     @endforeach
                     @endif
+
+                    <x-ui.card class="stack stack-sm">
+                        <h2 class="t-title-3 crop-health-heading"><x-ui.icon name="heart-pulse" size="20" /> {{ __('Keep a treatment record') }}</h2>
+                        <p class="t-callout t-muted">{{ __('When you treat this crop, save what you did and when, with a follow-up reminder. Your crop and description are filled in for you; you write the treatment yourself.') }}</p>
+                        <form method="POST" action="{{ route('guidance.crop-health.treatment', $record) }}">
+                            @csrf
+                            <x-ui.button type="submit" size="md" variant="secondary" icon="plus">{{ __('Start a treatment record') }}</x-ui.button>
+                        </form>
+                    </x-ui.card>
                 @elseif ($record->isInProgress())
                     <x-ui.alert tone="info" role="status" :title="__('Preparing your guidance')">
                         {{ __('This can take up to half a minute. This page will check again by itself.') }}
