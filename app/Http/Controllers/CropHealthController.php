@@ -46,16 +46,23 @@ class CropHealthController extends Controller
         return view('guidance.crop-health.create', ['submissionToken' => Str::isUuid($previous) ? $previous : (string) Str::uuid()]);
     }
 
-    /** Save the farmer's input and photo as a pending assessment, then show it. */
+    /**
+     * Save the farmer's input and photo, then ask the AI service straight away (bounded by a time limit).
+     * A repeated form (same token) is not processed again. Whatever happens, the farmer lands on the result page.
+     */
     public function store(StoreCropHealthRequest $request): RedirectResponse
     {
-        [$record] = $this->assessments->createRecord(
+        [$record, $created] = $this->assessments->createRecord(
             $request->user(),
             $request->assessmentFields(),
             $request->validated('submission_token'),
             $request->file('photo'),
             app()->getLocale(),
         );
+
+        if ($created) {
+            $this->assessments->process($record);
+        }
 
         return redirect()->route('guidance.crop-health.show', $record);
     }

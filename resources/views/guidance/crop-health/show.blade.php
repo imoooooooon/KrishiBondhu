@@ -4,7 +4,11 @@
     checked (F16 T4/T5). The private photo path is never printed.
 --}}
 <x-layouts.app :title="__('Crop health check for :crop', ['crop' => $record->crop_name])">
-    <x-slot:head><link rel="stylesheet" href="{{ asset('css/crop-health.css').'?v='.@filemtime(public_path('css/crop-health.css')) }}"></x-slot:head>
+    <x-slot:head>
+        <link rel="stylesheet" href="{{ asset('css/crop-health.css').'?v='.@filemtime(public_path('css/crop-health.css')) }}">
+        {{-- While another request is still asking the AI service, look again every 5 seconds (no JavaScript needed). --}}
+        @if ($record->isInProgress())<meta http-equiv="refresh" content="5">@endif
+    </x-slot:head>
 
     <div class="container">
         <x-ui.page-header :title="__('Crop health check for :crop', ['crop' => $record->crop_name])" class="crop-health-text">
@@ -24,9 +28,21 @@
 
         <div class="crop-health-layout">
             <div class="stack">
-                @if ($record->status === \App\Models\CropHealthRecord::STATUS_PENDING)
+                @if ($record->isCompleted())
+                    <x-ui.alert tone="success" role="status" :title="__('Guidance is ready')">
+                        {{ __('Guidance for this check has been made and saved. Showing it on this page is still being built.') }}
+                    </x-ui.alert>
+                @elseif ($record->isInProgress())
+                    <x-ui.alert tone="info" role="status" :title="__('Preparing your guidance')">
+                        {{ __('This can take up to half a minute. This page will check again by itself.') }}
+                    </x-ui.alert>
+                @elseif ($record->isFailed() || $record->isStuck())
+                    <x-ui.alert tone="danger" :title="__('Guidance could not be generated')">
+                        {{ __('Your answers and photo have been saved. Trying again is still being built.') }}
+                    </x-ui.alert>
+                @else
                     <x-ui.alert tone="info" role="status" :title="__('Your check has been saved')">
-                        {{ __('AI guidance is not available yet, so no guidance has been made for this check. Your answers and photo are kept privately.') }}
+                        {{ __('Guidance has not been generated for this check yet. Your answers and photo are kept privately.') }}
                     </x-ui.alert>
                 @endif
                 <x-ui.alert tone="info">

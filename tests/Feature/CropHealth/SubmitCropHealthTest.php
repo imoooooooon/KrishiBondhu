@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\CropHealth;
 
+use App\Exceptions\AiGuidanceException;
 use App\Models\CropHealthRecord;
 use App\Models\Role;
 use App\Models\User;
@@ -16,7 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
-/** F16 T3: submitting a crop health check: validation, the private photo, duplicates and cleanup. No AI call yet. */
+/** F16: submitting a crop health check: validation, the private photo, duplicates and cleanup (no AI key here). */
 class SubmitCropHealthTest extends TestCase
 {
     use RefreshDatabase;
@@ -25,7 +26,10 @@ class SubmitCropHealthTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
-        Http::preventStrayRequests(); // nothing in T3 may call an outside service
+        Http::preventStrayRequests();
+        // These tests are about saving a check. With no AI key, processing fails honestly without any HTTP call;
+        // the AI behaviour itself is tested in CropHealthAiTest.
+        config(['services.gemini.api_key' => null]);
     }
 
     private function farmer(): User
@@ -69,7 +73,8 @@ class SubmitCropHealthTest extends TestCase
 
         $record = CropHealthRecord::sole();
         $response->assertRedirect(route('guidance.crop-health.show', $record));
-        $this->assertSame([$farmer->id, CropHealthRecord::STATUS_PENDING, 0, 'en'], [$record->farmer_id, $record->status, $record->attempt_count, $record->locale]);
+        $this->assertSame([$farmer->id, 'en'], [$record->farmer_id, $record->locale]);
+        $this->assertSame([CropHealthRecord::STATUS_FAILED, 1, AiGuidanceException::NOT_CONFIGURED], [$record->status, $record->attempt_count, $record->error_code]);
         $this->assertSame(['Boro rice', 'vegetative', 'leaf', 'patches'], [$record->crop_name, $record->crop_stage, $record->affected_part, $record->spread]);
         $this->assertNull($record->guidance);
 
@@ -80,9 +85,9 @@ class SubmitCropHealthTest extends TestCase
 
         $this->actingAs($farmer)->get(route('guidance.crop-health.show', $record))
             ->assertOk()
-            ->assertSee('Your check has been saved')
-            ->assertSee('AI guidance is not available yet')
-            ->assertSee('Waiting')
+            ->assertSee('Guidance could not be generated')
+            ->assertSee('Your answers and photo have been saved.')
+            ->assertSee('Failed')
             ->assertDontSee($record->photo_path);
         Http::assertNothingSent();
     }
@@ -108,7 +113,7 @@ class SubmitCropHealthTest extends TestCase
         ]))->assertRedirect();
 
         $record = CropHealthRecord::sole();
-        $this->assertSame([$farmer->id, CropHealthRecord::STATUS_PENDING, 0, null, null, null],
+        $this->assertSame([$farmer->id, CropHealthRecord::STATUS_FAILED, 1, null, null, AiGuidanceException::NOT_CONFIGURED],
             [$record->farmer_id, $record->status, $record->attempt_count, $record->guidance, $record->ai_model, $record->error_code]);
         $this->assertNotSame('crop-health-photos/someone-else.jpg', $record->photo_path);
     }

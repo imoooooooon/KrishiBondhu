@@ -1,6 +1,6 @@
 {{--
     "Check a crop problem" form (route guidance.crop-health.create, Farmer role). F16. Controller: CropHealthController@create.
-    Saves the assessment as "waiting". The AI guidance itself is added in F16 T4, so the page does not promise it yet.
+    Saves the assessment, then the controller asks the AI service once (CropHealthController@store).
     A photo file cannot be kept after a validation error (browsers do not allow it), so the farmer is asked to choose it again.
 --}}
 <x-layouts.app :title="__('Check a crop problem')" narrow>
@@ -56,7 +56,7 @@
             </section>
 
             <x-ui.alert tone="info">
-                {{ __('Your check and photo are saved privately. When AI guidance is switched on, your crop details and photo will be sent to an AI service (Google Gemini) to write the guidance. Your name and phone number are not sent.') }}
+                {{ __('Your crop details and photo will be sent to an AI service (Google Gemini) to write the guidance. Your name and phone number are not sent.') }}
             </x-ui.alert>
 
             <div class="cluster">
