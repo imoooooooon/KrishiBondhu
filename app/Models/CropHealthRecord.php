@@ -49,6 +49,11 @@ class CropHealthRecord extends Model
 
     public const PHOTO_DIRECTORY = 'crop-health-photos';
 
+    public const PER_PAGE = 10;
+
+    /** Dates are shown in Bangladesh time. */
+    public const TIMEZONE = 'Asia/Dhaka';
+
     // shortcut: fixed limits instead of a config file, because nobody needs to change them per server yet; move to config/ if that changes.
     public const MAX_ATTEMPTS = 3;
 
@@ -201,5 +206,64 @@ class CropHealthRecord extends Model
         $readyAt = $this->last_attempt_at->copy()->addSeconds(self::RETRY_COOLDOWN_SECONDS);
 
         return now()->lt($readyAt) ? (int) ceil(now()->diffInSeconds($readyAt, true)) : 0;
+    }
+
+    /** @return array<string, string> code => label in the page language, for the form */
+    public static function cropStageLabels(): array
+    {
+        return array_map(fn (string $label) => __($label), self::CROP_STAGES);
+    }
+
+    /** @return array<string, string> */
+    public static function affectedPartLabels(): array
+    {
+        return array_map(fn (string $label) => __($label), self::AFFECTED_PARTS);
+    }
+
+    /** @return array<string, string> */
+    public static function spreadLabels(): array
+    {
+        return array_map(fn (string $label) => __($label), self::SPREADS);
+    }
+
+    public function cropStageLabel(): string
+    {
+        return __(self::CROP_STAGES[$this->crop_stage] ?? 'Not sure');
+    }
+
+    public function affectedPartLabel(): string
+    {
+        return __(self::AFFECTED_PARTS[$this->affected_part] ?? 'Not sure');
+    }
+
+    public function spreadLabel(): string
+    {
+        return __(self::SPREADS[$this->spread] ?? 'Not sure');
+    }
+
+    public function statusLabel(): string
+    {
+        return match (true) {
+            $this->isCompleted() => __('Ready'),
+            $this->isFailed(), $this->isStuck() => __('Failed'),
+            $this->isInProgress() => __('In progress'),
+            default => __('Waiting'),
+        };
+    }
+
+    /** Badge colour for the status (design system tones). */
+    public function statusTone(): string
+    {
+        return match (true) {
+            $this->isCompleted() => 'success',
+            $this->isFailed(), $this->isStuck() => 'danger',
+            default => 'info',
+        };
+    }
+
+    /** Request date and time in Bangladesh time, in the page language. */
+    public function requestedAtForDisplay(): string
+    {
+        return $this->created_at->timezone(self::TIMEZONE)->translatedFormat('j M Y, g:i a');
     }
 }
