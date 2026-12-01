@@ -78,17 +78,23 @@ class CropHealthResultTest extends TestCase
     }
 
     #[DataProvider('photosThatCannotBeJudged')]
-    public function test_a_photo_that_cannot_be_judged_names_no_problems_even_if_some_were_saved(string $quality, string $message): void
+    public function test_a_photo_that_cannot_be_judged_shows_only_our_fixed_advice_and_no_ai_text(string $quality, string $message): void
     {
-        // Saved data that should never exist (problems for an unclear photo): the page still names none.
+        // Even if the saved answer has problems, symptoms and care text, none of the AI's words are shown for it.
         $record = CropHealthRecord::factory()->completed(['photo_quality' => $quality])->create();
 
         $this->show($record)
             ->assertSee('No possible problems could be named')
             ->assertSee($message)
+            ->assertSee('Take a new photo in daylight, close to the sick part')
+            ->assertSee('contact your local Upazila Agriculture Office')
+            ->assertSee('not a confirmed diagnosis') // our fixed notice stays
             ->assertDontSee('Possible problems')
             ->assertDontSee('Early blight')
-            ->assertSee('What you can do now');
+            ->assertDontSee('Brown spots with yellow edges on lower leaves.') // AI symptoms
+            ->assertDontSee('Remove badly affected lower leaves.')           // AI care step
+            ->assertDontSee('Do not water the leaves in the evening.')       // AI prevention
+            ->assertDontSee('Spots spread to most plants within a few days.'); // AI referral text
     }
 
     public function test_a_damaged_saved_result_still_renders_safely(): void

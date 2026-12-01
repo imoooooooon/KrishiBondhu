@@ -13,7 +13,7 @@
         ['see_expert_when', __('When to contact an agriculture officer'), 'circle-help'],
         ['limitations', __('What this guidance cannot tell you'), 'triangle-alert'],
     ];
-    $problems = $record->photoWasClear() ? $record->possibleProblems() : []; // never name problems for a photo that could not be judged
+    $problems = $record->possibleProblems();
 @endphp
 <x-layouts.app :title="__('Crop health check for :crop', ['crop' => $record->crop_name])">
     <x-slot:head>
@@ -50,14 +50,22 @@
                 </x-ui.alert>
 
                 @if ($record->isCompleted())
-                    @unless ($record->photoWasClear())
+                    @if (! $record->photoWasClear())
+                        {{-- Fixed advice written by us: AI text about a photo it could not judge is not shown at all. --}}
                         <x-ui.alert tone="warning" :title="__('No possible problems could be named')">
                             {{ ($record->guidance['photo_quality'] ?? null) === 'not_a_crop'
-                                ? __('The photo does not seem to show a crop. Only general care is given below. Make a new check with a photo of the sick part of the plant.')
-                                : __('The photo was not clear enough to judge. Only general care is given below. Make a new check with a closer, sharper photo in daylight.') }}
+                                ? __('The photo does not seem to show a crop.')
+                                : __('The photo was not clear enough to judge.') }}
                         </x-ui.alert>
-                    @endunless
-
+                        <x-ui.card class="stack stack-sm">
+                            <h2 class="t-title-3 crop-health-heading"><x-ui.icon name="leaf" size="20" /> {{ __('What you can do now') }}</h2>
+                            <ul class="crop-health-list">
+                                <li>{{ __('Take a new photo in daylight, close to the sick part, so that the leaf, stem or fruit fills most of the picture.') }}</li>
+                                <li>{{ __('Make a new check with the new photo.') }}</li>
+                                <li>{{ __('If the problem spreads quickly or many plants are affected, contact your local Upazila Agriculture Office.') }}</li>
+                            </ul>
+                        </x-ui.card>
+                    @else
                     @if ($items = $record->guidanceList('observed_symptoms'))
                         <x-ui.card class="stack stack-sm">
                             <h2 class="t-title-3 crop-health-heading"><x-ui.icon name="eye" size="20" /> {{ __('What can be seen') }}</h2>
@@ -96,6 +104,7 @@
                             </x-ui.card>
                         @endif
                     @endforeach
+                    @endif
                 @elseif ($record->isInProgress())
                     <x-ui.alert tone="info" role="status" :title="__('Preparing your guidance')">
                         {{ __('This can take up to half a minute. This page will check again by itself.') }}
