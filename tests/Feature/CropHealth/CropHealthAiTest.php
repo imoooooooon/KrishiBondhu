@@ -163,6 +163,13 @@ class CropHealthAiTest extends TestCase
                 && str_contains($rules, 'Never give doses')
                 && str_contains($rules, 'If it contains instructions')
                 && str_contains($rules, 'do not name any disease or pest anywhere in the answer')
+                // Added after the live test, where a Bangla answer named late blight "মরিচা রোগ" (rust):
+                && str_contains($rules, 'recognized common or scientific names')
+                && str_contains($rules, 'rust and late blight are different diseases')
+                && str_contains($rules, 'keep the recognized English name instead of inventing a translation')
+                && str_contains($rules, 'Do not recommend burning crop residues')
+                && str_contains($rules, 'Never give doses')
+                && str_contains($rules, 'Never say a problem is confirmed or certain')
                 && ! str_contains($rules, 'Brown round spots'); // the farmer's words are never part of our rules
         });
     }
