@@ -137,6 +137,19 @@ class CropHealthAccessTest extends TestCase
             ->assertSee(route('guidance.crop-health.create'));
     }
 
+    public function test_the_pages_render_in_bangla_for_a_bangla_speaking_farmer(): void
+    {
+        $farmer = User::factory()->withRoles(Role::FARMER)->create(['locale' => 'bn']);
+        $record = CropHealthRecord::factory()->for($farmer, 'farmer')->completed(['photo_quality' => 'unclear'])->create(['crop_stage' => 'flowering']);
+
+        $this->actingAs($farmer)->get(route('guidance.crop-health.index'))->assertOk()->assertSee('আমার ফসল স্বাস্থ্য যাচাই')->assertDontSee('My crop health checks');
+        $this->actingAs($farmer)->get(route('guidance.crop-health.create'))->assertOk()
+            ->assertSee('ফসলের সমস্যা যাচাই করুন')->assertSee('চারা')->assertSee('জমির বেশির ভাগ')->assertDontSee('Which part looks sick?');
+        $this->actingAs($farmer)->get(route('guidance.crop-health.show', $record))->assertOk()
+            ->assertSee('এটি নিশ্চিত রোগনির্ণয় নয়')->assertSee('ফুল আসছে')->assertSee('কোনো সম্ভাব্য সমস্যার নাম বলা যায়নি')
+            ->assertDontSee('No possible problems could be named');
+    }
+
     public function test_animal_health_routes_are_still_planned(): void
     {
         $this->actingAs($this->farmer())->get(route('guidance.animal-health.index'))->assertOk()->assertSee('guidance.animal-health.index');
