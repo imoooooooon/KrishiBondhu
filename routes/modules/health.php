@@ -8,7 +8,6 @@ use App\Http\Controllers\VetDirectoryController;
 use App\Http\Controllers\VetProfileController;
 use App\Http\Controllers\VetVisitRequestController;
 use App\Http\Controllers\VisitRequestController;
-use App\Models\CropHealthRecord;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -30,10 +29,10 @@ Route::middleware('auth')->group(function () {
 });
 
 // Crop disease identification — F16. Signed in here; the Farmer role and ownership are checked by CropHealthRecordPolicy.
-// Submitting is not built yet: store stays on PlannedController (501), and only farmers can reach it.
+// Each new assessment stores a photo (and later calls the AI service), so it is rate limited per account.
 Route::middleware('auth')->group(function () {
     Route::resource('guidance/crop-health', CropHealthController::class)->only(['index', 'create', 'show'])->names('guidance.crop-health')->parameters(['crop-health' => 'record']);
-    Route::post('/guidance/crop-health', [PlannedController::class, 'store'])->middleware('can:create,'.CropHealthRecord::class)->name('guidance.crop-health.store');
+    Route::post('/guidance/crop-health', [CropHealthController::class, 'store'])->middleware('throttle:5,1,crop-health-create')->name('guidance.crop-health.store');
 });
 
 // AI guidance: animal health — F17

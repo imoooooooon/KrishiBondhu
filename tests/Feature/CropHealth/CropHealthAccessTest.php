@@ -127,21 +127,6 @@ class CropHealthAccessTest extends TestCase
             ->assertSee(route('guidance.crop-health.create'));
     }
 
-    public function test_the_form_cannot_be_sent_yet_and_a_direct_post_creates_nothing(): void
-    {
-        $farmer = $this->farmer();
-
-        $this->actingAs($farmer)->get(route('guidance.crop-health.create'))
-            ->assertOk()
-            ->assertSee('Not available yet')
-            ->assertSee('<fieldset disabled', false)
-            ->assertDontSee('type="submit"', false);
-
-        $this->actingAs($farmer)->post(route('guidance.crop-health.store'), ['crop_name' => 'Rice'])
-            ->assertStatus(501);
-        $this->assertSame(0, CropHealthRecord::count());
-    }
-
     public function test_animal_health_routes_are_still_planned(): void
     {
         $this->actingAs($this->farmer())->get(route('guidance.animal-health.index'))->assertOk()->assertSee('guidance.animal-health.index');

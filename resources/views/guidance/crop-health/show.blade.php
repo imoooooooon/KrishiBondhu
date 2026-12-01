@@ -23,9 +23,16 @@
         </p>
 
         <div class="crop-health-layout">
-            <x-ui.alert tone="info">
-                {{ __('Guidance from this check is preliminary. It is not a confirmed diagnosis. For a serious problem, contact your local agriculture officer.') }}
-            </x-ui.alert>
+            <div class="stack">
+                @if ($record->status === \App\Models\CropHealthRecord::STATUS_PENDING)
+                    <x-ui.alert tone="info" role="status" :title="__('Your check has been saved')">
+                        {{ __('AI guidance is not available yet, so no guidance has been made for this check. Your answers and photo are kept privately.') }}
+                    </x-ui.alert>
+                @endif
+                <x-ui.alert tone="info">
+                    {{ __('Guidance from this check is preliminary. It is not a confirmed diagnosis. For a serious problem, contact your local agriculture officer.') }}
+                </x-ui.alert>
+            </div>
 
             <x-ui.card class="stack">
                 <h2 class="t-title-3">{{ __('What you told us') }}</h2>
