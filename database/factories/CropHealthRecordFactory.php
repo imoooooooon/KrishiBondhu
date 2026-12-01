@@ -7,11 +7,12 @@ use App\Models\CropHealthRecord;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
  * Test crop disease identification requests (F16). Default: a new, pending request.
- * photo_path is only a name; no file is written (tests that read the photo store one themselves).
+ * photo_path is only a name; no file is written unless withPhoto() is used.
  *
  * Example: CropHealthRecord::factory()->for($farmer, 'farmer')->failed()->create();
  *
@@ -36,8 +37,8 @@ class CropHealthRecordFactory extends Factory
         ];
     }
 
-    /** An answered request. The guidance shape is defined by CropHealthService (F16 T4). */
-    public function completed(array $guidance = ['limitations' => ['This is preliminary guidance, not a confirmed diagnosis.']]): static
+    /** An answered request with a small, valid result in CropHealthService's structure (or the given changes). */
+    public function completed(array $guidance = []): static
     {
         return $this->state([
             'status' => CropHealthRecord::STATUS_COMPLETED,
@@ -45,7 +46,19 @@ class CropHealthRecordFactory extends Factory
             'last_attempt_at' => now(),
             'completed_at' => now(),
             'ai_model' => 'test-model',
-            'guidance' => $guidance,
+            'guidance' => array_merge([
+                'photo_quality' => 'clear',
+                'observed_symptoms' => ['Brown spots with yellow edges on lower leaves.'],
+                'possible_problems' => [[
+                    'name' => 'Early blight', 'kind' => 'disease',
+                    'matching_signs' => 'Brown spots with rings fit this disease.',
+                    'how_to_check' => 'Look for rings inside the spots on the oldest leaves.',
+                ]],
+                'care_steps' => ['Remove badly affected lower leaves.'],
+                'prevention' => ['Do not water the leaves in the evening.'],
+                'limitations' => ['This is not a confirmed diagnosis.'],
+                'see_expert_when' => ['Spots spread to most plants within a few days.'],
+            ], $guidance),
         ]);
     }
 
@@ -58,6 +71,17 @@ class CropHealthRecordFactory extends Factory
             'last_attempt_at' => now()->subMinutes(10),
             'error_code' => $errorCode,
         ]);
+    }
+
+    /** With a real (tiny) JPEG at photo_path on the private disk. Call Storage::fake('local') first in tests. */
+    public function withPhoto(): static
+    {
+        return $this->afterCreating(function (CropHealthRecord $record) {
+            $image = imagecreatetruecolor(16, 10);
+            ob_start();
+            imagejpeg($image);
+            Storage::disk('local')->put($record->photo_path, ob_get_clean());
+        });
     }
 
     /** A request that another web request is working on right now. */

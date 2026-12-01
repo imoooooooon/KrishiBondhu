@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\AiGuidanceException;
 use Database\Factories\CropHealthRecordFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -259,6 +260,79 @@ class CropHealthRecord extends Model
             $this->isFailed(), $this->isStuck() => 'danger',
             default => 'info',
         };
+    }
+
+    /**
+     * A simple message about why the last attempt failed, built from our own safe error code.
+     * The provider's raw error text is never shown. Same wording as F15 where the meaning is the same.
+     */
+    public function failureMessage(): string
+    {
+        if ($this->isStuck()) {
+            return __('The last attempt did not finish. Your observations have been saved. Please try again.');
+        }
+
+        return match ($this->error_code) {
+            AiGuidanceException::NOT_CONFIGURED,
+            AiGuidanceException::INVALID_CREDENTIALS,
+            AiGuidanceException::ACCESS_DENIED,
+            AiGuidanceException::MODEL_UNAVAILABLE => __('The AI guidance service is not set up correctly on this website yet. Your observations have been saved. Please try again later.'),
+            AiGuidanceException::RATE_LIMITED => __('The AI service is very busy right now. Your observations have been saved. Please try again in a few minutes.'),
+            AiGuidanceException::PROVIDER_REJECTED => __('The AI service could not give guidance for this request. Your observations have been saved. You can try again, or make a new request with a clearer description.'),
+            AiGuidanceException::INVALID_RESPONSE => __('The AI service gave an answer we could not use. Your observations have been saved. Please try again.'),
+            AiGuidanceException::PHOTO_MISSING => __('The saved photo could not be read. Please make a new request and choose the photo again.'),
+            default => __('We could not generate guidance right now. Your observations have been saved. Please try again later.'),
+        };
+    }
+
+    /** The photo is private: this URL goes through CropHealthController@photo, which checks the owner. */
+    public function photoUrl(): string
+    {
+        return route('guidance.crop-health.photo', $this);
+    }
+
+    /**
+     * One list of text items from the saved guidance, e.g. guidanceList('care_steps'). Always a list of strings,
+     * so the result page never breaks on a missing or damaged list.
+     *
+     * @return list<string>
+     */
+    public function guidanceList(string $key): array
+    {
+        $items = $this->guidance[$key] ?? [];
+
+        return is_array($items) ? array_values(array_filter($items, 'is_string')) : [];
+    }
+
+    /**
+     * The saved possible problems, keeping only complete ones (each value a string).
+     *
+     * @return list<array{name: string, kind: string, matching_signs: string, how_to_check: string}>
+     */
+    public function possibleProblems(): array
+    {
+        $problems = $this->guidance['possible_problems'] ?? [];
+        $fields = ['name', 'kind', 'matching_signs', 'how_to_check'];
+
+        return is_array($problems) ? array_values(array_filter($problems, fn ($problem) => is_array($problem)
+            && count(array_filter(array_intersect_key($problem, array_flip($fields)), 'is_string')) === count($fields))) : [];
+    }
+
+    /** Was the photo clear enough for the AI to name possible problems? Anything unknown counts as not clear. */
+    public function photoWasClear(): bool
+    {
+        return ($this->guidance['photo_quality'] ?? null) === 'clear';
+    }
+
+    public static function problemKindLabel(string $kind): string
+    {
+        return __(match ($kind) {
+            'disease' => 'Disease',
+            'pest' => 'Pest',
+            'nutrient' => 'Nutrient problem',
+            'water_or_weather' => 'Water or weather',
+            default => 'Other',
+        });
     }
 
     /** Request date and time in Bangladesh time, in the page language. */
