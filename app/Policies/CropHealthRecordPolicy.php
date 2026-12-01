@@ -23,6 +23,7 @@ class CropHealthRecordPolicy
         return $user->hasRole(Role::FARMER);
     }
 
+    /** The result page and the private photo. */
     public function view(User $user, CropHealthRecord $record): Response
     {
         if (! $user->hasRole(Role::FARMER)) {
@@ -30,5 +31,11 @@ class CropHealthRecordPolicy
         }
 
         return $user->id === $record->farmer_id ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    /** Same people as view(). WHEN a retry is allowed is a rule of the record: CropHealthRecord::canRetry(). */
+    public function retry(User $user, CropHealthRecord $record): Response
+    {
+        return $this->view($user, $record);
     }
 }

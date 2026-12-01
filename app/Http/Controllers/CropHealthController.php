@@ -5,17 +5,19 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CropHealth\StoreCropHealthRequest;
 use App\Models\CropHealthRecord;
 use App\Services\CropHealthService;
+use App\Services\CropListingPhotoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * F16: crop disease identification. Routes: routes/modules/health.php (guidance.crop-health.*).
  *
  * Coordinates only: who may act -> CropHealthRecordPolicy, valid input -> StoreCropHealthRequest,
- * saving -> CropHealthService. The AI call, the photo page and retry are added in later tasks.
+ * saving and the AI call -> CropHealthService. Nothing about Gemini is in this class.
  */
 class CropHealthController extends Controller
 {
@@ -72,5 +74,42 @@ class CropHealthController extends Controller
         Gate::authorize('view', $record);
 
         return view('guidance.crop-health.show', ['record' => $record]);
+    }
+
+    /** Try a failed check again with the SAME saved answers and photo. POST only: it calls the AI service. */
+    public function retry(CropHealthRecord $record): RedirectResponse
+    {
+        Gate::authorize('retry', $record);
+
+        $back = redirect()->route('guidance.crop-health.show', $record);
+
+        if (! $record->canRetry()) {
+            return $back->withErrors(['retry' => __('This request cannot be tried again. Make a new request instead.')]);
+        }
+
+        if (($wait = $record->retryWaitSeconds()) > 0) {
+            return $back->withErrors(['retry' => trans_choice('Please wait :count second before trying again.|Please wait :count seconds before trying again.', $wait, ['count' => $wait])]);
+        }
+
+        // process() claims the record first; if another request claimed it a moment ago, nothing is sent twice.
+        $this->assessments->process($record);
+
+        return $back;
+    }
+
+    /** The private crop photo: only its owner gets it, checked on every request. */
+    public function photo(CropHealthRecord $record, CropListingPhotoService $photos): Response
+    {
+        Gate::authorize('view', $record);
+
+        $bytes = $photos->read($record->photo_path);
+        abort_if($bytes === null, 404);
+
+        return response($bytes, 200, [
+            'Content-Type' => 'image/jpeg',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+            'Content-Length' => (string) strlen($bytes),
+        ]);
     }
 }

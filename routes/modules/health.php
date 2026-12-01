@@ -29,10 +29,12 @@ Route::middleware('auth')->group(function () {
 });
 
 // Crop disease identification — F16. Signed in here; the Farmer role and ownership are checked by CropHealthRecordPolicy.
-// Each new assessment stores a photo (and later calls the AI service), so it is rate limited per account.
+// Each new check and each retry calls the AI service, so both are rate limited per account (5 and 6 per minute).
 Route::middleware('auth')->group(function () {
     Route::resource('guidance/crop-health', CropHealthController::class)->only(['index', 'create', 'show'])->names('guidance.crop-health')->parameters(['crop-health' => 'record']);
     Route::post('/guidance/crop-health', [CropHealthController::class, 'store'])->middleware('throttle:5,1,crop-health-create')->name('guidance.crop-health.store');
+    Route::post('/guidance/crop-health/{record}/retry', [CropHealthController::class, 'retry'])->middleware('throttle:6,1,crop-health-retry')->name('guidance.crop-health.retry');
+    Route::get('/guidance/crop-health/{record}/photo', [CropHealthController::class, 'photo'])->name('guidance.crop-health.photo');
 });
 
 // AI guidance: animal health — F17
