@@ -15,6 +15,13 @@ class CropHealthRecordLifecycleTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The database keeps whole seconds only; a test that crossed into the next second would see 29 s instead of 30 s.
+        $this->freezeSecond();
+    }
+
     public function test_the_same_submission_token_is_saved_only_once_per_farmer(): void
     {
         $first = CropHealthRecord::factory()->create();
