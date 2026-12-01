@@ -335,6 +335,22 @@ class CropHealthRecord extends Model
         });
     }
 
+    /**
+     * The three F19 treatment-form fields this check can fill in: the farmer's OWN words only. No AI suggestion is
+     * copied, and what was actually done (notes, dates, status) is always typed by the farmer.
+     * F16's limits (crop 100, description 2000) already fit F19's (subject 120, problem 2000), so nothing is cut.
+     *
+     * @return array{category: string, subject_name: string, problem: string}
+     */
+    public function treatmentDraft(): array
+    {
+        return [
+            'category' => TreatmentRecord::CATEGORY_CROP,
+            'subject_name' => $this->crop_name,
+            'problem' => $this->description,
+        ];
+    }
+
     /** Request date and time in Bangladesh time, in the page language. */
     public function requestedAtForDisplay(): string
     {
