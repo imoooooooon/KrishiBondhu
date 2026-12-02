@@ -38,7 +38,7 @@ class StoreCropListingRequest extends FormRequest
     {
         $toAscii = array_combine(CropListing::BANGLA_DIGITS, str_split('0123456789'));
         $normalised = [];
-        foreach (['quantity', 'price_per_unit', 'harvest_date'] as $key) {
+        foreach (['quantity', 'price_per_unit', 'harvest_date', 'bulk_min_quantity', 'bulk_min_unit_price'] as $key) {
             if (is_string($this->input($key))) {
                 $normalised[$key] = trim(strtr($this->input($key), $toAscii));
             }
@@ -73,7 +73,25 @@ class StoreCropListingRequest extends FormRequest
             'delivery_options' => ['required', 'array', 'min:1', 'max:'.count(CropListing::DELIVERY_METHODS)],
             'delivery_options.*' => ['required', 'string', 'distinct', Rule::in(CropListing::DELIVERY_METHODS)],
             'delivery_notes' => ['nullable', 'string', 'max:300'],
+            // F3 bulk offers. "bulk_settings" is a hidden marker the form always sends: without it (an older form)
+            // the saved bulk settings are kept as they are. With it, an unticked box turns bulk offers off and clears
+            // both values, even if a forged request still sends them.
+            'bulk_settings' => ['nullable', 'in:1'],
+            'accepts_bulk_offers' => ['nullable', 'boolean'],
+            'bulk_min_quantity' => ['exclude_unless:accepts_bulk_offers,1', 'bail', 'required', 'string', 'regex:'.self::QUANTITY_FORMAT, $this->positiveAtMost(CropListing::MAX_QUANTITY)],
+            'bulk_min_unit_price' => ['exclude_unless:accepts_bulk_offers,1', 'bail', 'required', 'string', 'regex:'.self::PRICE_FORMAT, $this->positiveAtMost(CropListing::MAX_PRICE)],
         ];
+    }
+
+    /** F3: the form has the bulk section AND its box is ticked. */
+    protected function bulkRequested(): bool
+    {
+        return $this->filled('bulk_settings') && (string) $this->input('accepts_bulk_offers') === '1';
+    }
+
+    private function isWellFormed(string $field, string $format): bool
+    {
+        return is_string($this->input($field)) && preg_match($format, $this->input($field)) === 1;
     }
 
     /**
@@ -101,6 +119,20 @@ class StoreCropListingRequest extends FormRequest
                 if ($this->input('unit_code') === 'piece' && is_string($quantity) && preg_match(self::QUANTITY_FORMAT, $quantity)
                     && rtrim(strstr($quantity, '.') ?: '', '.0') !== '') {
                     $validator->errors()->add('quantity', __('Pieces are counted in whole numbers. Remove the decimal part.'));
+                }
+
+                // F3: a bulk threshold in pieces is a whole number, and the private minimum is never above the price.
+                if ($this->bulkRequested()) {
+                    $errors = $validator->errors();
+                    if ($this->input('unit_code') === 'piece' && $this->isWellFormed('bulk_min_quantity', self::QUANTITY_FORMAT)
+                        && ! $errors->has('bulk_min_quantity') && ! BigDecimal::of($this->input('bulk_min_quantity'))->getFractionalPart()->isZero()) {
+                        $errors->add('bulk_min_quantity', __('Pieces are counted in whole numbers. Remove the decimal part.'));
+                    }
+                    if ($this->isWellFormed('price_per_unit', self::PRICE_FORMAT) && $this->isWellFormed('bulk_min_unit_price', self::PRICE_FORMAT)
+                        && ! $errors->has('bulk_min_unit_price')
+                        && BigDecimal::of($this->input('bulk_min_unit_price'))->isGreaterThan($this->input('price_per_unit'))) {
+                        $errors->add('bulk_min_unit_price', __('Your lowest bulk price cannot be higher than your price per unit.'));
+                    }
                 }
 
                 // Reject photos with too many pixels before any decoding work starts.
@@ -140,6 +172,12 @@ class StoreCropListingRequest extends FormRequest
             $data['quality_grade'] = $grade;
         }
 
+        // F3: only a form with the bulk section changes the bulk settings; ticked = both values, unticked = none.
+        if ($this->filled('bulk_settings')) {
+            $data['bulk_min_quantity'] = $this->bulkRequested() ? $this->validated('bulk_min_quantity') : null;
+            $data['bulk_min_unit_price'] = $this->bulkRequested() ? $this->validated('bulk_min_unit_price') : null;
+        }
+
         return $data;
     }
 
@@ -161,7 +199,7 @@ class StoreCropListingRequest extends FormRequest
     public function submittedText(): array
     {
         return $this->only(['crop_name', 'quality_description', 'quality_grade', 'harvest_date', 'quantity', 'unit_code',
-            'price_per_unit', 'public_area', 'delivery_notes', 'delivery_options']);
+            'price_per_unit', 'public_area', 'delivery_notes', 'delivery_options', 'accepts_bulk_offers', 'bulk_min_quantity', 'bulk_min_unit_price']);
     }
 
     public function messages(): array
@@ -176,6 +214,10 @@ class StoreCropListingRequest extends FormRequest
             'quantity.regex' => __('Enter the quantity as a plain number, like 250 or 12.5 (at most 3 decimal places, no commas).'),
             'price_per_unit.regex' => __('Enter the price as a plain number, like 35 or 35.50 (at most 2 decimal places, no commas or ৳).'),
             'delivery_options.required' => __('Choose at least one delivery option.'),
+            'bulk_min_quantity.required' => __('Enter the smallest quantity for a bulk offer, or untick “Accept bulk offers”.'),
+            'bulk_min_quantity.regex' => __('Enter the quantity as a plain number, like 50 or 12.5 (at most 3 decimal places, no commas).'),
+            'bulk_min_unit_price.required' => __('Enter your lowest bulk price, or untick “Accept bulk offers”.'),
+            'bulk_min_unit_price.regex' => __('Enter the price as a plain number, like 32 or 32.50 (at most 2 decimal places, no commas or ৳).'),
             'photos.required' => __('Add at least one photo of the crop.'),
             'photos.max' => __('You can add at most :max photos.'),
             'photos.*.uploaded' => __('Photo :position did not finish uploading, probably because it is too large for the server. Choose a smaller photo (5 MB or less).'),
@@ -203,6 +245,8 @@ class StoreCropListingRequest extends FormRequest
             'delivery_options' => __('delivery options'),
             'delivery_options.*' => __('delivery option'),
             'delivery_notes' => __('delivery notes'),
+            'bulk_min_quantity' => __('bulk order quantity'),
+            'bulk_min_unit_price' => __('lowest bulk price'),
             'photos' => __('photos'),
         ];
     }

@@ -104,3 +104,8 @@ html:not(.js) .js-only { display: none !important; }
     .planned-toast:not([hidden]) { animation: planned-toast-in var(--duration-base) var(--ease-standard, ease-out); }
     @keyframes planned-toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 }
+
+/* ---- F3: bulk offer settings (owner) ---------------------------------------------------------------- */
+.listing-form__bulk { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+.listing-private { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-2); }
+.listing-private .icon { color: var(--accent-fg); flex: none; }

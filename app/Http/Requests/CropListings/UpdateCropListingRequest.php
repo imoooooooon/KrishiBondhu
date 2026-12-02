@@ -3,6 +3,7 @@
 namespace App\Http\Requests\CropListings;
 
 use App\Models\CropListing;
+use Brick\Math\BigDecimal;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -61,6 +62,17 @@ class UpdateCropListingRequest extends StoreCropListingRequest
                     $validator->errors()->add('photos', __('Keep at least one photo, or add a new one.'));
                 } elseif ($final > CropListing::MAX_PHOTOS) {
                     $validator->errors()->add('photos', __('A listing can have at most :max photos. Remove some before adding more.', ['max' => CropListing::MAX_PHOTOS]));
+                }
+            },
+            // F3: an older form without the bulk section keeps the saved bulk settings, so a new price must not
+            // fall below the saved private minimum (nothing is lowered silently; the owner decides).
+            function (Validator $validator) {
+                $floor = $this->listing()->bulk_min_unit_price;
+                $price = $this->input('price_per_unit');
+                if (! $this->filled('bulk_settings') && $floor !== null && ! $validator->errors()->has('price_per_unit')
+                    && is_string($price) && preg_match('/^\d{1,7}(\.\d{1,2})?\z/', $price)
+                    && BigDecimal::of($price)->isLessThan((string) $floor)) {
+                    $validator->errors()->add('price_per_unit', __('This price is below your lowest bulk price. Lower your lowest bulk price too, or turn off bulk offers.'));
                 }
             },
         ];

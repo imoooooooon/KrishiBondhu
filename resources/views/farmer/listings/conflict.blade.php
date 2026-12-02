@@ -50,7 +50,7 @@
                     @include('crop-listings._status-badge')
                 </div>
                 <p class="t-title-3 listing-text">{{ $listing->crop_name }}</p>
-                @include('crop-listings._facts')
+                @include('crop-listings._facts', ['showPrivate' => true])
             </x-ui.card>
 
             <x-ui.card tone="surface" class="stack">
