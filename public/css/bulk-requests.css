@@ -1,0 +1,33 @@
+/*
+ | Bulk requests (F2). Loaded only on the bulk request pages, after crop-listings.css (which gives
+ | .listing-facts, .listing-text and the form section layout). Semantic tokens only, so dark mode works.
+ */
+
+.bulk-tabs { --cluster-gap: var(--space-2); margin-bottom: var(--space-6); }
+.bulk-link-text { color: var(--accent-fg); }
+.bulk-inline { --cluster-gap: var(--space-2); }
+.bulk-inline .icon { color: var(--accent-fg); }
+
+/* Request page: the decision area first, the request details beside it on wide screens and below on phones. */
+.bulk-layout { display: grid; gap: var(--space-8); align-items: start; }
+@media (min-width: 960px) {
+    .bulk-layout { grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); }
+}
+.bulk-section { display: grid; gap: var(--space-4); align-content: start; }
+
+/* Offer cards: the same field order on every card, so offers can be compared on a phone without a table. */
+.bulk-offers { display: grid; gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
+.bulk-offer { display: grid; gap: var(--space-4); }
+.bulk-offer--selected { box-shadow: inset 0 0 0 2px var(--success-border); }
+.bulk-offer--unavailable { background: var(--subtle); }
+.bulk-offer__price { display: grid; gap: var(--space-1); }
+.bulk-offer__price .price { font-size: var(--fs-display); line-height: 1.1; color: var(--accent-fg); }
+
+/* Confirmation boxes (select an offer, close the request) and the permanent award receipt. */
+.bulk-confirm { display: grid; gap: var(--space-4); box-shadow: inset 0 0 0 2px var(--accent-border); }
+.bulk-confirm:focus, .bulk-confirm:target { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bulk-confirm--danger { box-shadow: inset 0 0 0 2px var(--danger-border); }
+.bulk-receipt { display: grid; gap: var(--space-4); box-shadow: inset 0 0 0 2px var(--success-border); }
+.bulk-total { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; margin: 0; }
+.bulk-total .price { font-weight: 600; }
+.bulk-requirements { list-style: disc; margin: var(--space-2) 0 0; padding-left: 1.25rem; display: grid; gap: var(--space-1); }
