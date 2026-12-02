@@ -49,8 +49,24 @@ so they are never presented as real Gemini output.
 | B-04 Lalbanu | [uumZxpJQRmI](https://unsplash.com/photos/uumZxpJQRmI) | Giordano Rossoni |
 | C-01 (tag H-1) | [pC6VTUligkU](https://unsplash.com/photos/pC6VTUligkU) | Andrei R. Popescu |
 | C-02 Dui Bon | [BfwqkjSMzoE](https://unsplash.com/photos/BfwqkjSMzoE) | Riccardo Vicidomini Varotto |
+| A-07 Sultan (F8, same photo as A-02) | [bCiXtXP8Jfs](https://unsplash.com/photos/bCiXtXP8Jfs) | Brad R |
 
 Each photo was checked by hand: it shows cattle, has no people, and is a free photo (not Unsplash+).
+
+## F8 demo family (Karim, 01700000001)
+
+`php artisan kb:demo-cattle seed` links Karim's demo cattle once, through the same rules as the family tree page.
+A parent you change or clear by hand is never put back by a later run. The links are fictional.
+
+| Animal | Mother | Father |
+| --- | --- | --- |
+| A-03 Chhoto (calf, the example to open) | A-01 Moni (linked) | External reference: "Demo semen batch S-018 (upazila AI centre)" |
+| A-01 Moni | A-06 Bulbuli (linked, archived) | A-07 Sultan (linked) |
+| A-06 Bulbuli (archived) | not recorded | A-07 Sultan (linked): Sultan appears twice in Chhoto's tree |
+| A-04 লালী | her F6 text (external) | A-02 Raja (linked; estimated age, so the age order is not verified) |
+| A-05 (tag T-05) | not recorded | not recorded |
+
+The command prints the family tree link for Chhoto (`/cattle/{id}/family-tree`).
 
 ## F1 demo crop listings
 

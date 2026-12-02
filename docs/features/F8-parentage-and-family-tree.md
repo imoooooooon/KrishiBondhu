@@ -311,4 +311,53 @@ Update the appropriate living docs, AI disclosure and §24 implementation record
 
 ## 24. Implementation record
 
-**Status: proposed.** Complete this section on the implementation branch. Record the reviewed commit and PR, migrations and routes actually shipped, F6 compatibility decisions, demo logins and verified KB IDs, test commands and outcomes, manual checks, unresolved risks and any differences from the proposal.
+Built by Emon with Claude Code on 3 December 2026, branch `emon/f8-parentage-and-family-tree`, issue #51 (see `docs/ai-usage.md`). This section records what was actually built and checked. Where it differs from the proposals above, this section wins.
+
+### 24.1 What was built
+
+| Area | Files |
+| --- | --- |
+| Schema (§12) | Migration `2026_12_03_200000_add_parent_links_to_cattle`: nullable `mother_id` / `father_id` → `cattle.id`, `restrictOnDelete`, one index each (created by the foreign keys; no duplicates). Existing parent text untouched |
+| Rules and reads (§9, §13, §14) | `App\Services\LineageService`: `updateParents()` (the only link writer), `assertProfileChangeKeepsLinks()` (F6 guard), `ancestors()` (the F9 reader), `parentsOf()`, `calvesOf()`, `candidatesFor()`, `lockHerd()`, `pathLabel()` |
+| Model | `Cattle::mother()`, `father()`, `scopeInHerdOf()`, `parentState()`, `externalParentText()` |
+| Pages (§6, §8) | `LineageController`, `UpdateParentsRequest`, `resources/views/cattle/family-tree.blade.php`, `_lineage-node`, `_parent-editor`, `_parents` (profile and edit page), styles in `public/css/cattle.css` |
+| F6 integration (§8, §9) | `CattleService::update()` takes the herd lock first and calls the guard; `UpdateCattleRequest::profileData()` never writes parent text; the F6 edit form shows parents read-only with **Manage parents** |
+| Demo (§19) | `kb:demo-cattle`: new fixture A-07 Sultan and the `lineage` plan in `database/seeders/data/cattle-demo-fixtures.php`, applied once |
+
+Routes: `cattle.family-tree` and `cattle.parents.update`, same URIs and names, moved inside `auth`; the PUT uses F6's `throttle:30,1,cattle-change`. No route was added or removed.
+
+### 24.2 Decisions and deviations
+
+| Spec | Built | Why |
+| --- | --- | --- |
+| §8 F6 edit "permit legacy edits only on unlinked slots" | The F6 edit form no longer writes parent text at all (registration still does). Parents of an existing animal change only on the family tree page | One writer for parents; an old form can never erase or override a link |
+| §13 lock order | Owner's `users` row `FOR UPDATE` first, then the calf, then the chosen parent (locking read); the loop check reads the herd's `id, mother_id, father_id` with a shared lock | Locking reads always see the newest committed rows, so no older snapshot is used |
+| §9 "unknown sex blocks a new link" | Applied to new links only; a kept link is not re-checked for sex (the F6 guard prevents the sex from changing while it is linked) | A keep never changes anything |
+| §8 large-herd picker | Native select of the herd's animals of the right sex (archived included, active first) plus a KB ID field | Course-size herds; the KB ID field reaches every animal |
+| §19 demo | Added one fixture, A-07 Sultan (reuses Raja's cached photo). Bulbuli is archived, so the command restores her, links her father and archives her again | Karim's herd had no bull old enough for a three-generation chain |
+| §16 unreadable branch | Shown as "Record unavailable"; nothing is logged | No logging convention exists in the project yet |
+| `Family tree` in Bangla | Kept F6's existing translation "বংশতালিকা" (spec draft: বংশবৃক্ষ) | One term across the app; change both together if the team prefers |
+
+### 24.3 Evidence (what actually ran)
+
+- **Automated:** 23 new tests in `tests/Feature/Lineage/` plus 1 new and 2 updated tests in `tests/Feature/Cattle/`, on the MySQL 8.4 test database. They cover A01–A12, A14–A18 and A19 (the demo-seeding part). `composer check` passes with **571 tests** (545 before F8).
+- **Concurrency (A13, A14):** `LineageConcurrencyTest` uses two real database connections and committed data. A second connection holds the herd lock with an uncommitted link. The app's write (a reverse link for A13, a sex change for A14) waits and times out. After the second connection commits, the app's retry re-reads and is refused. Final graphs: exactly one link, and the mother still female. This is lock evidence from two connections in one PHP process, not from two separate web requests.
+- **Migration:** applied, rolled back and applied again on the local development database with existing cattle. Indexes checked: `cattle_mother_id_foreign` and `cattle_father_id_foreign`, no duplicates.
+- **Query counts (A17):** the reader used 1 query for a tree with only parents and 3 queries for a full tree of 14 ancestors (fixture data). `EXPLAIN` was not run.
+- **Manual smoke run** with `curl` against `php artisan serve` and the seeded development database (no JavaScript, 3 December 2026):
+  - Chhoto's tree showed Moni, the external semen reference, Bulbuli (Archived) and Sultan twice. Moni's tree listed Chhoto as a calf.
+  - Linking T-05's mother to Bulbuli by KB ID saved, showed the "age order could not be verified" note, and Bulbuli then listed T-05. The old form then got 409, and clearing the link worked.
+  - Linking Chhoto as Moni's mother was refused (exact birth order), and Moni was unchanged.
+  - Salma got 404 for Karim's tree and profile.
+  - The tree rendered in Bangla.
+- **Not run, so not claimed:**
+  - a real browser check (360 px, dark theme, keyboard, focus after errors);
+  - two simultaneous web requests (the lock was tested on two connections from one process);
+  - `EXPLAIN` on the calves query;
+  - the teammate usability check in §18;
+  - review of the Bangla text by a fluent reader.
+
+### 24.4 Setup for teammates
+
+- `php artisan migrate` (adds `mother_id` and `father_id` to `cattle`).
+- Demo (development only, **delete before release**): `php artisan kb:demo-cattle seed` (or `php artisan db:seed --class=DemoSeeder`). Log in as Karim 01700000001 / `password`. The command prints Chhoto's family tree URL. See `docs/demo-assets.md` → "F8 demo family".
