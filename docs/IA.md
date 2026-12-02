@@ -137,13 +137,13 @@ File: `routes/modules/marketplace.php` · 41 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
-| `GET` | `/bulk-requests` | `bulk-requests.index` | F2 | Auth |
-| `POST` | `/bulk-requests` | `bulk-requests.store` | F2 | Buyer |
-| `GET` | `/bulk-requests/create` | `bulk-requests.create` | F2 | Buyer |
-| `GET` | `/bulk-requests/{bulkRequest}` | `bulk-requests.show` | F2 | Auth |
-| `POST` | `/bulk-requests/{bulkRequest}/bids` | `bulk-requests.bids.store` | F2 | Farmer |
-| `POST` | `/bulk-requests/{bulkRequest}/bids/{bid}/accept` | `bulk-requests.bids.accept` | F2 | Buyer |
-| `PATCH` | `/bulk-requests/{bulkRequest}/close` | `bulk-requests.close` | F2 | Buyer |
+| `GET` | `/bulk-requests` | `bulk-requests.index` | F2 | Auth (`?view=mine` for everyone; `open` and `my-bids` need the Farmer role) |
+| `POST` | `/bulk-requests` | `bulk-requests.store` | F2 | Auth (any account can buy; the poster is the request's buyer) |
+| `GET` | `/bulk-requests/create` | `bulk-requests.create` | F2 | Auth (any account can buy) |
+| `GET` | `/bulk-requests/{bulkRequest}` | `bulk-requests.show` | F2 | The request's buyer; a farmer while it takes offers or after offering; others 404 |
+| `POST` | `/bulk-requests/{bulkRequest}/bids` | `bulk-requests.bids.store` | F2 | Farmer (403 without the role or on your own request) |
+| `POST` | `/bulk-requests/{bulkRequest}/bids/{bid}/accept` | `bulk-requests.bids.accept` | F2 | The request's buyer (others 404; `{bid}` scoped to the request) |
+| `PATCH` | `/bulk-requests/{bulkRequest}/close` | `bulk-requests.close` | F2 | The request's buyer (others 404) |
 | `GET` | `/cart` | `cart.show` | F5, F25 | Auth |
 | `POST` | `/cart/items` | `cart.items.store` | F5, F25 | Auth |
 | `PATCH` | `/cart/items/{item}` | `cart.items.update` | F5, F25 | Auth |
@@ -161,7 +161,7 @@ File: `routes/modules/marketplace.php` · 41 routes
 | `GET` | `/farmer/orders` | `farmer.orders.index` | F5 | Farmer |
 | `GET` | `/farmer/orders/{order}` | `farmer.orders.show` | F5 | Farmer |
 | `PATCH` | `/farmer/orders/{order}/status` | `farmer.orders.status` | F5 | Farmer |
-| `GET` | `/marketplace` | `marketplace.index` | F2, F1 | Public (published listings only) |
+| `GET` | `/marketplace` | `marketplace.index` | F2, F1 | Public (published listings only; F2 search: `q`, `area`, `quality`, `unit`, `min_price`, `max_price`) |
 | `GET` | `/marketplace/crops/{listing}` | `marketplace.show` | F2, F1 | Public (published listings only, otherwise 404) |
 | `POST` | `/marketplace/crops/{listing}/offers` | `marketplace.offers.store` | F3 | Auth (buyer or seller in the negotiation) |
 | `GET` | `/negotiations` | `negotiations.index` | F3 | Auth (buyer or seller in the negotiation) |
@@ -401,3 +401,4 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-11-14 | Built the F11 routes `market-prices.index` (`MarketPriceController`) and `contributor.prices.index/create/store` (`Contributor\MarketPriceController`); URIs and names unchanged. `/contributor/prices/*` is behind `auth`; the contributor role is checked by `MarketPricePolicy`; 20 new prices per minute per account. `contributor.prices.edit/update` and the **new** `contributor.prices.destroy` (`DELETE /contributor/prices/{price}`, which withdraws an entry: soft delete with a reason, never erased) are built too. `market-prices.compare` (F13), `market-prices.trends` (F14) and `markets.*` (F12) are still planned. | Jarif (with Claude Code) |
 | 2026-11-14 | Built the F15 routes (`guidance.soil.index/create/store/show`) with `SoilGuidanceController`; URIs and names unchanged. **Added `guidance.soil.retry`** (`POST /guidance/soil/{record}/retry`: try a failed request again with the same saved observations) and **`guidance.soil.photo`** (`GET /guidance/soil/{record}/photo`: the soil photo is a private file, owner only). All behind `auth`; the Farmer role and ownership are checked by `SoilGuidanceRecordPolicy` (another farmer gets 404). Each new request and each retry calls the Gemini API, so they are limited per account to 5 new requests and 6 retries per minute. The F16 and F17 guidance routes and the `health.index` hub are unchanged and still planned; farmers reach F15 from a dashboard card. | Mehrab (with Claude Code) |
 | 2026-11-15 | Built `health.index` (`GET /health`, public) as a view route (`Route::view`, `resources/views/health/index.blade.php`): a hub linking to F15 soil guidance, F18 vet directory and F19 treatments, with F16 and F17 shown as "Coming soon" until built. URI and name unchanged. | Mehrab (with Claude Code) |
+| 2026-12-03 | Built the F2 routes (`bulk-requests.index/create/store/show/close`, `bulk-requests.bids.store/accept`) with `BulkRequestController` and `BulkRequestBidController`, behind `auth` and per-account throttles; URIs and names unchanged, no route added or removed. **Access column clarified:** "Buyer" meant the request's owner. Any signed-in account can post a request (IA §2 "any signed-in user can buy"); offers need the Farmer role; `bulk-requests.bids.accept` uses scoped binding, so an offer of another request gives 404. `marketplace.index` now has the F2 search filters. | Emon (with Claude Code) |

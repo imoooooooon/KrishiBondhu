@@ -1,6 +1,6 @@
 # Demo assets and credits
 
-Photos used **only by the local demo data** (`php artisan db:seed --class=CropListingDemoSeeder`, `php artisan db:seed --class=AgriculturalProductDemoSeeder`, `php artisan kb:demo-cattle seed`).
+Photos used **only by the local demo data** (`php artisan db:seed --class=CropListingDemoSeeder`, `php artisan db:seed --class=BulkRequestDemoSeeder` (re-uses the F1 potato photos), `php artisan db:seed --class=AgriculturalProductDemoSeeder`, `php artisan kb:demo-cattle seed`).
 They are free photos from [Unsplash](https://unsplash.com), used under the [Unsplash License](https://unsplash.com/license)
 (free use, attribution appreciated but not required). They are downloaded from Unsplash's image CDN when the demo runs,
 cached privately on your computer (`storage/app/private/demo/`), and never committed to Git.
@@ -15,12 +15,12 @@ All demo accounts use the password `password`. `php artisan db:seed --class=Demo
 
 | Mobile (login) | Account | Roles | Demo data |
 | --- | --- | --- | --- |
-| 01700000001 | Karim Mia | farmer | F1 listings, F6 cattle, F15 guidance, F18 visit requests, F19 treatments and reminders, F20 jobs |
-| 01700000002 | Salma Khatun | farmer, worker | F1 listings (one hidden), F6 cattle, F15 guidance (one failed request), F18 visit requests, F19 treatments, F20 jobs |
+| 01700000001 | Karim Mia | farmer | F1 listings, F2 Bogura potato lot and offers, F6 cattle, F15 guidance, F18 visit requests, F19 treatments and reminders, F20 jobs |
+| 01700000002 | Salma Khatun | farmer, worker | F1 listings (one hidden), F2 potato lots (one hidden) and the walkthrough offer to send by hand, F6 cattle, F15 guidance (one failed request), F18 visit requests, F19 treatments, F20 jobs |
 | 01700000003 | Rafiq Islam | worker | none: searches F20 jobs |
-| 01700000004 | Abdul Hamid | farmer | F1 listings, F6 cattle, F15 guidance, one declined F18 request |
-| 01700000005 | Nasrin Akter | farmer, buyer | F1 listings, no cattle (empty state) |
-| 01700000006 | Tania Rahman | buyer | none: browses the marketplace and shop |
+| 01700000004 | Abdul Hamid | farmer | F1 listings, F2 lots above the price filter and mixed, a selected offer, F6 cattle, F15 guidance, one declined F18 request |
+| 01700000005 | Nasrin Akter | farmer, buyer | F1 listings, F2 tonne lot and her own bulk request (cannot offer on it), no cattle (empty state) |
+| 01700000006 | Tania Rahman | buyer | F2 bulk requests: the open walkthrough (Karim offered), one with a selected offer, one closed, one expired |
 | 01700000007 | Dr. Farhana Yasmin | veterinarian | F18 listed vet, Dhaka (cattle, goats), pending/accepted/declined requests |
 | 01700000008 | Dr. Anisur Rahman | veterinarian | F18 listed vet, Bogura (cattle, poultry) |
 | 01700000009 | Dr. Shirin Sultana | veterinarian | F18 vet profile that is not listed |

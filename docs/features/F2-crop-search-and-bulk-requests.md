@@ -297,3 +297,53 @@ Finish with a Start here guide containing verified local URLs, login details for
 - Accessible errors and form feedback: [W3C WAI form notifications](https://www.w3.org/WAI/tutorials/forms/notifications/).
 
 ## 24. Implementation record
+
+Built by Emon with Claude Code on 3 December 2026, branch `emon/f2-crop-search-and-bulk-requests`, issue #49 (see `docs/ai-usage.md`). This section records what was actually built and checked. Where it differs from the proposals above, this section wins.
+
+### 24.1 What was built
+
+| Area | Files |
+| --- | --- |
+| Quality grade (§10) | Migration `2026_12_03_100000_add_quality_grade_to_crop_listings`, `CropListing::QUALITY_GRADES`, a Sorting select on the F1 form, a Sorting row in `crop-listings/_facts`, a grade label on marketplace cards |
+| Search (§8, §14) | `SearchCropsRequest` (does not redirect on errors), `CropListing::scopeSearch()`, `MarketplaceController@index`, the GET form, active-filter chips and empty states in `marketplace/index.blade.php` |
+| Workflow (§7, §11–13) | Migration `2026_12_03_100001_create_bulk_request_tables`, `BulkRequest`, `Bid`, `BulkRequestAward`, `BulkRequestPolicy`, `BulkRequestService` (`post`, `submitBid`, `close`, `accept`), `BulkRequestConflictException` (409 page), `CropListing::scopeEligibleFor()` (shared by the lot picker and the locked checks) |
+| Pages (§8) | `BulkRequestController`, `BulkRequestBidController`, Form Requests in `app/Http/Requests/BulkRequests/`, `resources/views/bulk-requests/`, `public/css/bulk-requests.css`, a dashboard card for every account |
+| Demo (§19) | `BulkRequestDemoSeeder`, run by `DemoSeeder` |
+
+Routes: the seven planned `bulk-requests.*` routes, same URIs and names, now behind `auth` with `throttle:10,1` (post) and `throttle:30,1` (offer, close, select). No route was added or removed.
+
+### 24.2 Deviations and decisions made while building
+
+| Spec | Built | Why |
+| --- | --- | --- |
+| §9 needed-by "today or later" | Also at most 365 days ahead (`BulkRequest::MAX_DAYS_AHEAD`) | Catches typing errors such as 2062, like F1's harvest-date floor |
+| §14 bounded lot picker for large inventories | All of the farmer's eligible lots in one select | A farmer has few lots; the eligibility filter already keeps the list short |
+| §14 index for the unit price filter | No extra index | `EXPLAIN` was not run on representative data, so no index was added without evidence |
+| §8 default tab | Farmers without the Buyer role start on Open requests; everyone else on My requests | A farmer who is also a buyer (Nasrin) starts on their own requests |
+| §5 identity | Farmers see "by a buyer"; the buyer sees "Offer #N" and the lot link (while public); no names or phone numbers either way, also after selection | Same identity policy as F1 ("Listed by a farmer") |
+| §13 order of checks on a new offer | Replay by token, then own request (403), then open/expired (409), then "already sent" (validation), then the locked lot check | A retry always gets its original answer; a stale page always learns the real state |
+| §19 fixture removal with preview | Not built | Optional; fixtures are recognisable by their `f2de0000-…` submission tokens |
+| §19 "no new image download" | The seeder copies an F1 demo potato photo already on the computer; only if there is none does it download the same Unsplash photos as the F1 seeder | Works on a fresh database too |
+| §8 JavaScript | No new script. The pages reuse `crop-listings.js` (focus the error summary, disable the submit button after one press) | Everything works without JavaScript |
+
+### 24.3 Evidence (what actually ran)
+
+- **Automated:** 77 F2 tests in `tests/Feature/BulkRequests/` on the MySQL 8.4 test database, covering T01–T12, T13 and T14 (sequentially), T15–T18 and T20, plus Bangla rendering and query counts for 1 and 12 cards/offers. `composer check` passes with **545 tests** (468 before F2). The existing F1 tests passed unchanged after the grade migration.
+- **Migrations:** applied, rolled back and applied again on the local development database, which already held F1 listings (they became `unspecified`).
+- **Manual smoke run** with `curl` against `php artisan serve` and the seeded development database (no JavaScript, 3 December 2026):
+  - As a guest, the spec's search (Potato + Bogura + Sorted + kg + up to ৳45) returned exactly the two expected lots. A price without a unit showed the error and no results.
+  - Tania's request list, comparison (৳21,250.00 for Karim), receipt, closed and expired pages loaded.
+  - Salma sent ৳44 by a plain form post and saw only her own offer. Tania then selected Salma's more expensive offer. After a reload, Tania saw the receipt, Salma saw "selected", and Karim saw "another offer selected" (in Bangla, his saved language) with no trace of Salma's price or lot. Hamid's board no longer listed the request.
+  - Nasrin's own request was missing from her board and had no offer form. Tania got 404 for Nasrin's request.
+  - The receipt and the marketplace rendered in Bangla. The dashboard, shop, cattle and F1 farmer pages still returned 200.
+- **Not run, so not claimed:**
+  - a real browser check (phone width, light/dark, keyboard and screen reader, 200 % zoom);
+  - truly concurrent requests (T13 with two processes: only the sequential cases ran, and the row locks and unique keys are designed for the parallel case);
+  - `EXPLAIN` on large data;
+  - the two-tester usability session in §18;
+  - review of the Bangla text by a fluent reader.
+
+### 24.4 Setup for teammates
+
+- `php artisan migrate` (adds `quality_grade` to `crop_listings` and the three bulk request tables).
+- Demo data (development only, **delete before release**): `php artisan db:seed --class=BulkRequestDemoSeeder`, or `DemoSeeder` for everything. It prints the request URLs. Logins: buyer Tania 01700000006; farmers Karim 01700000001, Salma 01700000002, Hamid 01700000004, Nasrin 01700000005 (farmer and buyer); password `password`.
