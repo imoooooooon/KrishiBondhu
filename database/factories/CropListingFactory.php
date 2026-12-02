@@ -57,6 +57,12 @@ class CropListingFactory extends Factory
         return $this->state(['status' => CropListing::STATUS_UNPUBLISHED, 'published_at' => null]);
     }
 
+    /** F3: accepts bulk offers from $minQuantity, with the private lowest price $minPrice (must be <= the price). */
+    public function withBulk(string $minQuantity = '50.000', string $minPrice = '30.00'): static
+    {
+        return $this->state(['bulk_min_quantity' => $minQuantity, 'bulk_min_unit_price' => $minPrice]);
+    }
+
     /** Photo rows with real (tiny) JPEG files at the stored paths. */
     public function withPhotos(int $count = 1): static
     {
