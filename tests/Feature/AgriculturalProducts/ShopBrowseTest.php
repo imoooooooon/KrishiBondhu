@@ -4,6 +4,7 @@ namespace Tests\Feature\AgriculturalProducts;
 
 use App\Models\AgriculturalProduct;
 use App\Models\Role;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -70,8 +71,8 @@ class ShopBrowseTest extends TestCase
             ->assertSee('1,350')
             ->assertSee('40 bag in stock')
             ->assertSee('Bulk order')
-            ->assertSee('For 10 bag or more, you can offer your own price per bag.')
-            ->assertSee('Make a bulk offer')
+            ->assertSee('Bulk offers from 10 bag.')
+            ->assertSee('Sign in to make a bulk offer') // a guest: F3's offer form needs an account
             ->assertDontSee('1234.56')
             ->assertDontSee('1,234')
             ->assertDontSee('lowest bulk price');
@@ -148,15 +149,19 @@ class ShopBrowseTest extends TestCase
             ->assertSee('This product is out of stock and cannot be bought until the seller restocks.');
     }
 
-    public function test_buying_buttons_are_disabled_until_cart_and_offers_exist(): void
+    public function test_the_cart_is_disabled_until_it_exists_and_bulk_offers_work(): void
     {
         $product = AgriculturalProduct::factory()->withBulk()->create();
+        $buyer = User::factory()->create();
 
-        $html = $this->get(route('shop.show', $product))->assertOk()->getContent();
+        $html = $this->actingAs($buyer)->get(route('shop.show', $product))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('/<button[^>]*disabled[^>]*>.*?Add to cart/s', $html);
-        $this->assertMatchesRegularExpression('/<button[^>]*disabled[^>]*>.*?Make a bulk offer/s', $html);
         $this->assertStringContainsString('Ordering online is not available yet', $html);
+        // F3 is built: a real form posts to shop.offers.store (no disabled button).
+        $this->assertStringContainsString('action="'.route('shop.offers.store', $product).'"', $html);
+        $this->assertStringContainsString('Send bulk offer', $html);
+        $this->assertSame(1, substr_count($html, ' disabled'), 'only the cart button is disabled');
     }
 
     public function test_keyword_search_covers_name_brand_and_description_and_escapes_wildcards(): void

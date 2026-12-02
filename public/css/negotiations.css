@@ -1,0 +1,41 @@
+/*
+ | Bulk price negotiation (F3). Loaded on the negotiation pages and on the two public item pages (crop and farm
+ | supply) for the offer box. Semantic tokens only, so dark mode works.
+ */
+
+.negotiation-text, .negotiation-text h1 { overflow-wrap: anywhere; }
+.negotiation-tabs { --cluster-gap: var(--space-2); margin-bottom: var(--space-6); }
+.negotiation-error-list { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-1); }
+
+/* Offer box on the public item pages. */
+.negotiation-offer-box { padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.supply-layout .negotiation-offer-box { padding-top: 0; border-top: 0; }
+
+/* Thread page: the decision area first, the item beside it on wide screens and below on phones. */
+.negotiation-layout { display: grid; gap: var(--space-8); align-items: start; }
+@media (min-width: 960px) {
+    .negotiation-layout { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); }
+}
+.negotiation-section { display: grid; gap: var(--space-4); align-content: start; }
+
+.negotiation-summary, .negotiation-actions, .negotiation-agreement, .negotiation-confirm { display: grid; gap: var(--space-4); }
+.negotiation-agreement { box-shadow: inset 0 0 0 2px var(--success-border); }
+.negotiation-confirm { box-shadow: inset 0 0 0 2px var(--accent-border); }
+.negotiation-confirm--danger { box-shadow: inset 0 0 0 2px var(--danger-border); }
+.negotiation-confirm:focus, .negotiation-confirm:target { outline: 2px solid var(--focus); outline-offset: 2px; }
+.negotiation-counter { padding-top: var(--space-4); border-top: 1px solid var(--border); }
+
+.negotiation-facts { display: grid; gap: var(--space-3); margin: 0; }
+.negotiation-facts > div { display: grid; grid-template-columns: minmax(112px, 34%) minmax(0, 1fr); gap: var(--space-3); }
+.negotiation-facts dt { color: var(--fg-muted); font-size: var(--fs-callout); }
+.negotiation-facts dd { margin: 0; min-width: 0; }
+.negotiation-price { font-size: var(--fs-title-2, 1.5rem); font-weight: 600; color: var(--accent-fg); }
+.negotiation-total { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; margin: 0; }
+.negotiation-total .price { font-weight: 600; }
+
+/* Timeline: a numbered list, newest at the bottom, each step marked by a line on the left. */
+.negotiation-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.negotiation-event { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-left: 3px solid var(--border-strong); background: var(--surface-raised); border-radius: var(--radius-sm); }
+.negotiation-event p { margin: 0; }
+.negotiation-event--accept { border-left-color: var(--success-border); }
+.negotiation-event--decline, .negotiation-event--withdraw, .negotiation-event--unavailable { border-left-color: var(--danger-border); }

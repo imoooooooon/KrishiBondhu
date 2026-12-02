@@ -4,16 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CropListings\SearchCropsRequest;
 use App\Models\CropListing;
+use App\Models\PriceOffer;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\View\View;
 
 /**
  * Public crop marketplace (marketplace.index, marketplace.show). Built for F1: browsing published listings.
  * F2 adds the search filters to the index page (crop name, area, quality, unit, price per unit).
- * F3 (offers) and F5 (cart and orders) add to these pages later.
+ * F3 adds the bulk offer box to the crop page; F5 (cart and orders) adds to these pages later.
  * Only published listings are ever read here; removed ones are excluded by SoftDeletes. Signing in never
  * widens what is shown: a farmer does not see their own hidden listings here.
  */
@@ -77,6 +79,10 @@ class MarketplaceController extends Controller
             'selectedPhoto' => $selected,
             'moreListings' => $more,
             'isOwner' => $request->user()?->id === $listing->farmer_id,
+            // F3: the viewer's open negotiation on this lot (the page links to it instead of a second offer form),
+            // and a new token for the offer form, so a double tap opens one negotiation.
+            'openOffer' => PriceOffer::stillOpenFor($request->user(), $listing),
+            'offerToken' => (string) Str::uuid(),
         ]);
     }
 }

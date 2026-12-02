@@ -2,12 +2,15 @@
     Public product page (route shop.show). F25. Controller: ShopController@show.
     It separates the two ways to buy:
       - fixed price, for small purchases (the cart and orders are F5, checkout is F4);
-      - bulk offers, for large orders, if the seller accepts them (negotiation is F3).
-    Those features are not built yet, so the buttons are disabled with an explanation instead of failing later.
+      - bulk offers, for large orders, if the seller accepts them (negotiation is F3, negotiations/_offer-box).
+    The cart is not built yet, so its button is disabled with an explanation instead of failing later.
     The seller's private lowest bulk price is never shown here (_facts is included without showPrivate).
 --}}
 <x-layouts.app :title="$product->name" :description="\Illuminate\Support\Str::limit($product->description, 150)">
-    <x-slot:head><link rel="stylesheet" href="{{ asset('css/shop.css').'?v='.@filemtime(public_path('css/shop.css')) }}"></x-slot:head>
+    <x-slot:head>
+        <link rel="stylesheet" href="{{ asset('css/shop.css').'?v='.@filemtime(public_path('css/shop.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/negotiations.css').'?v='.@filemtime(public_path('css/negotiations.css')) }}">
+    </x-slot:head>
 
     <div class="container">
         <x-ui.page-header :title="$product->name" class="supply-text">
@@ -61,20 +64,17 @@
                 <section class="card stack stack-sm" aria-labelledby="buy-bulk">
                     <h2 class="t-title-3" id="buy-bulk">{{ __('Bulk order') }}</h2>
                     @if ($product->acceptsBulkOffers())
-                        <p class="t-callout">
-                            {{ __('For :quantity :unit or more, you can offer your own price per :unit. The seller can accept, reject or reply with another price.', ['quantity' => $product->bulkMinQuantityForDisplay(), 'unit' => $product->unitLabel()]) }}
-                        </p>
-                        @unless ($product->bulkAvailableNow())
-                            <p class="t-callout t-muted">{{ __('There is not enough stock for a bulk order right now.') }}</p>
-                        @endunless
-                        <x-ui.button variant="secondary" icon="hand-coins" block disabled>{{ __('Make a bulk offer') }}</x-ui.button>
+                        {{-- F3: the same offer form and rules as crop listings. --}}
+                        <div class="stack stack-sm negotiation-offer-box" id="bulk-offer">
+                            @include('negotiations._offer-box', ['item' => $product, 'action' => route('shop.offers.store', $product)])
+                        </div>
                     @else
                         <p class="t-callout t-muted">{{ __('This seller sells at the fixed price only. Bulk offers are not accepted for this product.') }}</p>
                     @endif
                 </section>
 
                 <x-ui.alert tone="neutral">
-                    {{ __('Ordering online is not available yet: the cart, checkout and bulk offers are still being built. They will work on this page when they are ready.') }}
+                    {{ __('Ordering online is not available yet: the cart and checkout are still being built. They will work on this page when they are ready.') }}
                 </x-ui.alert>
             </div>
         </div>
@@ -90,4 +90,7 @@
             </section>
         @endif
     </div>
+
+    {{-- F3: focuses the offer box's error summary and stops a double tap on "Send bulk offer". --}}
+    <x-slot:scripts><script src="{{ asset('js/negotiations.js').'?v='.@filemtime(public_path('js/negotiations.js')) }}" defer></script></x-slot:scripts>
 </x-layouts.app>
