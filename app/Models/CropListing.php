@@ -34,6 +34,14 @@ class CropListing extends Model
     /** Delivery arrangements a farmer can accept. F4 (delivery cost) builds on these codes. */
     public const DELIVERY_METHODS = ['pickup', 'buyer_arranged', 'farmer_arranged', 'third_party'];
 
+    /**
+     * F2: the farmer's own sorting category, used by the quality filter. "sorted" describes handling,
+     * never a certificate. Listings from before F2 are "unspecified"; nothing is guessed from the text.
+     */
+    public const QUALITY_GRADES = ['sorted', 'mixed', 'unspecified'];
+
+    public const GRADE_UNSPECIFIED = 'unspecified';
+
     public const MIN_PHOTOS = 1;
 
     public const MAX_PHOTOS = 5;
@@ -53,8 +61,13 @@ class CropListing extends Model
      * set by CropListingService, so a form can never choose the owner, the status or the version.
      */
     protected $fillable = [
-        'crop_name', 'quality_description', 'quantity', 'unit_code', 'price_per_unit',
+        'crop_name', 'quality_description', 'quality_grade', 'quantity', 'unit_code', 'price_per_unit',
         'harvest_date', 'public_area', 'delivery_notes',
+    ];
+
+    /** A new listing is "Not specified" until the farmer chooses (the database has the same default). */
+    protected $attributes = [
+        'quality_grade' => self::GRADE_UNSPECIFIED,
     ];
 
     protected function casts(): array
@@ -95,6 +108,42 @@ class CropListing extends Model
     public function scopePublished(Builder $query): void
     {
         $query->where('status', self::STATUS_PUBLISHED);
+    }
+
+    /**
+     * F2 marketplace search. All filters are optional and combine with AND. Crop name and area are matched as
+     * plain text: a typed % or _ is a normal character, not a wildcard. Price bounds are inclusive and only
+     * arrive together with a unit (SearchCropsRequest), because a price per kg and a price per tonne differ.
+     *
+     * @param  array{q?: string, area?: string, quality?: string, unit?: string, min_price?: string, max_price?: string}  $filters
+     */
+    public function scopeSearch(Builder $query, array $filters): void
+    {
+        $like = fn (string $text) => '%'.addcslashes($text, '\\%_').'%';
+
+        $query
+            ->when($filters['q'] ?? null, fn (Builder $query, string $q) => $query->where('crop_name', 'like', $like($q)))
+            ->when($filters['area'] ?? null, fn (Builder $query, string $area) => $query->where('public_area', 'like', $like($area)))
+            ->when($filters['quality'] ?? null, fn (Builder $query, string $grade) => $query->where('quality_grade', $grade))
+            ->when($filters['unit'] ?? null, fn (Builder $query, string $unit) => $query->where('unit_code', $unit))
+            ->when($filters['min_price'] ?? null, fn (Builder $query, string $min) => $query->where('price_per_unit', '>=', $min))
+            ->when($filters['max_price'] ?? null, fn (Builder $query, string $max) => $query->where('price_per_unit', '<=', $max));
+    }
+
+    /**
+     * F2: the farmer's own lots that can fill a bulk request on their own: published (and not removed), the same
+     * unit, at least the whole quantity, the requested delivery arrangement, and the wanted grade if one was asked.
+     * Used for the lot picker on the request page AND, under a row lock, when the offer is saved and when the
+     * buyer selects it, so the three places can never disagree.
+     */
+    public function scopeEligibleFor(Builder $query, BulkRequest $request, User $farmer): void
+    {
+        $query->where('farmer_id', $farmer->id)
+            ->where('status', self::STATUS_PUBLISHED)
+            ->where('unit_code', $request->unit_code)
+            ->where('quantity', '>=', $request->quantity)
+            ->whereHas('deliveryOptions', fn (Builder $options) => $options->where('method', $request->delivery_method))
+            ->when($request->wanted_grade, fn (Builder $query, string $grade) => $query->where('quality_grade', $grade));
     }
 
     public function isPublished(): bool
@@ -138,6 +187,21 @@ class CropListing extends Model
             'farmer_arranged' => __('Farmer can arrange delivery'),
             'third_party' => __('Third-party delivery'),
         ];
+    }
+
+    /** @return array<string, string> code => label, for the quality select box and the quality filter */
+    public static function qualityGradeLabels(): array
+    {
+        return [
+            'sorted' => __('Sorted lot'),
+            'mixed' => __('Mixed lot'),
+            'unspecified' => __('Not specified'),
+        ];
+    }
+
+    public function qualityGradeLabel(): string
+    {
+        return self::qualityGradeLabels()[$this->quality_grade] ?? $this->quality_grade;
     }
 
     public function unitLabel(): string
