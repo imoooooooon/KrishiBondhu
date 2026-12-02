@@ -157,7 +157,7 @@ class BulkRequest extends Model
      */
     public function subtotalAt(string $unitPrice): string
     {
-        return (string) BigDecimal::of((string) $this->quantity)->multipliedBy($unitPrice)->toScale(2, RoundingMode::HALF_UP);
+        return (string) BigDecimal::of((string) $this->quantity)->multipliedBy($unitPrice)->toScale(2, RoundingMode::HalfUp);
     }
 
     /** @return array<string, string> code => label for the "wanted quality" select (empty = any quality) */

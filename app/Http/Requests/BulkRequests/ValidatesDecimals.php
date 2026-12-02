@@ -31,6 +31,6 @@ trait ValidatesDecimals
     /** "40" and "40.000" are whole numbers; "2.5" is not. The format must already be checked. */
     protected function isWholeNumber(string $value): bool
     {
-        return BigDecimal::of($value)->stripTrailingZeros()->getScale() === 0;
+        return BigDecimal::of($value)->strippedOfTrailingZeros()->getScale() === 0;
     }
 }

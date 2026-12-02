@@ -61,6 +61,6 @@ class BulkRequestAward extends Model
     {
         return (string) BigDecimal::of((string) $this->quantity)
             ->multipliedBy((string) $this->agreed_unit_price)
-            ->toScale(2, RoundingMode::HALF_UP);
+            ->toScale(2, RoundingMode::HalfUp);
     }
 }
