@@ -15,19 +15,19 @@ All demo accounts use the password `password`. `php artisan db:seed --class=Demo
 
 | Mobile (login) | Account | Roles | Demo data |
 | --- | --- | --- | --- |
-| 01700000001 | Karim Mia | farmer | F1 listings, F2 Bogura potato lot and offers, F6 cattle, F15 guidance, F18 visit requests, F19 treatments and reminders, F20 jobs |
-| 01700000002 | Salma Khatun | farmer, worker | F1 listings (one hidden), F2 potato lots (one hidden) and the walkthrough offer to send by hand, F6 cattle, F15 guidance (one failed request), F18 visit requests, F19 treatments, F20 jobs |
+| 01700000001 | Karim Mia | farmer | F1 listings, F2 Bogura potato lot and offers, F3 red potato lot (bulk offers) and a compost offer to Mitu, F6 cattle, F15 guidance, F18 visit requests, F19 treatments and reminders, F20 jobs |
+| 01700000002 | Salma Khatun | farmer, worker | F1 listings (one hidden), F3 onion lot (bulk offers, countered Tania), F2 potato lots (one hidden) and the walkthrough offer to send by hand, F6 cattle, F15 guidance (one failed request), F18 visit requests, F19 treatments, F20 jobs |
 | 01700000003 | Rafiq Islam | worker | none: searches F20 jobs |
 | 01700000004 | Abdul Hamid | farmer | F1 listings, F2 lots above the price filter and mixed, a selected offer, F6 cattle, F15 guidance, one declined F18 request |
-| 01700000005 | Nasrin Akter | farmer, buyer | F1 listings, F2 tonne lot and her own bulk request (cannot offer on it), no cattle (empty state) |
-| 01700000006 | Tania Rahman | buyer | F2 bulk requests: the open walkthrough (Karim offered), one with a selected offer, one closed, one expired |
+| 01700000005 | Nasrin Akter | farmer, buyer | F1 listings, F3 agreement with Karim and the supply walkthrough, F2 tonne lot and her own bulk request (cannot offer on it), no cattle (empty state) |
+| 01700000006 | Tania Rahman | buyer | F3 live walkthrough and her turn with Salma; F2 bulk requests: the open walkthrough (Karim offered), one with a selected offer, one closed, one expired |
 | 01700000007 | Dr. Farhana Yasmin | veterinarian | F18 listed vet, Dhaka (cattle, goats), pending/accepted/declined requests |
 | 01700000008 | Dr. Anisur Rahman | veterinarian | F18 listed vet, Bogura (cattle, poultry) |
 | 01700000009 | Dr. Shirin Sultana | veterinarian | F18 vet profile that is not listed |
 | 01700000010 | Jamal Uddin | price contributor | F11 prices for Kawran Bazar and Jatrabari, one corrected and one withdrawn |
 | 01700000011 | Rina Begum | price contributor | F11 prices for Mohasthan Hat |
 | 01700000012 | Rahim Krishi Bitan | seller | F25 products in Savar (one out of stock, one hidden) |
-| 01700000013 | Mitu Agro Store | seller | F25 products in Bogura, several with bulk offers |
+| 01700000013 | Mitu Agro Store | seller | F25 products in Bogura, several with bulk offers; F3 offer from Karim waiting for her |
 
 The F11 prices, F15 guidance texts, F18 requests and F19 treatment notes are fictional examples, not real market data
 or veterinary or agronomic advice. The F15 answers were written by hand and are saved with `ai_model` `demo-seeder`,
@@ -67,6 +67,38 @@ A parent you change or clear by hand is never put back by a later run. The links
 | A-05 (tag T-05) | not recorded | not recorded |
 
 The command prints the family tree link for Chhoto (`/cattle/{id}/family-tree`).
+
+## F3 demo negotiations
+
+`php artisan db:seed --class=NegotiationDemoSeeder` (also part of `DemoSeeder`, after the F1 and F25 seeders) adds
+two bulk-offer lots and three negotiations through the real services. Every fixture has a fixed token
+(`f3de0000-…`), so a second run adds nothing; replies are added only when their negotiation is created, so a reply
+you make by hand is never repeated. The photos are copies of the F1 demo potato and onion photos. The seeder prints
+the URLs; ids differ per database.
+
+| Fixture | Owner | Public terms | Owner-only setting |
+| --- | --- | --- | --- |
+| Potato — Cardinal (red), Kalai, Joypurhat | Karim (01700000001) | 400 kg at ৳40/kg, bulk offers from 50 kg | lowest bulk price ৳32/kg |
+| Red onion — Taherpuri, Shibganj, Bogura | Salma (01700000002) | 900 kg at ৳58/kg, bulk offers from 100 kg | lowest bulk price ৳50/kg |
+| Organic compost (vermicompost) | Mitu (01700000013), F25 demo product, only read | 60 bags at ৳450/bag, from 10 bags | ৳400/bag (set by the F25 seeder) |
+| Boro rice seed — BRRI dhan28 | Mitu (01700000013), F25 demo product, only read | 350 kg at ৳70/kg, from 50 kg | ৳64/kg (set by the F25 seeder) |
+
+The owner-only prices are fictional demo settings. They appear only on the owner's own pages and here, never on a
+buyer's page.
+
+| Negotiation | State after seeding | What it shows |
+| --- | --- | --- |
+| Tania ↔ Salma, red onion, 300 kg | Tania offered ৳52, Salma countered ৳55 | Tania's "Your turn" (her inbox and dashboard) |
+| Nasrin ↔ Karim, red potato, 200 kg | Nasrin offered ৳36, Karim countered ৳38, Nasrin accepted | an agreement (Completed tab); two buyers on the same stock |
+| Karim ↔ Mitu, compost, 20 bags | Karim offered ৳420 | a farmer buying a farm supply; Mitu's "Your turn" |
+
+**Live walkthrough (spec §20), not seeded:** sign in as Tania (01700000006) and open Karim's red potato from the
+marketplace. Try 49 kg (refused: bulk offers start at 50 kg), then ৳31 (refused with a message that does not show the
+minimum), then send 100 kg at ৳35. Sign in as Karim in a second browser profile, open **My negotiations → Your turn**
+and counter ৳37. Back as Tania, the thread shows 100 kg × ৳37 = ৳3,700; accept. Both see the same agreement; the
+listing still shows ৳40/kg and 400 kg. An agreement never blocks a new offer, so the walkthrough can be repeated.
+**Supply walkthrough:** sign in as Nasrin (01700000005), open Mitu's BRRI dhan28 seed in Farm supplies and offer, for
+example, 100 kg at ৳66; Mitu answers from her own inbox.
 
 ## F1 demo crop listings
 

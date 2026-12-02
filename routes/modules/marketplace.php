@@ -5,6 +5,7 @@ use App\Http\Controllers\BulkRequestController;
 use App\Http\Controllers\CropListingPhotoController;
 use App\Http\Controllers\Farmer\CropListingController;
 use App\Http\Controllers\MarketplaceController;
+use App\Http\Controllers\NegotiationController;
 use App\Http\Controllers\PlannedController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,13 +59,24 @@ Route::middleware('auth')->group(function () {
         ->scopeBindings()->middleware('throttle:30,1,bulk-request-change')->name('bulk-requests.bids.accept');
 });
 
-// Limited bulk price negotiation — F3 (crop offers here; product offers in shop.php)
-Route::post('/marketplace/crops/{listing}/offers', PlannedController::class)->name('marketplace.offers.store');
-Route::get('/negotiations', PlannedController::class)->name('negotiations.index');
-Route::get('/negotiations/{negotiation}', PlannedController::class)->name('negotiations.show');
-Route::post('/negotiations/{negotiation}/counter', PlannedController::class)->name('negotiations.counter');
-Route::post('/negotiations/{negotiation}/accept', PlannedController::class)->name('negotiations.accept');
-Route::post('/negotiations/{negotiation}/reject', PlannedController::class)->name('negotiations.reject');
+// Limited bulk price negotiation — F3 (crop offers here; product offers in shop.php). Signed in here;
+// PriceOfferPolicy decides who may open and read (others 404) and NegotiationService whose turn it is.
+// Per account: 10 new offers per minute (successful or not, which also limits guessing the private minimum)
+// and 30 replies per minute.
+Route::middleware('auth')->group(function () {
+    Route::post('/marketplace/crops/{listing}/offers', [NegotiationController::class, 'storeForCrop'])
+        ->middleware('throttle:10,1,negotiation-open')->name('marketplace.offers.store');
+    Route::get('/negotiations', [NegotiationController::class, 'index'])->name('negotiations.index');
+    Route::get('/negotiations/{negotiation}', [NegotiationController::class, 'show'])->whereNumber('negotiation')->name('negotiations.show');
+    Route::post('/negotiations/{negotiation}/counter', [NegotiationController::class, 'counter'])
+        ->middleware('throttle:30,1,negotiation-reply')->name('negotiations.counter');
+    Route::post('/negotiations/{negotiation}/accept', [NegotiationController::class, 'accept'])
+        ->middleware('throttle:30,1,negotiation-reply')->name('negotiations.accept');
+    Route::post('/negotiations/{negotiation}/reject', [NegotiationController::class, 'reject'])
+        ->middleware('throttle:30,1,negotiation-reply')->name('negotiations.reject');
+    Route::post('/negotiations/{negotiation}/withdraw', [NegotiationController::class, 'withdraw'])
+        ->middleware('throttle:30,1,negotiation-reply')->name('negotiations.withdraw');
+});
 
 // Cart (crops and farm supplies share one cart) — F5, F25
 Route::get('/cart', PlannedController::class)->name('cart.show');

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasBulkOfferTerms;
 use Database\Factories\CropListingFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,11 +19,14 @@ use Illuminate\Support\Carbon;
  * Lifecycle: published <-> unpublished, and either can be removed (soft delete, deleted_at).
  * The writes (create, edit, publish, remove) go through App\Services\CropListingService,
  * which locks the row and checks `version` so two browser tabs cannot overwrite each other.
+ *
+ * F3: optional bulk offers. bulk_min_quantity is public; bulk_min_unit_price is the farmer's PRIVATE lowest price
+ * per unit (hidden from toArray()/toJson() and printed only on the owner's pages). See HasBulkOfferTerms.
  */
 class CropListing extends Model
 {
     /** @use HasFactory<CropListingFactory> */
-    use HasFactory, SoftDeletes;
+    use HasBulkOfferTerms, HasFactory, SoftDeletes;
 
     public const STATUS_PUBLISHED = 'published';
 
@@ -53,6 +57,9 @@ class CropListing extends Model
 
     public const PER_PAGE = 12;
 
+    /** F3: a change to any of these makes open negotiations on the old terms unavailable (terms_revision + 1). */
+    public const BULK_TERM_FIELDS = ['price_per_unit', 'unit_code', 'bulk_min_quantity', 'bulk_min_unit_price', 'status'];
+
     /** "Today" for the harvest date rule is the Bangladesh calendar date. Timestamps stay in UTC. */
     public const TIMEZONE = 'Asia/Dhaka';
 
@@ -62,8 +69,11 @@ class CropListing extends Model
      */
     protected $fillable = [
         'crop_name', 'quality_description', 'quality_grade', 'quantity', 'unit_code', 'price_per_unit',
-        'harvest_date', 'public_area', 'delivery_notes',
+        'harvest_date', 'public_area', 'delivery_notes', 'bulk_min_quantity', 'bulk_min_unit_price',
     ];
+
+    /** F3: the private lowest bulk price never appears in toArray()/toJson(); the form token is internal. */
+    protected $hidden = ['bulk_min_unit_price', 'submission_token'];
 
     /** A new listing is "Not specified" until the farmer chooses (the database has the same default). */
     protected $attributes = [
@@ -76,9 +86,12 @@ class CropListing extends Model
             // Decimal casts keep exact strings ("35.50"), never binary floating point.
             'quantity' => 'decimal:3',
             'price_per_unit' => 'decimal:2',
+            'bulk_min_quantity' => 'decimal:3',
+            'bulk_min_unit_price' => 'decimal:2',
             'harvest_date' => 'date',
             'published_at' => 'datetime',
             'version' => 'integer',
+            'terms_revision' => 'integer',
         ];
     }
 
@@ -149,6 +162,47 @@ class CropListing extends Model
     public function isPublished(): bool
     {
         return $this->status === self::STATUS_PUBLISHED;
+    }
+
+    // ---- F3: the answers NegotiationService needs (same method names on AgriculturalProduct) --------------
+
+    public function offerOwnerId(): int
+    {
+        return $this->farmer_id;
+    }
+
+    public function offerTitle(): string
+    {
+        return $this->crop_name;
+    }
+
+    /** The public price per unit, as an exact decimal string. */
+    public function offerListedPrice(): string
+    {
+        return (string) $this->price_per_unit;
+    }
+
+    /** The quantity on offer right now, as an exact decimal string. */
+    public function offerStock(): string
+    {
+        return (string) $this->quantity;
+    }
+
+    /** Pieces are counted, so an offer must be for a whole number of them. */
+    public function isCountedUnit(): bool
+    {
+        return $this->unit_code === 'piece';
+    }
+
+    public function publicUrl(): string
+    {
+        return route('marketplace.show', $this);
+    }
+
+    /** "50" instead of "50.000", Bangla digits on Bangla pages. Null when bulk offers are off. */
+    public function bulkMinQuantityForDisplay(): ?string
+    {
+        return $this->bulk_min_quantity === null ? null : self::localiseDigits(self::trimDecimal((string) $this->bulk_min_quantity));
     }
 
     /** Today's date in Bangladesh, as YYYY-MM-DD. */

@@ -48,6 +48,19 @@
                 </div>
             </x-ui.card>
 
+            {{-- F3: bulk price negotiations, as buyer and as seller. --}}
+            <x-ui.card>
+                <x-slot:title>{{ __('Price negotiations') }}</x-slot:title>
+                <p class="t-callout t-muted mb-4">
+                    {{ $negotiationsYourTurn > 0
+                        ? trans_choice(':count negotiation is waiting for your answer.|:count negotiations are waiting for your answer.', $negotiationsYourTurn, ['count' => \App\Models\CropListing::localiseDigits((string) $negotiationsYourTurn)])
+                        : __('Bulk price offers you sent, and offers buyers sent on your crops or farm supplies.') }}
+                </p>
+                <div class="cluster">
+                    <x-ui.button size="md" icon="hand-coins" :href="route('negotiations.index', $negotiationsYourTurn > 0 ? ['filter' => 'your-turn'] : [])">{{ __('My negotiations') }}</x-ui.button>
+                </div>
+            </x-ui.card>
+
             @if ($user->hasRole(\App\Models\Role::FARMER))
                 {{-- F1: crop listings (farmer workspace) --}}
                 <x-ui.card>

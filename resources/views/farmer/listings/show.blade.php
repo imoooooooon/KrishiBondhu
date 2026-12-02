@@ -50,7 +50,7 @@
                         @include('crop-listings._status-badge')
                         <span class="t-caption t-muted">{{ __('Updated :date', ['date' => $listing->updated_at->translatedFormat('j M Y')]) }}</span>
                     </div>
-                    @include('crop-listings._facts')
+                    @include('crop-listings._facts', ['showPrivate' => true])
                 </x-ui.card>
 
                 <x-ui.card class="stack stack-sm">

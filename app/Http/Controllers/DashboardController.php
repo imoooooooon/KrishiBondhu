@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MarketPrice;
+use App\Models\PriceOffer;
 use App\Models\Role;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,6 +24,8 @@ class DashboardController extends Controller
             'recentPrices' => $user->hasRole(Role::PRICE_CONTRIBUTOR)
                 ? MarketPrice::query()->recordedBy($user)->with('market')->orderByDesc('updated_at')->orderByDesc('id')->limit(5)->get()
                 : collect(),
+            // F3: how many negotiations wait for this account's answer (one count query).
+            'negotiationsYourTurn' => PriceOffer::query()->involving($user)->turnOf($user)->count(),
         ]);
     }
 }

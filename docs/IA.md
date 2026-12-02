@@ -133,7 +133,7 @@ File: `routes/modules/account.php` · 25 routes
 
 ### 5.3 Marketplace
 
-File: `routes/modules/marketplace.php` · 41 routes
+File: `routes/modules/marketplace.php` · 42 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
@@ -163,12 +163,13 @@ File: `routes/modules/marketplace.php` · 41 routes
 | `PATCH` | `/farmer/orders/{order}/status` | `farmer.orders.status` | F5 | Farmer |
 | `GET` | `/marketplace` | `marketplace.index` | F2, F1 | Public (published listings only; F2 search: `q`, `area`, `quality`, `unit`, `min_price`, `max_price`) |
 | `GET` | `/marketplace/crops/{listing}` | `marketplace.show` | F2, F1 | Public (published listings only, otherwise 404) |
-| `POST` | `/marketplace/crops/{listing}/offers` | `marketplace.offers.store` | F3 | Auth (buyer or seller in the negotiation) |
-| `GET` | `/negotiations` | `negotiations.index` | F3 | Auth (buyer or seller in the negotiation) |
-| `GET` | `/negotiations/{negotiation}` | `negotiations.show` | F3 | Auth (buyer or seller in the negotiation) |
-| `POST` | `/negotiations/{negotiation}/accept` | `negotiations.accept` | F3 | Auth (buyer or seller in the negotiation) |
-| `POST` | `/negotiations/{negotiation}/counter` | `negotiations.counter` | F3 | Auth (buyer or seller in the negotiation) |
-| `POST` | `/negotiations/{negotiation}/reject` | `negotiations.reject` | F3 | Auth (buyer or seller in the negotiation) |
+| `POST` | `/marketplace/crops/{listing}/offers` | `marketplace.offers.store` | F3 | Auth, any account except the listing's farmer (403); published lots with bulk offers only (hidden: 404); 10 new offers per minute |
+| `GET` | `/negotiations` | `negotiations.index` | F3 | Auth (own negotiations as buyer or seller; `filter`: `all`, `your-turn`, `completed`) |
+| `GET` | `/negotiations/{negotiation}` | `negotiations.show` | F3 | Auth (the negotiation's buyer or seller; others 404; `confirm`: `decline`, `withdraw`) |
+| `POST` | `/negotiations/{negotiation}/accept` | `negotiations.accept` | F3 | Auth (the negotiation's buyer or seller, others 404; only the latest proposal's recipient, 403); 30 replies per minute |
+| `POST` | `/negotiations/{negotiation}/counter` | `negotiations.counter` | F3 | Auth (the negotiation's buyer or seller, others 404; only the latest proposal's recipient, 403); 30 replies per minute |
+| `POST` | `/negotiations/{negotiation}/reject` | `negotiations.reject` | F3 | Auth (the negotiation's buyer or seller, others 404; only the latest proposal's recipient, 403); declines; 30 replies per minute |
+| `POST` | `/negotiations/{negotiation}/withdraw` | `negotiations.withdraw` | F3 | Auth (the negotiation's buyer or seller, others 404; only the latest proposal's author, 403); 30 replies per minute |
 | `GET` | `/orders` | `orders.index` | F5 | Auth (order owner) |
 | `GET` | `/orders/{order}` | `orders.show` | F5 | Auth (order owner) |
 | `POST` | `/orders/{order}/cancel` | `orders.cancel` | F5 | Auth (order owner) |
@@ -332,7 +333,7 @@ File: `routes/modules/shop.php` · 14 routes
 | `GET` | `/shop` | `shop.index` | F25 | Public (published products only; filters `q`, `category`, `min_price`, `max_price`, `in_stock`) |
 | `GET` | `/shop/products/{product}` | `shop.show` | F25 | Public (published products only, otherwise 404) |
 | `GET` | `/shop/products/{product}/photo/{variant}` | `shop.photo` | F25 | Public while the product is published; its seller while hidden; nobody once removed (`variant`: `thumb` or `display`) |
-| `POST` | `/shop/products/{product}/offers` | `shop.offers.store` | F25, F3 | Auth |
+| `POST` | `/shop/products/{product}/offers` | `shop.offers.store` | F25, F3 | Auth, any account except the product's seller (403); published products with bulk offers only (hidden: 404); 10 new offers per minute |
 
 ### 5.9 Administration
 
@@ -403,3 +404,4 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-11-15 | Built `health.index` (`GET /health`, public) as a view route (`Route::view`, `resources/views/health/index.blade.php`): a hub linking to F15 soil guidance, F18 vet directory and F19 treatments, with F16 and F17 shown as "Coming soon" until built. URI and name unchanged. | Mehrab (with Claude Code) |
 | 2026-12-03 | Built the F2 routes (`bulk-requests.index/create/store/show/close`, `bulk-requests.bids.store/accept`) with `BulkRequestController` and `BulkRequestBidController`, behind `auth` and per-account throttles; URIs and names unchanged, no route added or removed. **Access column clarified:** "Buyer" meant the request's owner. Any signed-in account can post a request (IA §2 "any signed-in user can buy"); offers need the Farmer role; `bulk-requests.bids.accept` uses scoped binding, so an offer of another request gives 404. `marketplace.index` now has the F2 search filters. | Emon (with Claude Code) |
 | 2026-12-03 | Built the F8 routes `cattle.family-tree` and `cattle.parents.update` with `LineageController`, moved behind `auth` (they were outside it) with the F6 change throttle on the PUT; URIs and names unchanged, no route added or removed. The F6 profile's "Family tree" link lost its Planned badge automatically. | Emon (with Claude Code) |
+| 2026-12-04 | Built the F3 routes `marketplace.offers.store`, `shop.offers.store` and `negotiations.index/show/counter/accept/reject` with `NegotiationController`, behind `auth` with per-account throttles (10 new offers and 30 replies per minute); URIs and names unchanged. **Added `negotiations.withdraw`** (`POST /negotiations/{negotiation}/withdraw`): the author of the latest proposal takes it back, which closes the negotiation (F3 spec §7). `negotiations.reject` is the "Decline offer" reply. The marketplace and shop product pages post real bulk offers; the F5 cart buttons stay planned. A "Price negotiations" card on the dashboard links to `negotiations.index`. | Emon (with Claude Code) |

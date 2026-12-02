@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AgriculturalProductPhotoController;
+use App\Http\Controllers\NegotiationController;
 use App\Http\Controllers\PlannedController;
 use App\Http\Controllers\Seller\AgriculturalProductController;
 use App\Http\Controllers\ShopController;
@@ -20,8 +21,9 @@ Route::get('/shop/products/{product}', [ShopController::class, 'show'])->name('s
 Route::get('/shop/products/{product}/photo/{variant}', [AgriculturalProductPhotoController::class, 'show'])
     ->whereIn('variant', ['thumb', 'display'])->name('shop.photo');
 
-// Bulk offer on a product (continues in negotiations.*) — F25, F3. Waits for F3's PriceOffer.
-Route::post('/shop/products/{product}/offers', PlannedController::class)->name('shop.offers.store');
+// Bulk offer on a product (continues in negotiations.*, marketplace.php) — F25, F3. Same rules and limits as crops.
+Route::post('/shop/products/{product}/offers', [NegotiationController::class, 'storeForProduct'])
+    ->middleware(['auth', 'throttle:10,1,negotiation-open'])->name('shop.offers.store');
 
 // Seller workspace: manage products — F25. Signed in here; the seller role and ownership are checked by
 // AgriculturalProductPolicy. Writes are rate limited per account: 10 new products and 30 changes per minute.
