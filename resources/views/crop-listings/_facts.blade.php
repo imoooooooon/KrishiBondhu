@@ -22,6 +22,10 @@
         <dd class="listing-text">{{ $listing->public_area }}</dd>
     </div>
     <div>
+        <dt>{{ __('Sorting') }}</dt>
+        <dd>{{ $listing->qualityGradeLabel() }}</dd>
+    </div>
+    <div>
         <dt>{{ __('Quality') }}</dt>
         <dd>
             <span class="listing-text listing-text--lines">{{ $listing->quality_description }}</span>

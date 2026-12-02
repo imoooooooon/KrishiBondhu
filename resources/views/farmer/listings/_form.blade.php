@@ -48,6 +48,11 @@
     <x-ui.textarea name="quality_description" :label="__('Quality')" :value="$listing?->quality_description" rows="3" maxlength="500" required
         :hint="__('Describe the crop’s size, sorting and condition, for example: medium size, sorted, no rot, dry.')" />
 
+    {{-- F2: the quality filter on the marketplace and in bulk requests uses this choice, not the text above. --}}
+    <x-ui.select name="quality_grade" :label="__('Sorting')" :options="\App\Models\CropListing::qualityGradeLabels()"
+        :value="$listing?->quality_grade ?? \App\Models\CropListing::GRADE_UNSPECIFIED"
+        :hint="__('Sorted: you sorted the lot for even size or condition. Mixed: mixed sizes or condition. This is your own description, not a certificate.')" />
+
     <x-ui.field name="harvest_date" type="date" :label="__('Harvest date')" :value="$listing?->harvest_date?->toDateString()"
         :max="\App\Models\CropListing::today()" required :hint="__('The day it was harvested. It cannot be a future date. Format: YYYY-MM-DD.')" />
 </section>

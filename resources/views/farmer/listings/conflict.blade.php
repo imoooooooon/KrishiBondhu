@@ -8,6 +8,7 @@
     $labels = [
         'crop_name' => __('Crop name'),
         'quality_description' => __('Quality'),
+        'quality_grade' => __('Sorting'),
         'harvest_date' => __('Harvest date'),
         'quantity' => __('Quantity'),
         'unit_code' => __('Unit'),
@@ -19,6 +20,9 @@
     $display = function (string $key, mixed $value) {
         if ($key === 'delivery_options') {
             return collect((array) $value)->map(fn ($code) => \App\Models\CropListing::deliveryLabels()[$code] ?? $code)->implode(', ');
+        }
+        if ($key === 'quality_grade') {
+            return \App\Models\CropListing::qualityGradeLabels()[$value] ?? $value;
         }
         if ($key === 'unit_code') {
             return \App\Models\CropListing::unitLabels()[$value] ?? $value;

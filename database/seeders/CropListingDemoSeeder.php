@@ -31,7 +31,7 @@ class CropListingDemoSeeder extends Seeder
      * [Unsplash page id (credit: unsplash.com/photos/{id}), image id on Unsplash's CDN (images.unsplash.com/{id})].
      * Checked by hand: each shows the crop named, and no faces. All are free photos (not Unsplash+).
      */
-    private const PHOTOS = [
+    public const PHOTOS = [
         'potato_pile' => ['h3AkzboxK4Q', 'photo-1590165482129-1b8b27698780'],
         'potato_field' => ['484GsKrL5r8', 'photo-1573196444577-af471298e034'],
         'potato_dug' => ['gV6p1oxDMog', 'photo-1663168883715-8e441675d216'],
@@ -171,7 +171,7 @@ class CropListingDemoSeeder extends Seeder
      * @param  list<string>  $keys
      * @return array<string, UploadedFile>
      */
-    private function downloadPhotos(array $keys): array
+    public function downloadPhotos(array $keys): array
     {
         $files = [];
         $http = Http::timeout(60)
