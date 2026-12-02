@@ -18,8 +18,9 @@ To avoid designing teammates' schemas, F25 is built in slices that only touch F2
 | 2 | Public shop: browse, search/filter, product detail | `shop.index`, `shop.show` | Built (PR #20) |
 | 3 | One optional product photo, reusing `CropListingPhotoService` without changing it | `shop.photo` (new) | Built (PR #20) |
 
-Still on `PlannedController`, waiting for their owners: `shop.offers.store` (F3), `seller.orders.*` (needs F5's
-Order model), and the shared `cart.*`, `checkout.*`, `orders.*`, `negotiations.*` and `payments.*` routes.
+Still on `PlannedController`, waiting for their owners: `seller.orders.*` (needs F5's Order model), and the shared
+`cart.*`, `checkout.*`, `orders.*` and `payments.*` routes. `shop.offers.store` and `negotiations.*` are built by F3
+(Emon, Sprint 3, [F3 spec](F3-limited-bulk-price-negotiation.md)).
 
 ## 2. Feature boundaries
 
@@ -75,8 +76,8 @@ Order model), and the shared `cart.*`, `checkout.*`, `orders.*`, `negotiations.*
 - **Product page:** two separate sections. "Buy at the fixed price" (small purchases, price per unit, stock, out of
   stock = cannot be bought) and "Bulk order" (only if the seller accepts bulk offers: the public threshold, and a note
   when stock is below it; otherwise "fixed price only"). The private lowest bulk price is never printed. The "Add to
-  cart" and "Make a bulk offer" buttons are disabled with an explanation until F5 (cart, orders), F4 (checkout) and F3
-  (offers) exist; then those features enable them on this page.
+  cart" button is disabled with an explanation until F5 (cart, orders) and F4 (checkout) exist. Since F3, the "Bulk
+  order" section has a working offer form (quantity and price per unit) that opens a negotiation.
 - **Safe writes:** CSRF on every form; Form Requests whitelist the fields (seller, status, version and dates cannot be
   sent in); a `submission_token` makes a double-submitted "Add product" create one product (also across removed ones);
   every change sends the page's `version` and is refused with a 409 comparison page if the product changed meanwhile;
@@ -87,7 +88,7 @@ Order model), and the shared `cart.*`, `checkout.*`, `orders.*`, `negotiations.*
 Migration `2026_11_14_000000_create_agricultural_products_table.php`. Columns: `seller_id` (FK users, restrict),
 `name` (120), `brand` (80, nullable), `category`, `description` (1000), `unit_code`, `unit_price` DECIMAL(10,2),
 `stock_quantity` DECIMAL(12,3), `bulk_min_quantity` DECIMAL(12,3) nullable, `bulk_min_unit_price` DECIMAL(10,2)
-nullable, `status`, `published_at`, `version`, `submission_token`, timestamps, `deleted_at`.
+nullable, `status`, `published_at`, `version`, `terms_revision` (added by F3), `submission_token`, timestamps, `deleted_at`.
 
 MySQL CHECK constraints repeat the rules above (status, category, unit, price and stock ranges, whole numbers for
 counted units, bulk both-or-neither with minimum ≤ fixed price). A CHECK that evaluates to NULL counts as passed in
@@ -103,7 +104,11 @@ public list, category filter.
 - Order items must copy the product name, unit and agreed price at purchase time; editing a product must never
   rewrite past orders. Removed (soft-deleted) products must still resolve for order history (`withTrashed()`).
 - Offers (F3) must be for at least `bulk_min_quantity` units, at a price between `bulk_min_unit_price` and
-  `unit_price`. The minimum must never be sent to the buyer, including in error messages.
+  `unit_price`. The minimum must never be sent to the buyer, including in error messages. **Built by F3**: the rules
+  run in `NegotiationService` under the product row lock, and F3 never changes stock.
+- F3 added `terms_revision`: the model raises it (`HasBulkOfferTerms`) whenever `unit_price`, `unit_code`, the two bulk
+  fields or `status` change, so an open negotiation on the old terms can no longer be accepted. Text, photo and
+  stock edits do not change it (F3 compares stock live).
 
 ## 6. Code map
 
