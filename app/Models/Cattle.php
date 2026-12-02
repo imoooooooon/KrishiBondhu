@@ -37,9 +37,20 @@ class Cattle extends Model
     /** Folder on the private disk for cattle photos (separate from crop listing photos). */
     public const PHOTO_DIRECTORY = 'cattle-photos';
 
+    /** F8: the two parent slots. */
+    public const PARENT_SLOTS = ['mother', 'father'];
+
+    /** F8: what a parent slot holds (spec §7). */
+    public const PARENT_LINKED = 'linked';
+
+    public const PARENT_EXTERNAL = 'external';
+
+    public const PARENT_UNKNOWN = 'unknown';
+
     /**
      * Only labels the farmer types. Owner, KB ID, age fields, photo paths, version, token and archived_at
-     * are set by CattleService, so a form can never choose them.
+     * are set by CattleService, so a form can never choose them. mother_id and father_id are set only by
+     * App\Services\LineageService (F8), which checks the herd, sex, birth order and loops first.
      */
     protected $fillable = ['nickname', 'farm_tag', 'sex', 'breed_description', 'mother_details', 'father_details'];
 
@@ -51,6 +62,8 @@ class Cattle extends Model
             'estimated_age_months' => 'integer',
             'archived_at' => 'datetime',
             'version' => 'integer',
+            'mother_id' => 'integer',
+            'father_id' => 'integer',
         ];
     }
 
@@ -62,6 +75,48 @@ class Cattle extends Model
     public function healthEntries(): HasMany
     {
         return $this->hasMany(CattleHealthEntry::class);
+    }
+
+    /**
+     * F8: the linked mother. LineageService only ever links animals of the same farmer; pages still read parents
+     * through LineageService::parentsOf(), which adds the owner condition again.
+     */
+    public function mother(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'mother_id');
+    }
+
+    public function father(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'father_id');
+    }
+
+    /** Animals of this farmer (the owner condition every F8 query starts from). */
+    public function scopeInHerdOf(Builder $query, int $farmerId): void
+    {
+        $query->where('farmer_id', $farmerId);
+    }
+
+    /**
+     * F8: linked, external or unknown. Text that is only spaces counts as unknown (spec §7).
+     *
+     * @param  'mother'|'father'  $slot
+     */
+    public function parentState(string $slot): string
+    {
+        if ($this->{$slot.'_id'} !== null) {
+            return self::PARENT_LINKED;
+        }
+
+        return $this->externalParentText($slot) !== null ? self::PARENT_EXTERNAL : self::PARENT_UNKNOWN;
+    }
+
+    /** The farmer's own text for a parent slot, or null when there is none (or only spaces). */
+    public function externalParentText(string $slot): ?string
+    {
+        $text = $this->{$slot.'_details'};
+
+        return is_string($text) && trim($text) !== '' ? $text : null;
     }
 
     public function scopeActive(Builder $query): void
