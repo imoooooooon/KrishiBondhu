@@ -33,6 +33,21 @@
                 <p class="t-callout t-muted mt-4">{{ __('Tools for each role will appear here as they are built.') }}</p>
             </x-ui.card>
 
+            {{-- F2: bulk requests. Any account can buy; the farmer tabs appear for farmers. --}}
+            <x-ui.card>
+                <x-slot:title>{{ __('Bulk requests') }}</x-slot:title>
+                <p class="t-callout t-muted mb-4">{{ $user->hasRole(\App\Models\Role::FARMER)
+                    ? __('Post what you need in bulk, or offer one of your lots to buyers who need a large amount.')
+                    : __('Post what you need in bulk. Farmers send offers for the whole amount, and you choose one.') }}</p>
+                <div class="cluster">
+                    <x-ui.button size="md" icon="plus" :href="route('bulk-requests.create')">{{ __('Post a bulk request') }}</x-ui.button>
+                    <x-ui.button size="md" variant="secondary" icon="package" :href="route('bulk-requests.index', ['view' => 'mine'])">{{ __('My requests') }}</x-ui.button>
+                    @if ($user->hasRole(\App\Models\Role::FARMER))
+                        <x-ui.button size="md" variant="secondary" icon="list" :href="route('bulk-requests.index', ['view' => 'open'])">{{ __('Open requests') }}</x-ui.button>
+                    @endif
+                </div>
+            </x-ui.card>
+
             @if ($user->hasRole(\App\Models\Role::FARMER))
                 {{-- F1: crop listings (farmer workspace) --}}
                 <x-ui.card>

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Artisan;
  * All demo data in one command, for development and the viva only. DELETE BEFORE RELEASE.
  *     php artisan db:seed --class=DemoSeeder
  *
- * Runs every feature's demo seeder (F1, F11, F15, F18, F19, F20, F25) and the F6 cattle demo command.
+ * Runs every feature's demo seeder (F1, F2, F11, F15, F18, F19, F20, F25) and the F6 cattle demo command.
  * Each part is safe to run again: it skips itself when its demo data already exists.
  * F1 and F6 download photos from Unsplash on their first run, so they need an internet connection.
  * Accounts and logins: docs/demo-assets.md. Password for every demo account: "password".
@@ -27,6 +27,7 @@ class DemoSeeder extends Seeder
         $this->call([
             FarmJobDemoSeeder::class,             // F20
             CropListingDemoSeeder::class,         // F1
+            BulkRequestDemoSeeder::class,         // F2 (after F1: reuses its potato photos)
             MarketPriceDemoSeeder::class,         // F11
             SoilGuidanceDemoSeeder::class,        // F15
             VeterinaryDemoSeeder::class,          // F18

@@ -28,6 +28,7 @@ class CropListingFactory extends Factory
             'farmer_id' => User::factory()->withRoles(Role::FARMER),
             'crop_name' => fake()->randomElement(['Potato — Diamant', 'Aman rice (BR-11)', 'Red onion', 'Green chilli', 'Mustard seed']),
             'quality_description' => 'Medium size, sorted, no rot. Stored dry.',
+            'quality_grade' => CropListing::GRADE_UNSPECIFIED,
             'quantity' => '250.000',
             'unit_code' => 'kg',
             'price_per_unit' => '35.00',

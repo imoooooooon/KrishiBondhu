@@ -61,6 +61,9 @@ class StoreCropListingRequest extends FormRequest
         return [
             'crop_name' => ['required', 'string', 'min:2', 'max:100'],
             'quality_description' => ['required', 'string', 'min:5', 'max:500'],
+            // F2: the farmer's sorting category. Optional so an older form without it still works:
+            // a new listing then becomes "unspecified" and an edited one keeps its current grade.
+            'quality_grade' => ['nullable', 'string', Rule::in(CropListing::QUALITY_GRADES)],
             // The actual harvest date: today or earlier in Bangladesh. 2000 is only a sanity floor for typos.
             'harvest_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:'.CropListing::today()],
             'quantity' => ['bail', 'required', 'string', 'regex:'.self::QUANTITY_FORMAT, $this->positiveAtMost(CropListing::MAX_QUANTITY)],
@@ -127,10 +130,17 @@ class StoreCropListingRequest extends FormRequest
     /** The listing fields to save. Only keys from rules(), so farmer_id, status or version can never be sent in. */
     public function listingData(): array
     {
-        return $this->safe()->only([
+        $data = $this->safe()->only([
             'crop_name', 'quality_description', 'harvest_date', 'quantity', 'unit_code',
             'price_per_unit', 'public_area', 'delivery_notes',
         ]) + ['delivery_notes' => null];
+
+        // Only a grade the farmer actually chose is saved; without one the current (or default) grade stays.
+        if (filled($grade = $this->validated('quality_grade'))) {
+            $data['quality_grade'] = $grade;
+        }
+
+        return $data;
     }
 
     /** @return list<string> */
@@ -150,7 +160,7 @@ class StoreCropListingRequest extends FormRequest
     /** The text the farmer typed, to show back on the "changed elsewhere" page. Never files or tokens. */
     public function submittedText(): array
     {
-        return $this->only(['crop_name', 'quality_description', 'harvest_date', 'quantity', 'unit_code',
+        return $this->only(['crop_name', 'quality_description', 'quality_grade', 'harvest_date', 'quantity', 'unit_code',
             'price_per_unit', 'public_area', 'delivery_notes', 'delivery_options']);
     }
 
@@ -159,6 +169,7 @@ class StoreCropListingRequest extends FormRequest
         $notJpgOrPng = __('Photo :position must be a JPG or PNG file. Export it as JPG or PNG and try again.');
 
         return [
+            'quality_grade.in' => __('Choose a quality from the list.'),
             'harvest_date.before_or_equal' => __('Enter the actual harvest date. It cannot be in the future.'),
             'harvest_date.after_or_equal' => __('This harvest date looks wrong. Check the year.'),
             'harvest_date.date_format' => __('Choose a valid date.'),
@@ -183,6 +194,7 @@ class StoreCropListingRequest extends FormRequest
         return [
             'crop_name' => __('crop name'),
             'quality_description' => __('quality description'),
+            'quality_grade' => __('sorting'),
             'harvest_date' => __('harvest date'),
             'quantity' => __('quantity'),
             'unit_code' => __('unit'),

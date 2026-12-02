@@ -151,8 +151,9 @@ Claude Code inside the project folder and say:
 After `php artisan migrate`, you can fill your **own local** database with demo records (needs internet once, for the photos):
 
 ```bash
-php artisan db:seed --class=DemoSeeder              # everything below in one go (F1, F6, F11, F15, F18, F19, F20, F25)
+php artisan db:seed --class=DemoSeeder              # everything below in one go (F1, F2, F6, F11, F15, F18, F19, F20, F25)
 php artisan db:seed --class=CropListingDemoSeeder   # F1: demo farmers + 11 crop listings
+php artisan db:seed --class=BulkRequestDemoSeeder   # F2: Bogura potato lots for the search, and bulk requests in every state
 php artisan db:seed --class=FarmJobDemoSeeder       # F20: open, closed and past farm jobs
 php artisan db:seed --class=MarketPriceDemoSeeder   # F11: a week of prices in 3 markets, estimates, a correction
 php artisan db:seed --class=SoilGuidanceDemoSeeder  # F15: guidance history (hand-written examples, no Gemini call)

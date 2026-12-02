@@ -2,29 +2,53 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CropListings\SearchCropsRequest;
 use App\Models\CropListing;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\View\View;
 
 /**
  * Public crop marketplace (marketplace.index, marketplace.show). Built for F1: browsing published listings.
- * F2 (search and filters), F3 (offers) and F5 (cart and orders) add to these pages later.
- * Only published listings are ever read here; removed ones are excluded by SoftDeletes.
+ * F2 adds the search filters to the index page (crop name, area, quality, unit, price per unit).
+ * F3 (offers) and F5 (cart and orders) add to these pages later.
+ * Only published listings are ever read here; removed ones are excluded by SoftDeletes. Signing in never
+ * widens what is shown: a farmer does not see their own hidden listings here.
  */
 class MarketplaceController extends Controller
 {
-    /** Published crops, newest first, 12 per page. Only the cover photo is loaded for each card. */
-    public function index(): View
+    /**
+     * Published crops matching the filters, newest first, 12 per page. Without filters this is exactly the F1 list.
+     * Only the cover photo is loaded for each card. The filters stay in the page links (withQueryString).
+     * A wrong filter shows the page again with the error and NO results, never an unfiltered list.
+     */
+    public function index(SearchCropsRequest $request): View
     {
+        if ($validator = $request->failedValidator()) {
+            // The form components read $errors, which is shared with every view.
+            view()->share('errors', (new ViewErrorBag)->put('default', $validator->errors()));
+
+            return view('marketplace.index', [
+                'listings' => new LengthAwarePaginator([], 0, CropListing::PER_PAGE),
+                'filters' => $request->submittedFilters(),
+                'invalidFilters' => true,
+            ]);
+        }
+
+        $filters = $request->filters();
+
         $listings = CropListing::query()
             ->published()
+            ->search($filters)
             ->with('coverPhoto')
             ->orderByDesc('published_at')
-            ->orderByDesc('id')
-            ->paginate(CropListing::PER_PAGE);
+            ->orderByDesc('id') // same time: always the same order
+            ->paginate(CropListing::PER_PAGE)
+            ->withQueryString();
 
-        return view('marketplace.index', ['listings' => $listings]);
+        return view('marketplace.index', ['listings' => $listings, 'filters' => $filters, 'invalidFilters' => false]);
     }
 
     /**
