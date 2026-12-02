@@ -31,15 +31,34 @@ class DemoCattleCommandTest extends TestCase
     {
         $this->artisan('kb:demo-cattle', ['action' => 'seed'])->assertSuccessful();
 
-        $this->assertSame(12, Cattle::count());
+        $this->assertSame(13, Cattle::count()); // 12 F6 animals + Sultan (A-07), added for the F8 family tree
         $this->assertSame(1, Cattle::archived()->count());
         $this->assertSame(12, CattleHealthEntry::count()); // as listed in database/seeders/data/cattle-demo-fixtures.php
-        $this->assertSame([6, 4, 2, 0], array_map(fn ($phone) => User::where('phone', $phone)->first()->cattle()->count(), ['01700000001', '01700000002', '01700000004', '01700000005']));
-        Http::assertSentCount(12);
+        $this->assertSame([7, 4, 2, 0], array_map(fn ($phone) => User::where('phone', $phone)->first()->cattle()->count(), ['01700000001', '01700000002', '01700000004', '01700000005']));
+        Http::assertSentCount(12); // Sultan reuses Raja's cached photo
 
         $this->artisan('kb:demo-cattle', ['action' => 'seed'])->assertSuccessful();
-        $this->assertSame(12, Cattle::count(), 'a second run adds nothing');
+        $this->assertSame(13, Cattle::count(), 'a second run adds nothing');
         Http::assertSentCount(12); // photos are cached: no new downloads
+    }
+
+    public function test_seed_links_a_three_generation_family_once(): void
+    {
+        $this->artisan('kb:demo-cattle', ['action' => 'seed'])->expectsOutputToContain('Family tree:')->assertSuccessful();
+        $named = fn (string $nickname) => Cattle::where('nickname', $nickname)->sole();
+        [$chhoto, $moni, $bulbuli, $sultan] = [$named('Chhoto'), $named('Moni'), $named('Bulbuli'), $named('Sultan')];
+
+        $this->assertSame([$moni->id, null, 'Demo semen batch S-018 (upazila AI centre)'], [$chhoto->mother_id, $chhoto->father_id, $chhoto->father_details]);
+        $this->assertSame([$bulbuli->id, $sultan->id], [$moni->mother_id, $moni->father_id]);
+        $this->assertSame($sultan->id, $bulbuli->father_id);
+        $this->assertTrue($bulbuli->isArchived(), 'Bulbuli is archived again after her link');
+        $this->assertSame($named('Raja')->id, $named('লালী')->father_id);
+        $this->assertSame(['unknown', 'unknown'], [Cattle::where('farm_tag', 'T-05')->sole()->parentState('mother'), Cattle::where('farm_tag', 'T-05')->sole()->parentState('father')]);
+
+        // A parent the developer clears by hand is not put back by a later run.
+        $chhoto->forceFill(['mother_id' => null, 'version' => $chhoto->version + 1])->save();
+        $this->artisan('kb:demo-cattle', ['action' => 'seed'])->expectsOutputToContain('already added once')->assertSuccessful();
+        $this->assertNull($chhoto->fresh()->mother_id);
     }
 
     public function test_cleanup_is_a_dry_run_by_default_and_keeps_edited_records_and_other_data(): void
@@ -52,11 +71,13 @@ class DemoCattleCommandTest extends TestCase
         $mine = Cattle::factory()->for($karim, 'farmer')->create(); // a record the developer added by hand
 
         $this->artisan('kb:demo-cattle', ['action' => 'cleanup'])->expectsOutputToContain('would be removed')->assertSuccessful();
-        $this->assertSame(13, Cattle::count(), 'dry run changes nothing');
+        $this->assertSame(14, Cattle::count(), 'dry run changes nothing');
 
         $this->artisan('kb:demo-cattle', ['action' => 'cleanup', '--apply' => true])->expectsOutputToContain('changed during testing')->assertSuccessful();
 
-        $this->assertEqualsCanonicalizing([$edited->id, $mine->id], Cattle::pluck('id')->all());
+        // The edited Moni is kept, and so are her recorded parents Bulbuli and Sultan (F8): her record must not break.
+        $parents = [Cattle::where('nickname', 'Bulbuli')->value('id'), Cattle::where('nickname', 'Sultan')->value('id')];
+        $this->assertEqualsCanonicalizing([$edited->id, $mine->id, ...$parents], Cattle::pluck('id')->all());
         $this->assertSame(1, CropListing::count(), 'F1 data is untouched');
         $this->assertNotNull(User::where('phone', '01700000001')->first(), 'accounts still in use are kept');
     }
