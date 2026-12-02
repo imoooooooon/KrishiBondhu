@@ -120,14 +120,20 @@
     </div>
 </section>
 
-{{-- 3. Parents: plain text for now. Linking real parent records is F8 (family tree). --}}
+{{-- 3. Parents. Registering: the farmer's own text (an external reference). Editing: shown only; parents of an
+     existing animal are changed on its Family tree page (F8), where they can also be linked to herd records. --}}
 <section class="cattle-form__section" aria-labelledby="section-parents">
     <h2 class="t-title-2" id="section-parents">{{ __('3. Parents') }}</h2>
-    <p class="t-callout t-muted">{{ __('Write what you know. Leave empty if not known. Linking parent records comes later with the Family tree feature.') }}</p>
-    <x-ui.textarea name="mother_details" :label="__('Mother (dam)').' ('.__('optional').')'" :value="$cattle?->mother_details" rows="2" maxlength="300"
-        :hint="__('For example: tag T-02, my farm, Red Chittagong')" />
-    <x-ui.textarea name="father_details" :label="__('Father (sire)').' ('.__('optional').')'" :value="$cattle?->father_details" rows="2" maxlength="300"
-        :hint="__('For example: AI bull from the upazila livestock office')" />
+    @if ($editing)
+        @include('cattle._parents', ['cattle' => $cattle, 'parents' => $parents])
+        <div><x-ui.button size="md" variant="secondary" icon="network" :href="route('cattle.family-tree', [$cattle, 'edit' => 'parents']).'#parent-editor'">{{ __('Manage parents') }}</x-ui.button></div>
+    @else
+        <p class="t-callout t-muted">{{ __('Know only a name, tag or semen reference? Enter it here. You can link a herd profile after saving.') }}</p>
+        <x-ui.textarea name="mother_details" :label="__('Mother (dam)').' ('.__('optional').')'" rows="2" maxlength="300"
+            :hint="__('For example: tag T-02, my farm, Red Chittagong')" />
+        <x-ui.textarea name="father_details" :label="__('Father (sire)').' ('.__('optional').')'" rows="2" maxlength="300"
+            :hint="__('For example: AI bull from the upazila livestock office')" />
+    @endif
 </section>
 
 @unless ($editing)

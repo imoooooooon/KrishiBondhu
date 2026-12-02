@@ -20,10 +20,12 @@ use Throwable;
  *  3. On failure the new files of this attempt are deleted; old files are deleted only after commit.
  * Health entries lock the same cattle row first (CattleHealthHistoryService), so a birth-date change and a
  * new health entry can never both pass their date checks against each other.
+ * F8: parent links are written only by LineageService. The edit form no longer changes the parent fields,
+ * and a sex or birth-date change that would contradict a recorded link is refused.
  */
 class CattleService
 {
-    public function __construct(private readonly CropListingPhotoService $photos) {}
+    public function __construct(private readonly CropListingPhotoService $photos, private readonly LineageService $lineage) {}
 
     /**
      * Register an animal. Returns [cattle, created]: created is false when the same form was already sent.
@@ -94,6 +96,9 @@ class CattleService
 
         try {
             [$cattle, $oldPaths] = DB::transaction(function () use ($cattle, $version, $fields, $age, $stored, $submittedText) {
+                // F8: herd lock first (same order as LineageService), so a sex or birth-date change and a new
+                // parent link can never both pass their checks against each other.
+                $this->lineage->lockHerd($cattle->farmer_id);
                 $locked = $this->lockCurrent($cattle, $version, $submittedText);
                 $this->assertActive($locked);
 
@@ -102,6 +107,7 @@ class CattleService
                     $this->applyAge($locked, $age);
                     $this->assertBirthDateFitsHistory($locked);
                 }
+                $this->lineage->assertProfileChangeKeepsLinks($locked);
 
                 $oldPaths = [];
                 if ($stored) {

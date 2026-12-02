@@ -2,11 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Exceptions\CattleConflictException;
 use App\Models\Cattle;
+use App\Models\CattleHealthEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\CattleHealthHistoryService;
 use App\Services\CattleService;
+use App\Services\LineageService;
 use Illuminate\Console\Command;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -14,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -31,6 +35,10 @@ use Throwable;
  *
  * Photos: downloaded once from Unsplash's image CDN into storage/app/private/demo/cattle-sources/, then reused,
  * so later runs work offline. They go through the same CattleService (GD re-encoding) as a farmer's upload.
+ *
+ * F8 family links ('lineage' in the fixtures) are applied ONCE through LineageService, then marked in the manifest,
+ * so a parent you change or clear by hand is never put back by a later run. Cleanup never deletes an animal that a
+ * kept animal still names as its mother or father.
  */
 class DemoCattleCommand extends Command
 {
@@ -42,7 +50,7 @@ class DemoCattleCommand extends Command
 
     private const SOURCES = 'demo/cattle-sources';
 
-    public function handle(CattleService $cattle, CattleHealthHistoryService $history): int
+    public function handle(CattleService $cattle, CattleHealthHistoryService $history, LineageService $lineage): int
     {
         // Fail closed: only on a developer's computer (or in tests). There is no option to force it elsewhere.
         if (! app()->environment(['local', 'testing'])) {
@@ -52,14 +60,14 @@ class DemoCattleCommand extends Command
         }
 
         return match ($this->argument('action')) {
-            'seed' => $this->seed($cattle, $history),
+            'seed' => $this->seed($cattle, $history, $lineage),
             'credentials' => $this->credentials(),
             'cleanup' => $this->cleanup(),
             default => $this->invalidAction(),
         };
     }
 
-    private function seed(CattleService $service, CattleHealthHistoryService $history): int
+    private function seed(CattleService $service, CattleHealthHistoryService $history, LineageService $lineage): int
     {
         $fixtures = require database_path('seeders/data/cattle-demo-fixtures.php');
         $manifest = $this->readManifest() ?? ['reference_date' => now()->toDateString(), 'users' => [], 'cattle' => []];
@@ -121,7 +129,70 @@ class DemoCattleCommand extends Command
         $this->writeManifest($manifest);
         $this->info("Added {$added} demo cattle.");
 
+        $manifest = $this->seedLineage($fixtures['lineage'] ?? [], $manifest, $service, $lineage);
+        $this->writeManifest($manifest);
+
         return $this->credentials();
+    }
+
+    /**
+     * F8: link the demo family once, through the same service and rules as the family tree page.
+     * A link that is no longer possible (you changed an animal) is skipped with a warning.
+     */
+    private function seedLineage(array $plan, array $manifest, CattleService $service, LineageService $lineage): array
+    {
+        if (isset($manifest['lineage'])) {
+            $this->line('  Family links: already added once (your own changes to parents are kept).');
+
+            return $manifest;
+        }
+
+        $animal = fn (string $key) => isset($manifest['cattle'][$key]) ? Cattle::find($manifest['cattle'][$key]['id']) : null;
+        $linked = 0;
+        foreach ($plan as $key => $slots) {
+            $child = $animal($key);
+            if (! $child) {
+                $this->warn("  Family links for {$key}: skipped (animal not available).");
+
+                continue;
+            }
+            $commands = [];
+            foreach (['mother', 'father'] as $slot) {
+                $value = $slots[$slot] ?? null;
+                $commands[$slot] = match (true) {
+                    $value === null => ['action' => 'keep'],
+                    is_array($value) => ['action' => 'external', 'details' => $value[1]],
+                    default => ['action' => 'link', 'cattle_id' => $animal($value)?->id],
+                };
+            }
+
+            $untouched = $child->version === ($manifest['cattle'][$key]['version'] ?? null);
+            try {
+                $wasArchived = $child->isArchived();
+                if ($wasArchived) {
+                    $child = $service->restore($child, $child->version);
+                }
+                [$child] = $lineage->updateParents($child->farmer, $child, $commands['mother'], $commands['father'], $child->version);
+                if ($wasArchived) {
+                    $child = $service->archive($child, $child->version);
+                }
+            } catch (ValidationException|CattleConflictException $e) {
+                $reason = $e instanceof ValidationException ? collect($e->errors())->flatten()->first() : 'changed meanwhile';
+                $this->warn("  Family links for {$key}: skipped ({$reason}).");
+
+                continue;
+            }
+            $linked++;
+            $this->line("  Family links: {$key} {$child->displayId()} updated.");
+            if ($untouched) {
+                $manifest['cattle'][$key]['version'] = $child->fresh()->version; // still "untouched" for cleanup
+            }
+        }
+
+        $manifest['lineage'] = ['added_on' => now()->toDateString(), 'children' => $linked];
+        $this->info("Added family links for {$linked} demo animals.");
+
+        return $manifest;
     }
 
     private function credentials(): int
@@ -143,6 +214,9 @@ class DemoCattleCommand extends Command
         if ($manifest && isset($manifest['cattle']['A-01']) && ($example = Cattle::find($manifest['cattle']['A-01']['id']))) {
             $this->line('Example cow:   '.route('cattle.show', $example).'  ('.$example->displayId().', log in as 01700000001)');
         }
+        if ($manifest && isset($manifest['cattle']['A-03']) && ($calf = Cattle::find($manifest['cattle']['A-03']['id']))) {
+            $this->line('Family tree:   '.route('cattle.family-tree', $calf).'  (calf '.$calf->title().', '.$calf->displayId().')');
+        }
         $this->line('Marketplace:   '.route('marketplace.index'));
         $this->line('These are local demo logins only. Remove with: php artisan kb:demo-cattle cleanup --apply');
 
@@ -161,6 +235,8 @@ class DemoCattleCommand extends Command
         $apply = (bool) $this->option('apply');
         $this->line($apply ? 'Removing demo cattle:' : 'Dry run (add --apply to delete):');
 
+        // 1. Which demo animals could go: still there and unchanged since this command made them.
+        $removable = [];
         foreach ($manifest['cattle'] as $key => $record) {
             $animal = Cattle::find($record['id']);
             if (! $animal) {
@@ -176,13 +252,36 @@ class DemoCattleCommand extends Command
 
                 continue;
             }
+            $removable[$key] = [$animal, $record, count($entryIds)];
+        }
 
-            $this->line("  {$key} ({$animal->displayId()}): ".($apply ? 'removed' : 'would be removed').', with '.count($entryIds).' health entries and 2 photo files.');
-            if ($apply) {
-                DB::transaction(function () use ($animal) {
-                    $animal->healthEntries()->delete();
-                    $animal->delete();
-                });
+        // 2. F8: an animal that a KEPT animal names as its mother or father must stay, or that record would break.
+        do {
+            $before = count($removable);
+            $ids = collect($removable)->map(fn ($item) => $item[0]->id)->values();
+            $neededParents = Cattle::query()->whereNotIn('id', $ids)
+                ->where(fn ($q) => $q->whereIn('mother_id', $ids)->orWhereIn('father_id', $ids))
+                ->get(['mother_id', 'father_id'])->flatMap(fn ($c) => [$c->mother_id, $c->father_id])->filter()->unique();
+            foreach ($removable as $key => [$animal]) {
+                if ($neededParents->contains($animal->id)) {
+                    $this->warn("  {$key} ({$animal->displayId()}): kept, because a kept animal records it as a parent.");
+                    unset($removable[$key]);
+                }
+            }
+        } while (count($removable) !== $before);
+
+        // 3. Remove the rest. Links between animals that are all being removed are cleared first.
+        foreach ($removable as $key => [$animal, $record, $entries]) {
+            $this->line("  {$key} ({$animal->displayId()}): ".($apply ? 'removed' : 'would be removed').", with {$entries} health entries and 2 photo files.");
+        }
+        if ($apply && $removable !== []) {
+            $ids = collect($removable)->map(fn ($item) => $item[0]->id)->values();
+            DB::transaction(function () use ($ids) {
+                Cattle::whereIn('id', $ids)->update(['mother_id' => null, 'father_id' => null]);
+                CattleHealthEntry::whereIn('cattle_id', $ids)->delete();
+                Cattle::whereIn('id', $ids)->delete();
+            });
+            foreach ($removable as $key => [, $record]) {
                 Storage::disk('local')->delete($record['files']);
                 unset($manifest['cattle'][$key]);
             }

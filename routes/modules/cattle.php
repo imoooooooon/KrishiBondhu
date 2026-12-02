@@ -3,6 +3,7 @@
 use App\Http\Controllers\CattleController;
 use App\Http\Controllers\CattleHealthEntryController;
 use App\Http\Controllers\CattlePhotoController;
+use App\Http\Controllers\LineageController;
 use App\Http\Controllers\PlannedController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,9 +29,13 @@ Route::middleware('auth')->group(function () {
     Route::match(['put', 'patch'], '/cattle/{cattle}/health-history/{entry}', [CattleHealthEntryController::class, 'update'])->middleware('throttle:30,1,cattle-change')->name('cattle.health-history.update');
 });
 
-// Parentage and family tree — F8
-Route::get('/cattle/{cattle}/family-tree', PlannedController::class)->name('cattle.family-tree');
-Route::put('/cattle/{cattle}/parents', PlannedController::class)->name('cattle.parents.update');
+// Parentage and family tree — F8. Private like F6: signed in here; the Farmer role and ownership are checked by
+// CattlePolicy (another farmer gets 404). Parent changes share F6's limit of 30 changes per minute per account.
+Route::middleware('auth')->group(function () {
+    Route::get('/cattle/{cattle}/family-tree', [LineageController::class, 'show'])->name('cattle.family-tree');
+    Route::put('/cattle/{cattle}/parents', [LineageController::class, 'updateParents'])
+        ->middleware('throttle:30,1,cattle-change')->name('cattle.parents.update');
+});
 
 // Farmer shares a cow with an insemination agent — F7
 Route::post('/cattle/{cattle}/agents', PlannedController::class)->name('cattle.agents.store');
