@@ -7,6 +7,7 @@ use App\Http\Requests\Cattle\StoreCattleRequest;
 use App\Http\Requests\Cattle\UpdateCattleRequest;
 use App\Models\Cattle;
 use App\Services\CattleService;
+use App\Services\LineageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -22,7 +23,7 @@ class CattleController extends Controller
 {
     public const SCOPES = ['active', 'archived', 'all'];
 
-    public function __construct(private readonly CattleService $cattle) {}
+    public function __construct(private readonly CattleService $cattle, private readonly LineageService $lineage) {}
 
     /** "My cattle": search by KB ID, farm tag or nickname; Active / Archived / All; 12 per page. */
     public function index(Request $request): View
@@ -101,6 +102,7 @@ class CattleController extends Controller
             'entries' => $entries,
             'confirmArchive' => $request->query('confirm') === 'archive' && ! $cattle->isArchived(),
             'connected' => $this->connectedFeatures($cattle),
+            'parents' => $this->lineage->parentsOf($cattle), // F8: linked parents, read inside the owner's herd
         ]);
     }
 
@@ -112,7 +114,7 @@ class CattleController extends Controller
             return redirect()->route('cattle.show', $cattle)->with('status', __('This animal is archived. Restore it before making changes.'));
         }
 
-        return view('cattle.edit', ['cattle' => $cattle]);
+        return view('cattle.edit', ['cattle' => $cattle, 'parents' => $this->lineage->parentsOf($cattle)]);
     }
 
     /** Save the edit form, or restore an archived animal (operation=restore). */
