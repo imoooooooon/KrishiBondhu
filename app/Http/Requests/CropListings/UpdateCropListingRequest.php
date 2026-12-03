@@ -37,7 +37,15 @@ class UpdateCropListingRequest extends StoreCropListingRequest
             return $rules; // publish / unpublish accept nothing else
         }
 
-        return $rules + $this->contentRules() + [
+        // F5: orders can sell a lot down to 0 ("sold out"), so an edit may keep or set 0. A new listing still needs more.
+        $content = $this->contentRules();
+        $content['quantity'] = ['bail', 'required', 'string', 'regex:/^\d{1,7}(\.\d{1,3})?\z/', function (string $attribute, mixed $value, \Closure $fail) {
+            if (BigDecimal::of($value)->isGreaterThan(CropListing::MAX_QUANTITY)) {
+                $fail(__('The :attribute cannot be more than :max.', ['max' => number_format((int) CropListing::MAX_QUANTITY)]));
+            }
+        }];
+
+        return $rules + $content + [
             'photos' => ['nullable', 'array', 'max:'.CropListing::MAX_PHOTOS],
             'photos.*' => $this->photoRules(),
             'remove_photo_ids' => ['nullable', 'array', 'max:'.CropListing::MAX_PHOTOS],
