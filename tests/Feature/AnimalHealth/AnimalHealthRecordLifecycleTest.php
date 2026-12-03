@@ -249,7 +249,19 @@ class AnimalHealthRecordLifecycleTest extends TestCase
             'processing, stuck' => [fn () => AnimalHealthRecord::factory()->processing()->create(['last_attempt_at' => now()->subSeconds(AnimalHealthRecord::STALE_AFTER_SECONDS)])],
             'processing, no start time' => [fn () => AnimalHealthRecord::factory()->processing()->create(['last_attempt_at' => null])],
             'completed' => [fn () => AnimalHealthRecord::factory()->completed()->create()],
+            'skipped (emergency)' => [fn () => AnimalHealthRecord::factory()->skipped()->create()],
         ];
+    }
+
+    public function test_a_skipped_emergency_is_never_claimed_retried_or_finished(): void
+    {
+        $record = AnimalHealthRecord::factory()->skipped()->create();
+
+        $this->assertTrue($record->isSkipped());
+        $this->assertFalse($record->canRetry());
+        $this->assertNull($record->claimAttempt());
+        $this->assertFalse($record->finishAttempt(1, ['status' => AnimalHealthRecord::STATUS_COMPLETED]));
+        $this->assertSame([AnimalHealthRecord::STATUS_SKIPPED, 0, null], [$record->fresh()->status, $record->fresh()->attempt_count, $record->fresh()->guidance]);
     }
 
     #[DataProvider('lifecycleStates')]

@@ -33,6 +33,15 @@ class AnimalHealthRecord extends Model
 
     public const STATUS_FAILED = 'failed';
 
+    /**
+     * Emergency assessments are saved in this state and never sent to the AI: the farmer must contact a veterinarian
+     * now, not wait for guidance. It is final: never claimed, never retried, and not an AI failure.
+     */
+    public const STATUS_SKIPPED = 'skipped';
+
+    /** F18's vet directory filter for each species (VetDirectoryController accepts cattle | goats). */
+    public const VET_FILTERS = ['cow' => 'cattle', 'goat' => 'goats'];
+
     public const URGENCY_EMERGENCY = 'emergency';
 
     public const URGENCY_VET_NEEDED = 'vet_needed';
@@ -42,12 +51,28 @@ class AnimalHealthRecord extends Model
     public const URGENCIES = [self::URGENCY_EMERGENCY, self::URGENCY_VET_NEEDED, self::URGENCY_MONITOR];
 
     /**
-     * The symptom checklist: saved code => English label. Deliberately EMPTY until the urgency decision table and its
-     * veterinary sources are approved (F17 T4), so no symptom code can be submitted or invented before then.
+     * The approved symptom checklist (F17 T4): saved code => English label. Ticking a sign means "the farmer reports
+     * it"; NOT ticking it means "not reported", never "absent". Which signs lead to which urgency, and the sources, are
+     * in AnimalHealthUrgencyService. Context only, with no rule of their own: dull, lame, drooling, wound, coughing, nasal_discharge.
      *
      * @var array<string, string>
      */
-    public const SYMPTOMS = [];
+    public const SYMPTOMS = [
+        'breathing_hard' => 'Breathing very hard, mouth open or tongue out',
+        'cannot_stand' => 'Cannot stand up',
+        'belly_swollen_suddenly' => 'Belly suddenly swollen (often on the left side)',
+        'severe_weakness' => 'Severely weak',
+        'dull' => 'Dull or less active than usual',
+        'diarrhoea' => 'Loose or watery dung (diarrhoea)',
+        'mouth_blisters' => 'Blisters or sores in the mouth, on the tongue or lips',
+        'hoof_sores' => 'Blisters or sores between the hooves',
+        'lame' => 'Limping or not wanting to walk',
+        'drooling' => 'Drooling much more than usual',
+        'bleeding' => 'Heavy bleeding that does not stop',
+        'wound' => 'Visible wound',
+        'coughing' => 'Coughing',
+        'nasal_discharge' => 'Discharge from the nose',
+    ];
 
     /** Form choices: saved code => English label (also the lang/bn.json key). */
     public const SPECIES = ['cow' => 'Cow', 'goat' => 'Goat'];
@@ -62,6 +87,9 @@ class AnimalHealthRecord extends Model
     public const EATING = ['normal' => 'Eating normally', 'less' => 'Eating less than usual', 'not_eating' => 'Not eating', 'not_sure' => 'Not sure'];
 
     public const DRINKING = ['normal' => 'Drinking normally', 'less' => 'Drinking less than usual', 'not_drinking' => 'Not drinking', 'not_sure' => 'Not sure'];
+
+    /** The AI's verdicts that mean "this photo cannot be used": none of that answer's clinical content is kept. */
+    public const UNUSABLE_PHOTO_ASSESSMENTS = ['unclear', 'not_the_animal'];
 
     public const PHOTO_DIRECTORY = 'animal-health-photos';
 
@@ -198,6 +226,40 @@ class AnimalHealthRecord extends Model
         return $this->status === self::STATUS_FAILED;
     }
 
+    /**
+     * Did the AI say the photo could not be used? Then no AI content was kept (see
+     * AnimalHealthService::withoutUnusablePhotoContent()) and the page shows fixed application text instead.
+     */
+    public function photoWasUnusable(): bool
+    {
+        return in_array($this->guidance['photo_assessment'] ?? null, self::UNUSABLE_PHOTO_ASSESSMENTS, true);
+    }
+
+    /** An emergency assessment for which no AI guidance was requested on purpose. */
+    public function isSkipped(): bool
+    {
+        return $this->status === self::STATUS_SKIPPED;
+    }
+
+    public function isEmergency(): bool
+    {
+        return $this->urgency === self::URGENCY_EMERGENCY;
+    }
+
+    /** @return list<string> the ticked symptom labels in the page language (unknown codes are left out) */
+    public function symptomLabels(): array
+    {
+        return array_values(array_map(fn (string $code) => __(self::SYMPTOMS[$code]), array_filter(
+            (array) $this->symptoms, fn ($code) => is_string($code) && isset(self::SYMPTOMS[$code]),
+        )));
+    }
+
+    /** The F18 vet directory, filtered to vets who treat this species. */
+    public function vetDirectoryUrl(): string
+    {
+        return route('vets.index', ['animal' => self::VET_FILTERS[$this->species] ?? null]);
+    }
+
     public function isStuck(): bool
     {
         return $this->status === self::STATUS_PROCESSING
@@ -283,6 +345,7 @@ class AnimalHealthRecord extends Model
     public function statusLabel(): string
     {
         return match (true) {
+            $this->isSkipped() => __('Contact a vet now'),
             $this->isCompleted() => __('Ready'),
             $this->isFailed(), $this->isStuck() => __('Failed'),
             $this->isInProgress() => __('In progress'),
@@ -294,6 +357,7 @@ class AnimalHealthRecord extends Model
     public function statusTone(): string
     {
         return match (true) {
+            $this->isSkipped() => 'danger',
             $this->isCompleted() => 'success',
             $this->isFailed(), $this->isStuck() => 'danger',
             default => 'info',

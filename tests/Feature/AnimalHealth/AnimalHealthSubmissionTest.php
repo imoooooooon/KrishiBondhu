@@ -179,12 +179,28 @@ class AnimalHealthSubmissionTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors($field);
     }
 
-    public function test_no_symptom_code_is_accepted_until_the_checklist_is_approved(): void
+    public function test_ticked_signs_from_the_approved_checklist_are_kept_in_order(): void
     {
-        $this->assertSame([], AnimalHealthRecord::SYMPTOMS, 'the checklist is added only with the reviewed urgency rules (T4)');
+        $this->actingAs($this->farmer())->postJson(self::VALIDATE_URL, $this->form(['symptoms' => ['diarrhoea', 'coughing']]))
+            ->assertOk()->assertJsonPath('symptoms', ['diarrhoea', 'coughing']);
+    }
 
-        $this->actingAs($this->farmer())->postJson(self::VALIDATE_URL, $this->form(['symptoms' => ['diarrhoea']]))
-            ->assertUnprocessable()->assertJsonValidationErrors('symptoms.0');
+    /** @return array<string, array{0: mixed, 1: string}> */
+    public static function badSymptomLists(): array
+    {
+        return [
+            'unknown code' => [['diarrhoea', 'fever'], 'symptoms.1'],
+            'label instead of code' => [['Cannot stand up'], 'symptoms.0'],
+            'same sign twice' => [['diarrhoea', 'diarrhoea'], 'symptoms.0'],
+            'more signs than the checklist has' => [array_merge(array_keys(AnimalHealthRecord::SYMPTOMS), ['diarrhoea']), 'symptoms'],
+        ];
+    }
+
+    #[DataProvider('badSymptomLists')]
+    public function test_unknown_duplicate_or_too_many_signs_are_rejected(mixed $symptoms, string $field): void
+    {
+        $this->actingAs($this->farmer())->postJson(self::VALIDATE_URL, $this->form(['symptoms' => $symptoms]))
+            ->assertUnprocessable()->assertJsonValidationErrors($field);
     }
 
     /** @return array<string, array{0: callable}> */

@@ -67,6 +67,16 @@ class AnimalHealthRecordFactory extends Factory
         ]);
     }
 
+    /** An emergency: saved as "skipped", never sent to the AI. */
+    public function skipped(): static
+    {
+        return $this->state([
+            'status' => AnimalHealthRecord::STATUS_SKIPPED,
+            'urgency' => AnimalHealthRecord::URGENCY_EMERGENCY,
+            'urgency_reasons' => ['cannot_stand'],
+        ]);
+    }
+
     /** A request that another web request is working on right now. */
     public function processing(): static
     {
