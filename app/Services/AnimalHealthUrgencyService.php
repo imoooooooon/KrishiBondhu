@@ -12,7 +12,7 @@ use App\Models\AnimalHealthRecord;
  * no source supports a low-risk outcome, so NO combination of answers can produce "safe", and an empty checklist or
  * "not sure" answers still lead to vet_needed.
  *
- * Sources (read 2026-12-04; [NCDC] read 2026-12-05 from the PDF text):
+ * Sources (read 2026-12-04; [NCDC] read 2026-12-04 from the PDF text):
  *  [M-BLOAT] Merck Veterinary Manual, Bloat in Ruminants — rumen "obviously distended suddenly", left flank may
  *            protrude; "Dyspnea… mouth breathing, protrusion of the tongue, extension of the head"; "will collapse and die";
  *            death "more common ~3–4 hours after onset of clinical signs".
