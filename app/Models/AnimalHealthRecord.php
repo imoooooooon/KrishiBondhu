@@ -41,7 +41,15 @@ class AnimalHealthRecord extends Model
 
     public const URGENCIES = [self::URGENCY_EMERGENCY, self::URGENCY_VET_NEEDED, self::URGENCY_MONITOR];
 
-    /** Form choices: saved code => English label (also the lang/bn.json key). The symptom list comes in F17 T3/T4. */
+    /**
+     * The symptom checklist: saved code => English label. Deliberately EMPTY until the urgency decision table and its
+     * veterinary sources are approved (F17 T4), so no symptom code can be submitted or invented before then.
+     *
+     * @var array<string, string>
+     */
+    public const SYMPTOMS = [];
+
+    /** Form choices: saved code => English label (also the lang/bn.json key). */
     public const SPECIES = ['cow' => 'Cow', 'goat' => 'Goat'];
 
     public const AGE_GROUPS = ['young' => 'Young (calf or kid)', 'adult' => 'Adult', 'not_sure' => 'Not sure'];
