@@ -11,6 +11,9 @@
 .animal-health-form__section { display: grid; gap: var(--space-5); }
 .animal-health-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .animal-health-file { padding-block: 10px; height: auto; }
+.animal-health-checklist { display: grid; gap: var(--space-2); }
+@media (min-width: 640px) { .animal-health-checklist { grid-template-columns: 1fr 1fr; } }
+.animal-health-list { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
 
 /* Result page: status on the left, the farmer's own answers on the right (below on phones). */
 .animal-health-layout { display: grid; gap: var(--space-8); align-items: start; }

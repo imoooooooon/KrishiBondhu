@@ -232,21 +232,18 @@ class AnimalHealthSubmissionTest extends TestCase
 
     // ---- the form page ----
 
-    public function test_the_form_has_a_server_made_token_but_still_cannot_be_sent(): void
+    public function test_the_form_has_a_server_made_token_and_can_be_sent(): void
     {
         $page = $this->actingAs($this->farmer())->get(route('guidance.animal-health.create'))
             ->assertOk()
             ->assertSee('action="'.route('guidance.animal-health.store').'"', false)
             ->assertSee('enctype="multipart/form-data"', false)
             ->assertSee('name="_token"', false)
-            ->assertSee('<fieldset disabled', false)
-            ->assertDontSee('type="submit"', false)
+            ->assertSee('type="submit"', false)
             ->getContent();
 
         preg_match('/name="submission_token" value="([^"]+)"/', $page, $match);
         $this->assertTrue(Str::isUuid($match[1] ?? ''));
-        $this->actingAs($this->farmer())->post(route('guidance.animal-health.store'), $this->form())->assertStatus(501);
-        $this->assertSame(0, AnimalHealthRecord::count());
     }
 
     // ---- saving (AnimalHealthService::createRecord) ----

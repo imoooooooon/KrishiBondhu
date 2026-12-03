@@ -71,30 +71,31 @@ class AnimalHealthAccessTest extends TestCase
             ->assertDontSee('Private note about my cow.');
     }
 
-    public function test_the_owner_sees_their_answers_and_status_but_no_urgency_photo_path_or_ai_output_yet(): void
+    public function test_the_owner_sees_their_answers_and_status_but_no_photo_path_unknown_reason_code_or_raw_ai_output(): void
     {
         $farmer = $this->farmer();
         $record = AnimalHealthRecord::factory()->for($farmer, 'farmer')
-            ->completed(['summary' => 'Unchecked AI text that must not be shown yet'])
+            ->completed(['summary' => 'Unchecked AI text that is not shown on this page yet'])
             ->create([
                 'species' => 'goat', 'animal_label' => 'Lali', 'age_group' => 'young', 'symptom_duration' => '4_7_days',
                 'eating' => 'not_eating', 'drinking' => 'less', 'photo_path' => AnimalHealthRecord::PHOTO_DIRECTORY.'/abc-display.jpg',
-                'urgency' => AnimalHealthRecord::URGENCY_EMERGENCY, 'urgency_reasons' => ['test_reason'],
+                'symptoms' => ['diarrhoea', 'unknown_code'], 'urgency_reasons' => ['test_reason'],
             ]);
 
         $this->actingAs($farmer)->get(route('guidance.animal-health.show', $record))
             ->assertOk()
             ->assertSee('Animal health check: Lali')
             ->assertSee('Ready')
-            ->assertSeeInOrder(['Goat', 'Lali', 'Young (calf or kid)', '4 to 7 days', 'Not eating', 'Drinking less than usual'])
+            ->assertSeeInOrder(['Goat', 'Lali', 'Young (calf or kid)', 'Loose or watery dung (diarrhoea)', '4 to 7 days', 'Not eating', 'Drinking less than usual'])
             ->assertSee('A photo was added. Only you can see it.')
             ->assertSee('not a confirmed diagnosis')
-            ->assertSee('Contact a veterinarian now')
-            ->assertSee(route('vets.index'))
+            ->assertSee('A veterinarian should examine this animal')
+            ->assertSee('cannot tell that your animal is safe')
+            ->assertSee(route('vets.index', ['animal' => 'goats']), false)
             ->assertDontSee($record->photo_path)
             ->assertDontSee('Unchecked AI text')
-            ->assertDontSee('test_reason')     // urgency rules do not exist yet, so no urgency is shown
-            ->assertDontSee('emergency', false);
+            ->assertDontSee('test_reason')     // only known reason codes are shown, as text
+            ->assertDontSee('unknown_code');
     }
 
     public function test_farmer_html_in_their_own_answers_is_shown_as_text(): void
@@ -156,22 +157,27 @@ class AnimalHealthAccessTest extends TestCase
             ->assertSee(route('guidance.animal-health.create'));
     }
 
-    public function test_the_form_shows_cow_and_goat_but_cannot_be_sent_yet_and_a_direct_post_creates_nothing(): void
+    public function test_the_form_offers_cow_and_goat_every_sign_and_the_emergency_advice_before_submitting(): void
     {
-        $farmer = $this->farmer();
-
-        $this->actingAs($farmer)->get(route('guidance.animal-health.create'))
+        $page = $this->actingAs($this->farmer())->get(route('guidance.animal-health.create'))
             ->assertOk()
             ->assertSee('<option value="cow"', false)
             ->assertSee('<option value="goat"', false)
             ->assertSee('not a confirmed diagnosis')
-            ->assertSee('Contact a veterinarian now')
-            ->assertSee('Not available yet')
-            ->assertSee('<fieldset disabled', false)
-            ->assertDontSee('type="submit"', false);
+            ->assertSee('Contact a veterinarian now, without waiting')
+            ->assertSee('cannot stand up')
+            ->assertSee('is bleeding heavily and the bleeding does not stop')
+            ->assertSee('Stored here: your check and the optional photo are kept privately on this website')
+            ->assertSee('Sent to Google Gemini')
+            ->assertSee('We do not put your account name, phone number, email or the animal')
+            ->assertSee('Please do not write names, phone numbers or addresses, and do not send photos that show people.')
+            ->assertSee('type="submit"', false)
+            ->assertDontSee('<fieldset disabled', false)
+            ->assertDontSee('Not available yet');
 
-        $this->actingAs($farmer)->post(route('guidance.animal-health.store'), ['species' => 'cow'])->assertStatus(501);
-        $this->assertSame(0, AnimalHealthRecord::count());
+        foreach (array_keys(AnimalHealthRecord::SYMPTOMS) as $code) {
+            $page->assertSee('name="symptoms[]" value="'.$code.'"', false);
+        }
         Http::assertNothingSent();
     }
 }
