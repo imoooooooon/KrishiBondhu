@@ -1,0 +1,79 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Exceptions\AiGuidanceException;
+use App\Models\AnimalHealthRecord;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
+
+/**
+ * Test animal health assessments (F17). Default: a new, pending assessment of an adult cow without a photo.
+ *
+ * The urgency here is a TEST value set explicitly; the real one is worked out by the application's rules (F17 T4).
+ * The symptom codes are placeholders until the approved symptom list exists.
+ *
+ * Example: AnimalHealthRecord::factory()->for($farmer, 'farmer')->failed()->create();
+ *
+ * @extends Factory<AnimalHealthRecord>
+ */
+class AnimalHealthRecordFactory extends Factory
+{
+    public function definition(): array
+    {
+        return [
+            'farmer_id' => User::factory()->withRoles(Role::FARMER),
+            'submission_token' => (string) Str::uuid(),
+            'species' => 'cow',
+            'animal_label' => null,
+            'age_group' => 'adult',
+            'symptoms' => ['test_symptom'],
+            'symptom_duration' => '1_3_days',
+            'eating' => 'less',
+            'drinking' => 'normal',
+            'description' => 'Eating less than usual since yesterday and standing apart from the herd.',
+            'photo_path' => null,
+            'locale' => 'en',
+            'urgency' => AnimalHealthRecord::URGENCY_VET_NEEDED,
+            'urgency_reasons' => ['test_reason'],
+            'status' => AnimalHealthRecord::STATUS_PENDING,
+            'attempt_count' => 0,
+        ];
+    }
+
+    /** An answered request. The guidance structure is defined by the F17 service (T4). */
+    public function completed(array $guidance = ['limitations' => ['This is preliminary guidance, not a confirmed diagnosis.']]): static
+    {
+        return $this->state([
+            'status' => AnimalHealthRecord::STATUS_COMPLETED,
+            'attempt_count' => 1,
+            'last_attempt_at' => now(),
+            'completed_at' => now(),
+            'ai_model' => 'test-model',
+            'guidance' => $guidance,
+        ]);
+    }
+
+    /** A request whose last attempt failed some time ago (the retry cooldown has passed). */
+    public function failed(string $errorCode = AiGuidanceException::TIMEOUT, int $attempts = 1): static
+    {
+        return $this->state([
+            'status' => AnimalHealthRecord::STATUS_FAILED,
+            'attempt_count' => $attempts,
+            'last_attempt_at' => now()->subMinutes(10),
+            'error_code' => $errorCode,
+        ]);
+    }
+
+    /** A request that another web request is working on right now. */
+    public function processing(): static
+    {
+        return $this->state([
+            'status' => AnimalHealthRecord::STATUS_PROCESSING,
+            'attempt_count' => 1,
+            'last_attempt_at' => now(),
+        ]);
+    }
+}
