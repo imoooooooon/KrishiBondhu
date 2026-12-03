@@ -31,14 +31,14 @@ class DemoCattleCommandTest extends TestCase
     {
         $this->artisan('kb:demo-cattle', ['action' => 'seed'])->assertSuccessful();
 
-        $this->assertSame(13, Cattle::count()); // 12 F6 animals + Sultan (A-07), added for the F8 family tree
+        $this->assertSame(14, Cattle::count()); // 12 F6 animals + Sultan (A-07, F8 family tree) + Badshah (A-08, F9 breeding check)
         $this->assertSame(1, Cattle::archived()->count());
         $this->assertSame(12, CattleHealthEntry::count()); // as listed in database/seeders/data/cattle-demo-fixtures.php
-        $this->assertSame([7, 4, 2, 0], array_map(fn ($phone) => User::where('phone', $phone)->first()->cattle()->count(), ['01700000001', '01700000002', '01700000004', '01700000005']));
-        Http::assertSentCount(12); // Sultan reuses Raja's cached photo
+        $this->assertSame([8, 4, 2, 0], array_map(fn ($phone) => User::where('phone', $phone)->first()->cattle()->count(), ['01700000001', '01700000002', '01700000004', '01700000005']));
+        Http::assertSentCount(12); // Sultan and Badshah reuse Raja's cached photo
 
         $this->artisan('kb:demo-cattle', ['action' => 'seed'])->assertSuccessful();
-        $this->assertSame(13, Cattle::count(), 'a second run adds nothing');
+        $this->assertSame(14, Cattle::count(), 'a second run adds nothing');
         Http::assertSentCount(12); // photos are cached: no new downloads
     }
 
@@ -52,6 +52,7 @@ class DemoCattleCommandTest extends TestCase
         $this->assertSame([$bulbuli->id, $sultan->id], [$moni->mother_id, $moni->father_id]);
         $this->assertSame($sultan->id, $bulbuli->father_id);
         $this->assertTrue($bulbuli->isArchived(), 'Bulbuli is archived again after her link');
+        $this->assertSame([$sultan->id, null], [$named('Badshah')->father_id, $named('Badshah')->mother_id]); // F9 demo bull
         $this->assertSame($named('Raja')->id, $named('লালী')->father_id);
         $this->assertSame(['unknown', 'unknown'], [Cattle::where('farm_tag', 'T-05')->sole()->parentState('mother'), Cattle::where('farm_tag', 'T-05')->sole()->parentState('father')]);
 
@@ -71,7 +72,7 @@ class DemoCattleCommandTest extends TestCase
         $mine = Cattle::factory()->for($karim, 'farmer')->create(); // a record the developer added by hand
 
         $this->artisan('kb:demo-cattle', ['action' => 'cleanup'])->expectsOutputToContain('would be removed')->assertSuccessful();
-        $this->assertSame(14, Cattle::count(), 'dry run changes nothing');
+        $this->assertSame(15, Cattle::count(), 'dry run changes nothing');
 
         $this->artisan('kb:demo-cattle', ['action' => 'cleanup', '--apply' => true])->expectsOutputToContain('changed during testing')->assertSuccessful();
 

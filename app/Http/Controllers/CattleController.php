@@ -151,7 +151,7 @@ class CattleController extends Controller
             ['cattle.inseminations.index', [$cattle], __('Insemination records'), __('Services by an insemination agent (F7)'), 'syringe'],
             ['cattle.family-tree', [$cattle], __('Family tree'), __('Linked parents and offspring (F8)'), 'network'],
             ['cattle.pregnancies.index', [$cattle], __('Pregnancy records'), __('Pregnancy and calving (F10)'), 'calendar'],
-            ['breeding-check.create', [], __('Breeding check'), __('Inbreeding warning before a service (F9)'), 'shield-check'],
+            ['breeding-check.create', ['cattle' => $cattle->id], __('Breeding check'), __('Inbreeding warning before a service (F9)'), 'shield-check'],
             ['vets.index', [], __('Find a veterinarian'), __('Vets near you (F18)'), 'stethoscope'],
         ];
 
