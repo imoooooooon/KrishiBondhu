@@ -41,18 +41,26 @@ class AnimalHealthRecord extends Model
 
     public const URGENCIES = [self::URGENCY_EMERGENCY, self::URGENCY_VET_NEEDED, self::URGENCY_MONITOR];
 
-    /** Saved codes for the form choices. Labels and the symptom list come with the form (F17 T3/T4). */
-    public const SPECIES = ['cow', 'goat'];
+    /** Form choices: saved code => English label (also the lang/bn.json key). The symptom list comes in F17 T3/T4. */
+    public const SPECIES = ['cow' => 'Cow', 'goat' => 'Goat'];
 
-    public const AGE_GROUPS = ['young', 'adult', 'not_sure'];
+    public const AGE_GROUPS = ['young' => 'Young (calf or kid)', 'adult' => 'Adult', 'not_sure' => 'Not sure'];
 
-    public const DURATIONS = ['today', '1_3_days', '4_7_days', 'over_week', 'not_sure'];
+    public const DURATIONS = [
+        'today' => 'Started today', '1_3_days' => '1 to 3 days', '4_7_days' => '4 to 7 days',
+        'over_week' => 'More than a week', 'not_sure' => 'Not sure',
+    ];
 
-    public const EATING = ['normal', 'less', 'not_eating', 'not_sure'];
+    public const EATING = ['normal' => 'Eating normally', 'less' => 'Eating less than usual', 'not_eating' => 'Not eating', 'not_sure' => 'Not sure'];
 
-    public const DRINKING = ['normal', 'less', 'not_drinking', 'not_sure'];
+    public const DRINKING = ['normal' => 'Drinking normally', 'less' => 'Drinking less than usual', 'not_drinking' => 'Not drinking', 'not_sure' => 'Not sure'];
 
     public const PHOTO_DIRECTORY = 'animal-health-photos';
+
+    public const PER_PAGE = 10;
+
+    /** Dates are shown in Bangladesh time. */
+    public const TIMEZONE = 'Asia/Dhaka';
 
     // shortcut: fixed limits instead of a config file, because nobody needs to change them per server yet; move to config/ if that changes.
     public const MAX_ATTEMPTS = 3;
@@ -220,5 +228,73 @@ class AnimalHealthRecord extends Model
         $readyAt = $this->last_attempt_at->copy()->addSeconds(self::RETRY_COOLDOWN_SECONDS);
 
         return now()->lt($readyAt) ? (int) ceil(now()->diffInSeconds($readyAt, true)) : 0;
+    }
+
+    /**
+     * code => label in the page language, for a form select, e.g. choiceLabels(self::EATING).
+     *
+     * @param  array<string, string>  $choices
+     * @return array<string, string>
+     */
+    public static function choiceLabels(array $choices): array
+    {
+        return array_map(fn (string $label) => __($label), $choices);
+    }
+
+    public function speciesLabel(): string
+    {
+        return __(self::SPECIES[$this->species] ?? 'Not sure');
+    }
+
+    public function ageGroupLabel(): string
+    {
+        return __(self::AGE_GROUPS[$this->age_group] ?? 'Not sure');
+    }
+
+    public function durationLabel(): string
+    {
+        return __(self::DURATIONS[$this->symptom_duration] ?? 'Not sure');
+    }
+
+    public function eatingLabel(): string
+    {
+        return __(self::EATING[$this->eating] ?? 'Not sure');
+    }
+
+    public function drinkingLabel(): string
+    {
+        return __(self::DRINKING[$this->drinking] ?? 'Not sure');
+    }
+
+    /** What the farmer called the animal, or the species, e.g. "Lali" or "Goat". */
+    public function displayName(): string
+    {
+        return $this->animal_label ?? $this->speciesLabel();
+    }
+
+    public function statusLabel(): string
+    {
+        return match (true) {
+            $this->isCompleted() => __('Ready'),
+            $this->isFailed(), $this->isStuck() => __('Failed'),
+            $this->isInProgress() => __('In progress'),
+            default => __('Waiting'),
+        };
+    }
+
+    /** Badge colour for the status (design system tones). */
+    public function statusTone(): string
+    {
+        return match (true) {
+            $this->isCompleted() => 'success',
+            $this->isFailed(), $this->isStuck() => 'danger',
+            default => 'info',
+        };
+    }
+
+    /** Request date and time in Bangladesh time, in the page language. */
+    public function requestedAtForDisplay(): string
+    {
+        return $this->created_at->timezone(self::TIMEZONE)->translatedFormat('j M Y, g:i a');
     }
 }
