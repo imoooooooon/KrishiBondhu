@@ -15,19 +15,19 @@ All demo accounts use the password `password`. `php artisan db:seed --class=Demo
 
 | Mobile (login) | Account | Roles | Demo data |
 | --- | --- | --- | --- |
-| 01700000001 | Karim Mia | farmer | F1 listings, F2 Bogura potato lot and offers, F3 red potato lot (bulk offers) and a compost offer to Mitu, F6 cattle, F15 guidance, F18 visit requests, F19 treatments and reminders, F20 jobs |
-| 01700000002 | Salma Khatun | farmer, worker | F1 listings (one hidden), F3 onion lot (bulk offers, countered Tania), F2 potato lots (one hidden) and the walkthrough offer to send by hand, F6 cattle, F15 guidance (one failed request), F18 visit requests, F19 treatments, F20 jobs |
+| 01700000001 | Karim Mia | farmer | F1 listings, F2 Bogura potato lot and offers, F3 red potato lot (bulk offers) and a compost offer to Mitu, F5 12.5 kg lot for the live order walkthrough, F6 cattle, F15 guidance, F18 visit requests, F19 treatments and reminders, F20 jobs |
+| 01700000002 | Salma Khatun | farmer, worker | F1 listings (one hidden), F3 onion lot (bulk offers, countered Tania), F5 tomato lot with received orders in every status, F2 potato lots (one hidden) and the walkthrough offer to send by hand, F6 cattle, F15 guidance (one failed request), F18 visit requests, F19 treatments, F20 jobs |
 | 01700000003 | Rafiq Islam | worker | none: searches F20 jobs |
 | 01700000004 | Abdul Hamid | farmer | F1 listings, F2 lots above the price filter and mixed, a selected offer, F6 cattle, F15 guidance, one declined F18 request |
-| 01700000005 | Nasrin Akter | farmer, buyer | F1 listings, F3 agreement with Karim and the supply walkthrough, F2 tonne lot and her own bulk request (cannot offer on it), no cattle (empty state) |
-| 01700000006 | Tania Rahman | buyer | F3 live walkthrough and her turn with Salma; F2 bulk requests: the open walkthrough (Karim offered), one with a selected offer, one closed, one expired |
+| 01700000005 | Nasrin Akter | farmer, buyer | F1 listings, F3 agreement with Karim and the supply walkthrough, F5 completed gypsum order and the last-bags purchase, F2 tonne lot and her own bulk request (cannot offer on it), no cattle (empty state) |
+| 01700000006 | Tania Rahman | buyer | F3 live walkthrough and her turn with Salma; F5 live order walkthrough and placed, processing and cancelled orders; F2 bulk requests: the open walkthrough (Karim offered), one with a selected offer, one closed, one expired |
 | 01700000007 | Dr. Farhana Yasmin | veterinarian | F18 listed vet, Dhaka (cattle, goats), pending/accepted/declined requests |
 | 01700000008 | Dr. Anisur Rahman | veterinarian | F18 listed vet, Bogura (cattle, poultry) |
 | 01700000009 | Dr. Shirin Sultana | veterinarian | F18 vet profile that is not listed |
 | 01700000010 | Jamal Uddin | price contributor | F11 prices for Kawran Bazar and Jatrabari, one corrected and one withdrawn |
 | 01700000011 | Rina Begum | price contributor | F11 prices for Mohasthan Hat |
 | 01700000012 | Rahim Krishi Bitan | seller | F25 products in Savar (one out of stock, one hidden) |
-| 01700000013 | Mitu Agro Store | seller | F25 products in Bogura, several with bulk offers; F3 offer from Karim waiting for her |
+| 01700000013 | Mitu Agro Store | seller | F25 products in Bogura, several with bulk offers; F3 offer from Karim waiting for her; F5 gypsum (4 bags left) and a completed order |
 
 The F11 prices, F15 guidance texts, F18 requests and F19 treatment notes are fictional examples, not real market data
 or veterinary or agronomic advice. The F15 answers were written by hand and are saved with `ai_model` `demo-seeder`,
@@ -99,6 +99,34 @@ and counter ৳37. Back as Tania, the thread shows 100 kg × ৳37 = ৳3,700; a
 listing still shows ৳40/kg and 400 kg. An agreement never blocks a new offer, so the walkthrough can be repeated.
 **Supply walkthrough:** sign in as Nasrin (01700000005), open Mitu's BRRI dhan28 seed in Farm supplies and offer, for
 example, 100 kg at ৳66; Mitu answers from her own inbox.
+
+## F5 demo orders
+
+`php artisan db:seed --class=OrderDemoSeeder` (also part of `DemoSeeder`, after the F1, F2, F3 and F25 seeders) adds
+two lots, one product and four orders through the real cart and checkout, so every stock number adds up. Every
+fixture has a fixed token (`f5de0000-…`): a second run changes nothing, so an order you cancel or move on by hand is
+never undone and stock is never "reset". The seeder prints the URLs; ids differ per database.
+
+| Fixture | Owner | Start | Purpose |
+| --- | --- | --- | --- |
+| Potato — Diamant (12.5 kg lot), Kalai, Joypurhat | Karim (01700000001) | 12.500 kg at ৳40/kg | the live walkthrough (no seeded orders) |
+| Tomato — local (F5 demo), Shibganj, Bogura | Salma (01700000002) | 200 kg at ৳45/kg, 185 kg after seeding | the seeded orders |
+| Gypsum fertilizer (F5 demo) | Mitu (01700000013) | 5 bags at ৳600/bag, 4 after seeding | buying the last units of a farm supply |
+
+| Order | State after seeding | What it shows |
+| --- | --- | --- |
+| Tania, 10 kg tomato | placed | Salma's "Start processing"; Tania can still cancel |
+| Tania, 5 kg tomato | processing | Tania can no longer cancel |
+| Tania, 3 kg tomato | cancelled | the 3 kg went back to Salma's lot |
+| Nasrin, 1 bag gypsum | completed | a farmer buying a farm supply; the full timeline |
+
+**Live walkthrough (spec §20):** as Tania (01700000006) open Karim's 12.5 kg lot, add 2.5 kg, open **Cart → Review
+this order** (৳100.00 goods subtotal) and **Confirm order**. Karim (01700000001, second browser profile) sees 10 kg in
+his listing and the order under **Orders received**. Tania cancels it from the order page: 12.5 kg again. Place a
+second order; as Karim choose **Start processing**; Tania's open tab can no longer cancel. As Salma open the copied
+order URL: "not found". **Supply:** as Nasrin (01700000005) buy the last 4 gypsum bags: the product shows "out of
+stock". **Bulk sources:** Tania's F2 "Offer selected (Tania chose Hamid)" request and Nasrin's F3 agreement with
+Karim (red potato) each have **Review order**; after confirming they show **View order**.
 
 ## F1 demo crop listings
 

@@ -18,9 +18,10 @@ To avoid designing teammates' schemas, F25 is built in slices that only touch F2
 | 2 | Public shop: browse, search/filter, product detail | `shop.index`, `shop.show` | Built (PR #20) |
 | 3 | One optional product photo, reusing `CropListingPhotoService` without changing it | `shop.photo` (new) | Built (PR #20) |
 
-Still on `PlannedController`, waiting for their owners: `seller.orders.*` (needs F5's Order model), and the shared
-`cart.*`, `checkout.*`, `orders.*` and `payments.*` routes. `shop.offers.store` and `negotiations.*` are built by F3
-(Emon, Sprint 3, [F3 spec](F3-limited-bulk-price-negotiation.md)).
+Still on `PlannedController`, waiting for their owner: the shared `payments.*` routes (F26). `shop.offers.store` and
+`negotiations.*` are built by F3, and `cart.*`, `checkout.*` (goods review; F4 adds delivery and costs), `orders.*` and
+F25's received orders `seller.orders.*` by F5 (Emon, Sprint 3, [F3 spec](F3-limited-bulk-price-negotiation.md),
+[F5 spec](F5-cart-order-and-stock-management.md)).
 
 ## 2. Feature boundaries
 
@@ -76,7 +77,7 @@ Still on `PlannedController`, waiting for their owners: `seller.orders.*` (needs
 - **Product page:** two separate sections. "Buy at the fixed price" (small purchases, price per unit, stock, out of
   stock = cannot be bought) and "Bulk order" (only if the seller accepts bulk offers: the public threshold, and a note
   when stock is below it; otherwise "fixed price only"). The private lowest bulk price is never printed. The "Add to
-  cart" button is disabled with an explanation until F5 (cart, orders) and F4 (checkout) exist. Since F3, the "Bulk
+  cart" form (F5) adds to the shared cart; an out-of-stock product cannot be added. Since F3, the "Bulk
   order" section has a working offer form (quantity and price per unit) that opens a negotiation.
 - **Safe writes:** CSRF on every form; Form Requests whitelist the fields (seller, status, version and dates cannot be
   sent in); a `submission_token` makes a double-submitted "Add product" create one product (also across removed ones);
@@ -101,6 +102,9 @@ public list, category filter.
   (`SELECT … FOR UPDATE`) inside a transaction and add 1 to `version`, like `AgriculturalProductService`.
   Then a seller's edit opened before the change is refused (409) instead of overwriting the new stock.
 - Once orders exist, a seller's stock edit must be refused if it would go below stock reserved by open orders.
+  **Built by F5:** stock is taken when an order is confirmed, so the seller's number is always what is still for sale;
+  while placed orders could still give stock back, the unit cannot change and stock + that amount must stay within
+  1,000,000 (`OrderService::assertOwnerEditKeepsOrders`, called by `AgriculturalProductService::update` under its lock).
 - Order items must copy the product name, unit and agreed price at purchase time; editing a product must never
   rewrite past orders. Removed (soft-deleted) products must still resolve for order history (`withTrashed()`).
 - Offers (F3) must be for at least `bulk_min_quantity` units, at a price between `bulk_min_unit_price` and

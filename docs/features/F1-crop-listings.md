@@ -827,3 +827,7 @@ Manual smoke run against `php artisan serve` with the dev database (no fakes), 2
   neither, minimum at most the price per unit, whole pieces for `piece`. An older form without the bulk section keeps
   the saved settings. `terms_revision` goes up when the price, unit, bulk settings or published state change.
   The public page's offer button is now F3's offer box ([F3 spec](F3-limited-bulk-price-negotiation.md)).
+- **F5** (Sprint 3): orders take stock from `quantity`, so a published listing can reach **0** ("Sold out"): the
+  CHECK is now `quantity >= 0`, an edit may save 0, a new listing still needs more. While placed orders could still give
+  stock back, the unit cannot change and quantity + that amount must stay within 1,000,000 (checked in
+  `CropListingService::update`). The public page's cart form is real ([F5 spec](F5-cart-order-and-stock-management.md)).

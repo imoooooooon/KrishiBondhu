@@ -347,3 +347,9 @@ Routes: the seven planned `bulk-requests.*` routes, same URIs and names, now beh
 
 - `php artisan migrate` (adds `quality_grade` to `crop_listings` and the three bulk request tables).
 - Demo data (development only, **delete before release**): `php artisan db:seed --class=BulkRequestDemoSeeder`, or `DemoSeeder` for everything. It prints the request URLs. Logins: buyer Tania 01700000006; farmers Karim 01700000001, Salma 01700000002, Hamid 01700000004, Nasrin 01700000005 (farmer and buyer); password `password`.
+
+### 24.5 Later changes by other features
+
+- **F5** (Sprint 3): the buyer's award receipt has **Review order**; the award becomes ONE order (unique
+  `orders.bulk_request_award_id`) at its saved quantity, price and delivery, if the lot is still visible, has the
+  stock, still offers the agreed delivery and the needed-by date has not passed. The farmer's outcome links to the order.
