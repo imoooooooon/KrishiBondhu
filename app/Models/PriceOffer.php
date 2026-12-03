@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -93,6 +94,12 @@ class PriceOffer extends Model
     public function agriculturalProduct(): BelongsTo
     {
         return $this->belongsTo(AgriculturalProduct::class)->withTrashed();
+    }
+
+    /** F5: the order this agreement became, if any (at most one: a unique key on orders.price_offer_id). */
+    public function order(): HasOne
+    {
+        return $this->hasOne(Order::class);
     }
 
     /** The timeline, oldest first. */
