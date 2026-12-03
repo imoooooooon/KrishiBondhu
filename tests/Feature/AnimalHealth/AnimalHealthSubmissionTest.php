@@ -25,9 +25,9 @@ use Tests\TestCase;
 /**
  * F17 T3: validating an animal check and saving it with its optional private photo, once per form.
  *
- * The real store route stays switched off until the reviewed urgency rules exist (T4), so the validation tests send
- * the form to a test-only route that uses the real StoreAnimalHealthRequest. The saving tests call the service directly
- * with an explicit TEST urgency. No AI request is possible here.
+ * The validation tests send the form to a test-only route that uses the real StoreAnimalHealthRequest and returns the
+ * cleaned answers, so they need no AI. The saving tests call the service directly with an explicit TEST urgency.
+ * The real store route (urgency + AI) is tested in AnimalHealthStoreTest. No AI request is possible here.
  */
 class AnimalHealthSubmissionTest extends TestCase
 {
@@ -259,7 +259,8 @@ class AnimalHealthSubmissionTest extends TestCase
 
         $record = $record->fresh();
         $this->assertTrue($created);
-        $this->assertSame([$farmer->id, 'bn', AnimalHealthRecord::STATUS_PENDING, 0], [$record->farmer_id, $record->locale, $record->status, $record->attempt_count]);
+        // An emergency is saved as "skipped": never sent to the AI, no attempt used.
+        $this->assertSame([$farmer->id, 'bn', AnimalHealthRecord::STATUS_SKIPPED, 0], [$record->farmer_id, $record->locale, $record->status, $record->attempt_count]);
         $this->assertSame([AnimalHealthRecord::URGENCY_EMERGENCY, ['reason_a', 'reason_b']], [$record->urgency, $record->urgency_reasons]);
         $this->assertSame(['cow', 'adult', 'today', 'normal', 'less'], [$record->species, $record->age_group, $record->symptom_duration, $record->eating, $record->drinking]);
 

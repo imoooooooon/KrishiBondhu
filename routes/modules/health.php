@@ -8,7 +8,6 @@ use App\Http\Controllers\VetDirectoryController;
 use App\Http\Controllers\VetProfileController;
 use App\Http\Controllers\VetVisitRequestController;
 use App\Http\Controllers\VisitRequestController;
-use App\Models\AnimalHealthRecord;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -33,10 +32,10 @@ Route::middleware('auth')->group(function () {
 Route::resource('guidance/crop-health', PlannedController::class)->only(['index', 'create', 'store', 'show'])->names('guidance.crop-health')->parameters(['crop-health' => 'record']);
 
 // Animal health guidance — F17. Signed in here; the Farmer role and ownership are checked by AnimalHealthRecordPolicy.
-// Submitting is not built yet: store stays on PlannedController (501), and only farmers can reach it.
+// Each new check may call the AI service, so submitting is rate limited per account (5 per minute).
 Route::middleware('auth')->group(function () {
     Route::resource('guidance/animal-health', AnimalHealthController::class)->only(['index', 'create', 'show'])->names('guidance.animal-health')->parameters(['animal-health' => 'record']);
-    Route::post('/guidance/animal-health', [PlannedController::class, 'store'])->middleware('can:create,'.AnimalHealthRecord::class)->name('guidance.animal-health.store');
+    Route::post('/guidance/animal-health', [AnimalHealthController::class, 'store'])->middleware('throttle:5,1,animal-health-create')->name('guidance.animal-health.store');
 });
 
 // Veterinary search and visit requests — F18

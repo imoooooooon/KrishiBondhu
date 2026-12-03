@@ -3,7 +3,6 @@
 namespace Tests\Feature\AnimalHealth;
 
 use App\Http\Controllers\AnimalHealthController;
-use App\Http\Controllers\PlannedController;
 use App\Models\AnimalHealthRecord;
 use App\Models\Role;
 use App\Models\User;
@@ -28,12 +27,11 @@ class AnimalHealthAccessTest extends TestCase
         return User::factory()->withRoles(Role::FARMER)->create();
     }
 
-    public function test_the_routes_point_at_the_f17_controller_and_store_is_still_planned(): void
+    public function test_the_routes_point_at_the_f17_controller(): void
     {
-        $this->assertSame(AnimalHealthController::class.'@index', Route::getRoutes()->getByName('guidance.animal-health.index')->getActionName());
-        $this->assertSame(AnimalHealthController::class.'@create', Route::getRoutes()->getByName('guidance.animal-health.create')->getActionName());
-        $this->assertSame(AnimalHealthController::class.'@show', Route::getRoutes()->getByName('guidance.animal-health.show')->getActionName());
-        $this->assertSame(PlannedController::class.'@store', Route::getRoutes()->getByName('guidance.animal-health.store')->getActionName());
+        foreach (['index', 'create', 'show', 'store'] as $action) {
+            $this->assertSame(AnimalHealthController::class.'@'.$action, Route::getRoutes()->getByName('guidance.animal-health.'.$action)->getActionName());
+        }
     }
 
     public function test_guests_are_sent_to_log_in_everywhere(): void

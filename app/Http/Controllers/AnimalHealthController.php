@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\AnimalHealth\StoreAnimalHealthRequest;
 use App\Models\AnimalHealthRecord;
+use App\Services\AnimalHealthService;
+use App\Services\AnimalHealthUrgencyService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -11,11 +15,16 @@ use Illuminate\View\View;
 /**
  * F17: animal health guidance. Routes: routes/modules/health.php (guidance.animal-health.*).
  *
- * Coordinates only: who may act -> AnimalHealthRecordPolicy. Submitting (store), the urgency rules, the AI call,
- * the photo and retry are added in later tasks; until then guidance.animal-health.store stays on PlannedController (501).
+ * Coordinates only: who may act -> AnimalHealthRecordPolicy, valid input -> StoreAnimalHealthRequest,
+ * urgency -> AnimalHealthUrgencyService, saving and the AI call -> AnimalHealthService. The photo page and retry come in T5.
  */
 class AnimalHealthController extends Controller
 {
+    public function __construct(
+        private readonly AnimalHealthService $assessments,
+        private readonly AnimalHealthUrgencyService $urgency,
+    ) {}
+
     /** "My animal health checks": this farmer's own assessments, newest first. */
     public function index(Request $request): View
     {
@@ -39,6 +48,43 @@ class AnimalHealthController extends Controller
         $previous = old('submission_token');
 
         return view('guidance.animal-health.create', ['submissionToken' => Str::isUuid($previous) ? $previous : (string) Str::uuid()]);
+    }
+
+    /**
+     * Validate, work out the urgency on the server (never from the form), save, then:
+     *  - emergency: no AI at all; straight to the result page with the "contact a vet now" warning;
+     *  - otherwise: ask the AI once (bounded by a time limit), then show the result page.
+     * A repeated form (same token) is not processed again.
+     */
+    public function store(StoreAnimalHealthRequest $request): RedirectResponse
+    {
+        $fields = $request->assessmentFields();
+        $assessment = $this->urgency->assess($fields['symptoms'], $fields['age_group']);
+
+        [$record, $created] = $this->assessments->createRecord(
+            $request->user(),
+            $fields,
+            $request->validated('submission_token'),
+            $request->file('photo'),
+            app()->getLocale(),
+            $assessment['urgency'],
+            $assessment['reasons'],
+        );
+
+        if ($created && ! $record->isSkipped()) {
+            $this->assessments->process($record);
+        }
+
+        $redirect = redirect()->route('guidance.animal-health.show', $record);
+
+        // The same form sent again keeps the ORIGINAL record untouched and makes no AI call. But if the NEW answers
+        // contain an emergency sign and the saved record does not already say so, the farmer must still be warned now:
+        // a one-time notice (flashed, never saved) with the new reasons and the vet link.
+        if (! $created && $assessment['urgency'] === AnimalHealthRecord::URGENCY_EMERGENCY && ! $record->isEmergency()) {
+            $redirect->with('emergency_notice', ['reasons' => $assessment['reasons'], 'species' => $fields['species']]);
+        }
+
+        return $redirect;
     }
 
     public function show(AnimalHealthRecord $record): View
