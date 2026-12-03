@@ -7,6 +7,7 @@ use App\Http\Requests\BulkRequests\StoreBulkRequestRequest;
 use App\Models\Bid;
 use App\Models\BulkRequest;
 use App\Models\CropListing;
+use App\Models\Order;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\BulkRequestService;
@@ -126,6 +127,8 @@ class BulkRequestController extends Controller
             'offerCount' => $offers->total(),
             'confirmBid' => $confirmBid,
             'confirmClose' => $request->query('confirm') === 'close' && $bulkRequest->isAcceptingOffers(),
+            // F5: the order the selected offer became, if the buyer already ordered it (one order per award).
+            'awardOrder' => Order::query()->where('bulk_request_award_id', $bulkRequest->id)->first(),
         ]);
     }
 
@@ -149,6 +152,7 @@ class BulkRequestController extends Controller
                 ? CropListing::query()->where('farmer_id', $farmer->id)->published()->exists()
                 : true,
             'submissionToken' => (string) Str::uuid(),
+            'awardOrder' => $myBid ? Order::query()->where('bulk_request_award_id', $bulkRequest->id)->where('seller_id', $farmer->id)->first() : null,
         ]);
     }
 

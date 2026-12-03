@@ -54,7 +54,7 @@
         :hint="__('For example: packed in 50 kg bags; truck loading from the farm road.')" />
 
     <x-ui.alert tone="warning" :title="__('Offers are final')">
-        {{ __('You cannot change or withdraw an offer after sending it. If the buyer selects it, no stock is reserved and no payment is made yet: ordering comes in a later version.') }}
+        {{ __('You cannot change or withdraw an offer after sending it. If the buyer selects it, nothing is reserved until the buyer turns it into an order; then the quantity is taken from your lot.') }}
     </x-ui.alert>
 
     <div class="cluster">

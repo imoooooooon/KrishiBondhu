@@ -63,7 +63,7 @@ class NegotiationController extends Controller
     {
         Gate::authorize('view', $negotiation);
 
-        $negotiation->load(['cropListing', 'agriculturalProduct']);
+        $negotiation->load(['cropListing', 'agriculturalProduct', 'order']); // order: F5, once the agreement was ordered
         $confirm = $request->query('confirm');
 
         return view('negotiations.show', [

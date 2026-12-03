@@ -47,7 +47,7 @@ class NegotiationFlowTest extends TestCase
 
         foreach ([$buyer, $farmer] as $party) {
             $this->actingAs($party)->get(route('negotiations.show', $offer))
-                ->assertSee('Agreement')->assertSee('3,500')->assertSee('Price agreed. Ordering is coming in F5.')->assertDontSee('Send counteroffer');
+                ->assertSee('Agreement')->assertSee('3,500')->assertSee($party->is($buyer) ? 'Review order' : 'Price agreed. Not ordered yet.')->assertDontSee('Send counteroffer');
         }
     }
 

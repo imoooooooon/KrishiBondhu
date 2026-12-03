@@ -144,13 +144,13 @@ File: `routes/modules/marketplace.php` · 42 routes
 | `POST` | `/bulk-requests/{bulkRequest}/bids` | `bulk-requests.bids.store` | F2 | Farmer (403 without the role or on your own request) |
 | `POST` | `/bulk-requests/{bulkRequest}/bids/{bid}/accept` | `bulk-requests.bids.accept` | F2 | The request's buyer (others 404; `{bid}` scoped to the request) |
 | `PATCH` | `/bulk-requests/{bulkRequest}/close` | `bulk-requests.close` | F2 | The request's buyer (others 404) |
-| `GET` | `/cart` | `cart.show` | F5, F25 | Auth |
-| `POST` | `/cart/items` | `cart.items.store` | F5, F25 | Auth |
-| `PATCH` | `/cart/items/{item}` | `cart.items.update` | F5, F25 | Auth |
-| `DELETE` | `/cart/items/{item}` | `cart.items.destroy` | F5, F25 | Auth |
-| `GET` | `/checkout` | `checkout.show` | F4 | Auth |
+| `GET` | `/cart` | `cart.show` | F5, F25 | Auth (own cart; lines grouped by seller; holds no stock) |
+| `POST` | `/cart/items` | `cart.items.store` | F5, F25 | Auth, any account except the item's owner (403); published items only (404); 30 cart changes per minute |
+| `PATCH` | `/cart/items/{item}` | `cart.items.update` | F5, F25 | Auth (own cart line, others 404; sends the cart version); 30 cart changes per minute |
+| `DELETE` | `/cart/items/{item}` | `cart.items.destroy` | F5, F25 | Auth (own cart line, others 404; sends the cart version); 30 cart changes per minute |
+| `GET` | `/checkout` | `checkout.show` | F5, F4 | Auth: review one order (`seller` + `catalog` = a cart group; `award` = own F2 selected offer; `agreement` = own F3 agreed price; others 404). F4 adds delivery and costs |
 | `GET` | `/crop-listing-photos/{photo}/{variant}` | `crop-listing-photos.show` | F1 | Public while the listing is published; its owner while hidden; nobody once removed (`variant`: `thumb` or `display`) |
-| `POST` | `/checkout` | `checkout.store` | F4 | Auth |
+| `POST` | `/checkout` | `checkout.store` | F5, F4 | Auth: confirm the reviewed order (`review_token` only); 10 per minute |
 | `GET` | `/farmer/listings` | `farmer.listings.index` | F1 | Farmer (one listing: its owner; other farmers get 404) |
 | `POST` | `/farmer/listings` | `farmer.listings.store` | F1 | Farmer (one listing: its owner; other farmers get 404) |
 | `GET` | `/farmer/listings/create` | `farmer.listings.create` | F1 | Farmer (one listing: its owner; other farmers get 404) |
@@ -158,9 +158,9 @@ File: `routes/modules/marketplace.php` · 42 routes
 | `PUT|PATCH` | `/farmer/listings/{listing}` | `farmer.listings.update` | F1 | Farmer (one listing: its owner; other farmers get 404) |
 | `DELETE` | `/farmer/listings/{listing}` | `farmer.listings.destroy` | F1 | Farmer (one listing: its owner; other farmers get 404) |
 | `GET` | `/farmer/listings/{listing}/edit` | `farmer.listings.edit` | F1 | Farmer (one listing: its owner; other farmers get 404) |
-| `GET` | `/farmer/orders` | `farmer.orders.index` | F5 | Farmer |
-| `GET` | `/farmer/orders/{order}` | `farmer.orders.show` | F5 | Farmer |
-| `PATCH` | `/farmer/orders/{order}/status` | `farmer.orders.status` | F5 | Farmer |
+| `GET` | `/farmer/orders` | `farmer.orders.index` | F5 | Farmer: crop orders received (`filter`: `all`, `placed`, `processing`, `completed`, `cancelled`) |
+| `GET` | `/farmer/orders/{order}` | `farmer.orders.show` | F5 | Farmer: the order's seller, crop orders only (others 404) |
+| `PATCH` | `/farmer/orders/{order}/status` | `farmer.orders.status` | F5 | Farmer: the order's seller (`status`: `processing`, then `completed`); 30 per minute |
 | `GET` | `/marketplace` | `marketplace.index` | F2, F1 | Public (published listings only; F2 search: `q`, `area`, `quality`, `unit`, `min_price`, `max_price`) |
 | `GET` | `/marketplace/crops/{listing}` | `marketplace.show` | F2, F1 | Public (published listings only, otherwise 404) |
 | `POST` | `/marketplace/crops/{listing}/offers` | `marketplace.offers.store` | F3 | Auth, any account except the listing's farmer (403); published lots with bulk offers only (hidden: 404); 10 new offers per minute |
@@ -170,9 +170,9 @@ File: `routes/modules/marketplace.php` · 42 routes
 | `POST` | `/negotiations/{negotiation}/counter` | `negotiations.counter` | F3 | Auth (the negotiation's buyer or seller, others 404; only the latest proposal's recipient, 403); 30 replies per minute |
 | `POST` | `/negotiations/{negotiation}/reject` | `negotiations.reject` | F3 | Auth (the negotiation's buyer or seller, others 404; only the latest proposal's recipient, 403); declines; 30 replies per minute |
 | `POST` | `/negotiations/{negotiation}/withdraw` | `negotiations.withdraw` | F3 | Auth (the negotiation's buyer or seller, others 404; only the latest proposal's author, 403); 30 replies per minute |
-| `GET` | `/orders` | `orders.index` | F5 | Auth (order owner) |
-| `GET` | `/orders/{order}` | `orders.show` | F5 | Auth (order owner) |
-| `POST` | `/orders/{order}/cancel` | `orders.cancel` | F5 | Auth (order owner) |
+| `GET` | `/orders` | `orders.index` | F5 | Auth: own purchases (`filter` as above) |
+| `GET` | `/orders/{order}` | `orders.show` | F5 | Auth: the order's buyer (others 404; `confirm=cancel` shows the cancellation box) |
+| `POST` | `/orders/{order}/cancel` | `orders.cancel` | F5 | Auth: the order's buyer, only while placed (409 after processing started); 30 per minute |
 | `POST` | `/orders/{order}/payments` | `payments.store` | F26 | Auth (order owner) |
 | `POST` | `/payments/callback/cancel` | `payments.callback.cancel` | F26 | Payment provider (CSRF-exempt, verified) |
 | `POST` | `/payments/callback/fail` | `payments.callback.fail` | F26 | Payment provider (CSRF-exempt, verified) |
@@ -320,9 +320,9 @@ File: `routes/modules/shop.php` · 14 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
-| `GET` | `/seller/orders` | `seller.orders.index` | F25 | Agricultural product seller |
-| `GET` | `/seller/orders/{order}` | `seller.orders.show` | F25 | Agricultural product seller |
-| `PATCH` | `/seller/orders/{order}/status` | `seller.orders.status` | F25 | Agricultural product seller |
+| `GET` | `/seller/orders` | `seller.orders.index` | F25, F5 | Agricultural product seller: farm-supply orders received (`filter` as for orders) |
+| `GET` | `/seller/orders/{order}` | `seller.orders.show` | F25, F5 | Agricultural product seller: the order's seller, supply orders only (others 404) |
+| `PATCH` | `/seller/orders/{order}/status` | `seller.orders.status` | F25, F5 | Agricultural product seller: the order's seller (`status`: `processing`, then `completed`); 30 per minute |
 | `GET` | `/seller/products` | `seller.products.index` | F25 | Agricultural product seller (one product: its owner; other sellers get 404) |
 | `POST` | `/seller/products` | `seller.products.store` | F25 | Agricultural product seller (one product: its owner; other sellers get 404) |
 | `GET` | `/seller/products/create` | `seller.products.create` | F25 | Agricultural product seller (one product: its owner; other sellers get 404) |
@@ -405,3 +405,4 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-12-03 | Built the F2 routes (`bulk-requests.index/create/store/show/close`, `bulk-requests.bids.store/accept`) with `BulkRequestController` and `BulkRequestBidController`, behind `auth` and per-account throttles; URIs and names unchanged, no route added or removed. **Access column clarified:** "Buyer" meant the request's owner. Any signed-in account can post a request (IA §2 "any signed-in user can buy"); offers need the Farmer role; `bulk-requests.bids.accept` uses scoped binding, so an offer of another request gives 404. `marketplace.index` now has the F2 search filters. | Emon (with Claude Code) |
 | 2026-12-03 | Built the F8 routes `cattle.family-tree` and `cattle.parents.update` with `LineageController`, moved behind `auth` (they were outside it) with the F6 change throttle on the PUT; URIs and names unchanged, no route added or removed. The F6 profile's "Family tree" link lost its Planned badge automatically. | Emon (with Claude Code) |
 | 2026-12-04 | Built the F3 routes `marketplace.offers.store`, `shop.offers.store` and `negotiations.index/show/counter/accept/reject` with `NegotiationController`, behind `auth` with per-account throttles (10 new offers and 30 replies per minute); URIs and names unchanged. **Added `negotiations.withdraw`** (`POST /negotiations/{negotiation}/withdraw`): the author of the latest proposal takes it back, which closes the negotiation (F3 spec §7). `negotiations.reject` is the "Decline offer" reply. The marketplace and shop product pages post real bulk offers; the F5 cart buttons stay planned. A "Price negotiations" card on the dashboard links to `negotiations.index`. | Emon (with Claude Code) |
+| 2026-12-05 | Built the F5 routes `cart.*`, `checkout.show/store`, `orders.index/show/cancel` (`CartController`, `CheckoutController`, `OrderController`) and the received-order routes `farmer.orders.*` (crop orders) and `seller.orders.*` (farm-supply orders, F25) with `ReceivedOrderController`, all behind `auth` with per-account throttles; URIs and names unchanged, no route added or removed. **`checkout.show/store` are now shared with F4:** F5 uses them for the goods review and confirmation (query `seller`+`catalog`, `award` or `agreement`); F4 will add delivery choice and costs to the same page. The marketplace and shop pages post real "Add to cart" forms; F2 award receipts and F3 agreements link to "Review order" / "View order"; the dashboard links to purchases and received orders. `payments.*` (F26) are still planned. | Emon (with Claude Code) |

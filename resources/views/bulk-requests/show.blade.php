@@ -47,7 +47,15 @@
                                 <div><dt>{{ __('Available from') }}</dt><dd>{{ CropListing::localiseDigits($award->available_on->translatedFormat('j M Y')) }}</dd></div>
                                 <div><dt>{{ __('Selected on') }}</dt><dd>{{ CropListing::localiseDigits($award->selected_at->timezone(CropListing::TIMEZONE)->translatedFormat('j M Y, g:i a')) }}</dd></div>
                             </dl>
-                            <x-ui.alert tone="info">{{ __('These agreed terms are saved and do not change if the farmer edits the listing. No payment was made and no stock was reserved: ordering comes in a later version.') }}</x-ui.alert>
+                            <x-ui.alert tone="info">{{ __('These agreed terms are saved and do not change if the farmer edits the listing. Turn them into an order to set the stock aside; the order keeps this price.') }}</x-ui.alert>
+                            {{-- F5: one order per selected offer, at the agreed terms. --}}
+                            <div>
+                                @if ($awardOrder)
+                                    <x-ui.button icon="receipt" :href="route('orders.show', $awardOrder)">{{ __('View order') }} · {{ $awardOrder->reference() }}</x-ui.button>
+                                @else
+                                    <x-ui.button icon="shopping-cart" :href="route('checkout.show', ['award' => $bulkRequest->id])">{{ __('Review order') }}</x-ui.button>
+                                @endif
+                            </div>
                         </section>
                     @elseif ($status === BulkRequest::STATUS_CLOSED)
                         <x-ui.alert tone="neutral" :title="__('You closed this request without selecting an offer.')">
@@ -139,7 +147,10 @@
                             <p class="t-callout">
                                 @switch($outcome)
                                     @case(Bid::OUTCOME_SELECTED)
-                                        {{ __('The buyer selected your offer. The agreed terms are saved. No payment was made and no stock was reserved: ordering comes in a later version.') }}
+                                        {{ __('The buyer selected your offer. The agreed terms are saved. When the buyer orders them, the quantity is taken from your lot and the order appears in your received orders.') }}
+                                        @if ($awardOrder)
+                                            <a href="{{ route('farmer.orders.show', $awardOrder) }}">{{ __('View order') }} · {{ $awardOrder->reference() }}</a>
+                                        @endif
                                         @break
                                     @case(Bid::OUTCOME_NOT_SELECTED)
                                         {{ __('The buyer selected another offer. Other farmers’ offers are not shown.') }}

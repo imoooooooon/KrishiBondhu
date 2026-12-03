@@ -277,7 +277,7 @@ Review the final diff independently against R3/R25 and the acceptance matrix. Fi
 ## 24. Implementation record
 
 **Status: implemented on branch `emon/f3-bulk-negotiation` (issue #53), 2026-12-04, built with Claude Code at Emon's request
-(see [ai-usage.md](../ai-usage.md)). In review for `staging`.** F2 (PR #50) and F8 (PR #52) were already merged into
+(see [ai-usage.md](../ai-usage.md)). Merged into `staging` in PR #54.** F2 (PR #50) and F8 (PR #52) were already merged into
 `staging` when this branch started. The crop and supply workflows both ran end to end (tests and a signed-in smoke run,
 §24.6). Not yet checked in a real browser: §24.7.
 
@@ -399,4 +399,7 @@ an agreement Nasrin ↔ Karim, Karim's compost offer waiting for Mitu). Ids, pho
 - Bangla strings (143) are drafts: a fluent reader should check them.
 - Jarif to be told: F3 changed F25 files (the model now uses `HasBulkOfferTerms`, `ShopController` passes the offer
   data, `shop/show` has the real offer form, `ShopBrowseTest` expects it, and the F25 spec was updated).
-- F5 must convert agreements (§15) and enforce one order per agreement.
+- ~~F5 must convert agreements (§15) and enforce one order per agreement.~~ **Done by F5** (issue #55): the buyer's
+  agreement shows **Review order**, `CheckoutService::reviewAgreement` uses `acceptedForOrder`, and the unique
+  `orders.price_offer_id` makes one order per agreement (also after that order is cancelled). The agreement text
+  "Price agreed. Ordering is coming in F5." became "Price agreed. Not ordered yet." / "Ordered as Order #N".

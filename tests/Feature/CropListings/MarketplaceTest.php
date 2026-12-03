@@ -71,20 +71,17 @@ class MarketplaceTest extends TestCase
             ->assertDontSee($listing->photos()->first()->thumbnail_path);
     }
 
-    public function test_the_cart_button_points_at_its_planned_route_and_offers_appear_only_with_bulk_settings(): void
+    public function test_the_cart_form_works_and_offers_appear_only_with_bulk_settings(): void
     {
         $listing = CropListing::factory()->withPhotos()->create();
 
-        // A fixed-price listing (F1 default): the planned cart, no bulk offer form.
+        // A fixed-price listing (F1 default): F5's real cart form, no bulk offer form.
         $this->actingAs($this->buyer())->get(route('marketplace.show', $listing))
             ->assertOk()
             ->assertSee('action="'.route('cart.items.store').'"', false)
-            ->assertSee('data-planned=', false)
-            ->assertSee('The cart and ordering are coming soon.')
+            ->assertDontSee('data-planned=', false)
+            ->assertSee('Adding to the cart reserves nothing.')
             ->assertDontSee('action="'.route('marketplace.offers.store', $listing).'"', false);
-
-        // Until F5 replaces PlannedController, the cart route says honestly that it is not built.
-        $this->actingAs($this->buyer())->post(route('cart.items.store'), ['crop_listing_id' => $listing->id])->assertStatus(501);
 
         // F3: with bulk settings, a signed-in buyer gets the real offer form.
         $bulk = CropListing::factory()->withPhotos()->withBulk()->create();
