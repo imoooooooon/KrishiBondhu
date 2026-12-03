@@ -292,7 +292,7 @@ Do an independent final diff review. Update living docs, AI disclosure and §24.
 ## 24. Implementation record
 
 **Status: implemented on branch `emon/f5-cart-and-orders` (issue #55), 2026-12-05, built with Claude Code at Emon's
-request (see [ai-usage.md](../ai-usage.md)). In review for `staging`.** F3 (PR #54) was merged into `staging` first, at
+request (see [ai-usage.md](../ai-usage.md)). Merged into `staging` in PR #56.** F3 (PR #54) was merged into `staging` first, at
 Emon's choice, so F5 branches from a staging that has F2, F3 and F8. Every flow below ran end to end (tests and a
 signed-in smoke run, §24.6). Not yet checked in a real browser: §24.7.
 

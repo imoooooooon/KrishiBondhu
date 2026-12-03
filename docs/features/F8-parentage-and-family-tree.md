@@ -361,3 +361,9 @@ Routes: `cattle.family-tree` and `cattle.parents.update`, same URIs and names, m
 
 - `php artisan migrate` (adds `mother_id` and `father_id` to `cattle`).
 - Demo (development only, **delete before release**): `php artisan kb:demo-cattle seed` (or `php artisan db:seed --class=DemoSeeder`). Log in as Karim 01700000001 / `password`. The command prints Chhoto's family tree URL. See `docs/demo-assets.md` → "F8 demo family".
+
+### 24.5 Later changes by other features
+
+- **F9** (Sprint 4): `BreedingCheckService` reads two families with `LineageService::ancestors()` (depth 3) and compares
+  them by linked id; its recording contract takes `lockHerd()` first, so a parent change and a recording take turns.
+  The demo command applies F9's bull link (`breeding` in the fixtures) once, under its own manifest flag.

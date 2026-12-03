@@ -15,7 +15,7 @@ All demo accounts use the password `password`. `php artisan db:seed --class=Demo
 
 | Mobile (login) | Account | Roles | Demo data |
 | --- | --- | --- | --- |
-| 01700000001 | Karim Mia | farmer | F1 listings, F2 Bogura potato lot and offers, F3 red potato lot (bulk offers) and a compost offer to Mitu, F5 12.5 kg lot for the live order walkthrough, F6 cattle, F15 guidance, F18 visit requests, F19 treatments and reminders, F20 jobs |
+| 01700000001 | Karim Mia | farmer | F9 breeding-check demo (Moni, Sultan, Badshah), F1 listings, F2 Bogura potato lot and offers, F3 red potato lot (bulk offers) and a compost offer to Mitu, F5 12.5 kg lot for the live order walkthrough, F6 cattle, F15 guidance, F18 visit requests, F19 treatments and reminders, F20 jobs |
 | 01700000002 | Salma Khatun | farmer, worker | F1 listings (one hidden), F3 onion lot (bulk offers, countered Tania), F5 tomato lot with received orders in every status, F2 potato lots (one hidden) and the walkthrough offer to send by hand, F6 cattle, F15 guidance (one failed request), F18 visit requests, F19 treatments, F20 jobs |
 | 01700000003 | Rafiq Islam | worker | none: searches F20 jobs |
 | 01700000004 | Abdul Hamid | farmer | F1 listings, F2 lots above the price filter and mixed, a selected offer, F6 cattle, F15 guidance, one declined F18 request |
@@ -50,8 +50,25 @@ so they are never presented as real Gemini output.
 | C-01 (tag H-1) | [pC6VTUligkU](https://unsplash.com/photos/pC6VTUligkU) | Andrei R. Popescu |
 | C-02 Dui Bon | [BfwqkjSMzoE](https://unsplash.com/photos/BfwqkjSMzoE) | Riccardo Vicidomini Varotto |
 | A-07 Sultan (F8, same photo as A-02) | [bCiXtXP8Jfs](https://unsplash.com/photos/bCiXtXP8Jfs) | Brad R |
+| A-08 Badshah (F9, same photo as A-02) | [bCiXtXP8Jfs](https://unsplash.com/photos/bCiXtXP8Jfs) | Brad R |
 
 Each photo was checked by hand: it shows cattle, has no people, and is a free photo (not Unsplash+).
+
+## F9 breeding check (Karim, 01700000001)
+
+`php artisan kb:demo-cattle seed` also adds **A-08 Badshah**, a young bull whose father is Sultan (A-07) and whose mother is
+not recorded, and links him once (a link you clear by hand is not put back). The command prints the check's URL
+(`/breeding-check?cattle={Moni's id}`; the "Breeding check" link on Moni's profile goes there too).
+
+| Cow × sire | Expected result |
+| --- | --- |
+| A-01 Moni × A-08 Badshah | **Recorded relationship found**: Sultan appears in both families (Moni's father and mother's father; Badshah's father), and **some family records are missing** (Badshah's mother, and older slots on both sides) |
+| A-01 Moni × A-07 Sultan | **Recorded relationship found**: the proposed bull is Moni's father (and her mother's father) |
+| A-01 Moni × external `DEMO-SEMEN-09` | **Family records are incomplete**: the sire has no linked family record |
+
+A fully recorded pair with no relationship (the clean result) needs 28 ancestors; it is shown by the automated tests
+(`tests/Feature/BreedingChecks`), not by the demo herd. Nothing is saved by a check. There is no insemination agent demo:
+agents and services come with F7.
 
 ## F8 demo family (Karim, 01700000001)
 
