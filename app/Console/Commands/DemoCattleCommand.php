@@ -37,7 +37,8 @@ use Throwable;
  * so later runs work offline. They go through the same CattleService (GD re-encoding) as a farmer's upload.
  *
  * F8 family links ('lineage' in the fixtures) are applied ONCE through LineageService, then marked in the manifest,
- * so a parent you change or clear by hand is never put back by a later run. Cleanup never deletes an animal that a
+ * so a parent you change or clear by hand is never put back by a later run. F9's demo bull link ('breeding') is applied
+ * once the same way, under its own flag. Cleanup never deletes an animal that a
  * kept animal still names as its mother or father.
  */
 class DemoCattleCommand extends Command
@@ -131,6 +132,9 @@ class DemoCattleCommand extends Command
 
         $manifest = $this->seedLineage($fixtures['lineage'] ?? [], $manifest, $service, $lineage);
         $this->writeManifest($manifest);
+        // F9: the breeding-check demo bull's family, once (its own manifest flag, so older demo databases get it too).
+        $manifest = $this->seedLineage($fixtures['breeding'] ?? [], $manifest, $service, $lineage, 'breeding');
+        $this->writeManifest($manifest);
 
         return $this->credentials();
     }
@@ -139,9 +143,9 @@ class DemoCattleCommand extends Command
      * F8: link the demo family once, through the same service and rules as the family tree page.
      * A link that is no longer possible (you changed an animal) is skipped with a warning.
      */
-    private function seedLineage(array $plan, array $manifest, CattleService $service, LineageService $lineage): array
+    private function seedLineage(array $plan, array $manifest, CattleService $service, LineageService $lineage, string $flag = 'lineage'): array
     {
-        if (isset($manifest['lineage'])) {
+        if (isset($manifest[$flag])) {
             $this->line('  Family links: already added once (your own changes to parents are kept).');
 
             return $manifest;
@@ -189,7 +193,7 @@ class DemoCattleCommand extends Command
             }
         }
 
-        $manifest['lineage'] = ['added_on' => now()->toDateString(), 'children' => $linked];
+        $manifest[$flag] = ['added_on' => now()->toDateString(), 'children' => $linked];
         $this->info("Added family links for {$linked} demo animals.");
 
         return $manifest;
@@ -216,6 +220,10 @@ class DemoCattleCommand extends Command
         }
         if ($manifest && isset($manifest['cattle']['A-03']) && ($calf = Cattle::find($manifest['cattle']['A-03']['id']))) {
             $this->line('Family tree:   '.route('cattle.family-tree', $calf).'  (calf '.$calf->title().', '.$calf->displayId().')');
+        }
+        if ($manifest && isset($manifest['cattle']['A-01'], $manifest['cattle']['A-08']) && ($moni = Cattle::find($manifest['cattle']['A-01']['id']))
+            && ($badshah = Cattle::find($manifest['cattle']['A-08']['id']))) {
+            $this->line('Breeding check: '.route('breeding-check.create', ['cattle' => $moni->id]).'  (cow '.$moni->displayId().' with bull '.$badshah->displayId().', Sultan, or an external reference)');
         }
         $this->line('Marketplace:   '.route('marketplace.index'));
         $this->line('These are local demo logins only. Remove with: php artisan kb:demo-cattle cleanup --apply');
