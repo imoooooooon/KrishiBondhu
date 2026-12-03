@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MarketPrice;
+use App\Models\Order;
 use App\Models\PriceOffer;
 use App\Models\Role;
 use Illuminate\Http\Request;
@@ -26,6 +27,10 @@ class DashboardController extends Controller
                 : collect(),
             // F3: how many negotiations wait for this account's answer (one count query).
             'negotiationsYourTurn' => PriceOffer::query()->involving($user)->turnOf($user)->count(),
+            // F5: received orders still waiting for "Start processing", per area (one grouped query).
+            'ordersToProcess' => array_merge(['crop' => 0, 'supply' => 0], Order::query()->where('seller_id', $user->id)
+                ->where('status', Order::STATUS_PLACED)->toBase()->selectRaw('catalog, count(*) as total')->groupBy('catalog')
+                ->pluck('total', 'catalog')->map(fn ($n) => (int) $n)->all()),
         ]);
     }
 }

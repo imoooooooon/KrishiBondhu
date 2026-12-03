@@ -91,9 +91,22 @@
                             <div><dt>{{ __('Seller') }}</dt><dd>{{ $isBuyer ? ($offer->itemKind() === PriceOffer::KIND_CROP ? __('The farmer') : __('The seller')) : __('You') }}</dd></div>
                             <div><dt>{{ __('Agreed unit price') }}</dt><dd><x-ui.price :amount="$offer->agreed_unit_price" :unit="$unit" /> <span class="t-caption t-muted">BDT</span></dd></div>
                         </dl>
-                        <x-ui.alert tone="info" :title="__('Price agreed. Ordering is coming in F5.')">
-                            {{ __('This saves the price for :quantity :unit, for the goods only. No order, payment or stock reservation exists yet: when ordering is built, the order will still depend on the stock available then.', ['quantity' => $offer->quantityForDisplay(), 'unit' => $unit]) }}
-                        </x-ui.alert>
+                        {{-- F5: the agreement becomes one order, at this price, when the buyer confirms it. --}}
+                        @if ($offer->order)
+                            <x-ui.alert tone="success" :title="__('Ordered as :reference', ['reference' => $offer->order->reference()])">
+                                {{ __('Status: :status.', ['status' => $offer->order->statusLabel()]) }}
+                                <a href="{{ $offer->order->urlFor($viewer) }}">{{ __('View order') }}</a>
+                            </x-ui.alert>
+                        @elseif ($isBuyer)
+                            <x-ui.alert tone="info" :title="__('Price agreed. Not ordered yet.')">
+                                {{ __('Order the full :quantity :unit at this price when you are ready. The stock is set aside only when you confirm, and depends on what is available then.', ['quantity' => $offer->quantityForDisplay(), 'unit' => $unit]) }}
+                            </x-ui.alert>
+                            <div><x-ui.button icon="shopping-cart" :href="route('checkout.show', ['agreement' => $offer->id])">{{ __('Review order') }}</x-ui.button></div>
+                        @else
+                            <x-ui.alert tone="info" :title="__('Price agreed. Not ordered yet.')">
+                                {{ __('The buyer can turn this agreement into an order. Then the quantity is taken from your stock and the order appears in your received orders.') }}
+                            </x-ui.alert>
+                        @endif
                     </section>
                 @endif
 

@@ -83,6 +83,7 @@ class MarketplaceController extends Controller
             // and a new token for the offer form, so a double tap opens one negotiation.
             'openOffer' => PriceOffer::stillOpenFor($request->user(), $listing),
             'offerToken' => (string) Str::uuid(),
+            'cartToken' => (string) Str::uuid(), // F5: the "Add to cart" form's own token (a double tap adds once)
         ]);
     }
 }

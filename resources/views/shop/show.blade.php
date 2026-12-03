@@ -1,9 +1,9 @@
 {{--
     Public product page (route shop.show). F25. Controller: ShopController@show.
     It separates the two ways to buy:
-      - fixed price, for small purchases (the cart and orders are F5, checkout is F4);
+      - fixed price, for small purchases (F5's cart and orders, cart/_add-form; delivery costs are F4);
       - bulk offers, for large orders, if the seller accepts them (negotiation is F3, negotiations/_offer-box).
-    The cart is not built yet, so its button is disabled with an explanation instead of failing later.
+    Delivery costs (F4) and payment (F26) are not built yet; the page says so.
     The seller's private lowest bulk price is never shown here (_facts is included without showPrivate).
 --}}
 <x-layouts.app :title="$product->name" :description="\Illuminate\Support\Str::limit($product->description, 150)">
@@ -57,7 +57,10 @@
                         @include('agricultural-products._delivery')
                         <p class="t-caption t-muted">{{ __('Delivery cost is not included in the price.') }}</p>
                     </div>
-                    <x-ui.button icon="shopping-cart" block disabled>{{ __('Add to cart') }}</x-ui.button>
+                    {{-- F5: the cart (the out-of-stock text above replaces it when the stock is 0). --}}
+                    @unless ($product->isOutOfStock())
+                        @include('cart._add-form', ['item' => $product])
+                    @endunless
                 </section>
 
                 {{-- Large order: a bulk offer, only when the seller accepts them --}}
@@ -74,7 +77,7 @@
                 </section>
 
                 <x-ui.alert tone="neutral">
-                    {{ __('Ordering online is not available yet: the cart and checkout are still being built. They will work on this page when they are ready.') }}
+                    {{ __('Orders are confirmed on the website. Delivery costs and online payment are not handled here yet: arrange them with the seller.') }}
                 </x-ui.alert>
             </div>
         </div>

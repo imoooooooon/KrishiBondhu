@@ -57,6 +57,7 @@ class ShopController extends Controller
             // F3: the viewer's open negotiation on this product, and a new token for the bulk offer form.
             'openOffer' => PriceOffer::stillOpenFor($request->user(), $product),
             'offerToken' => (string) Str::uuid(),
+            'cartToken' => (string) Str::uuid(), // F5: the "Add to cart" form's own token (a double tap adds once)
         ]);
     }
 }

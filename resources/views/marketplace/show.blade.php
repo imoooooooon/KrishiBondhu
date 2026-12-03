@@ -2,10 +2,9 @@
     Public crop page (route marketplace.show). F1: everything a buyer needs to understand the offer.
     Controller: MarketplaceController@show. Only published listings reach this view.
 
-    Buying (F5: cart, orders) is not built yet. Its form already posts to its planned route (cart.items.store), so it
-    starts working when F5 replaces PlannedController. Until then, with JavaScript a message says "coming soon"
-    (data-planned); without JavaScript the planned route answers with its "not built yet" page.
-    F3 bulk offers work: negotiations/_offer-box posts to marketplace.offers.store (only when the farmer accepts them).
+    Buying: F5's cart/_add-form posts to cart.items.store (nothing is reserved until the order is confirmed); a sold-out
+    lot (quantity 0) shows "Sold out" instead. F3 bulk offers: negotiations/_offer-box posts to marketplace.offers.store
+    (only when the farmer accepts them).
 
     Never shown publicly: the farmer's phone, email, name or exact address, and internal file paths.
 --}}
@@ -58,14 +57,8 @@
                     </x-ui.alert>
                     <x-ui.button icon="pencil" :href="route('farmer.listings.show', $listing)" block>{{ __('Manage this listing') }}</x-ui.button>
                 @else
-                    <form method="POST" action="{{ route('cart.items.store') }}" class="stack stack-sm"
-                        data-planned="{{ __('Buying through Krishi Bondhu is coming soon. The cart and orders are not built yet.') }}">
-                        @csrf
-                        <input type="hidden" name="crop_listing_id" value="{{ $listing->id }}">
-                        <x-ui.field name="cart_quantity" :label="__('How much do you need? (:unit)', ['unit' => $unit])" value="1" inputmode="decimal" autocomplete="off" id="product-quantity" />
-                        <x-ui.button type="submit" icon="shopping-cart" block>{{ __('Add to cart') }}</x-ui.button>
-                    </form>
-                    <p class="t-caption t-muted"><x-ui.icon name="info" size="14" /> {{ __('The cart and ordering are coming soon.') }}</p>
+                    {{-- F5: the cart (small amounts at the listed price). --}}
+                    @include('cart._add-form', ['item' => $listing])
                 @endif
 
                 {{-- F3: bulk offers, only when the farmer accepts them. Small amounts always use the price above. --}}
