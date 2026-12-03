@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\AgriculturalProductPhotoController;
 use App\Http\Controllers\NegotiationController;
-use App\Http\Controllers\PlannedController;
+use App\Http\Controllers\ReceivedOrderController;
 use App\Http\Controllers\Seller\AgriculturalProductController;
 use App\Http\Controllers\ShopController;
 use Illuminate\Support\Facades\Route;
@@ -38,7 +38,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:30,1,seller-product-change')->name('seller.products.destroy');
 });
 
-// Seller workspace: received orders — F25, waits for F5's Order model.
-Route::get('/seller/orders', PlannedController::class)->name('seller.orders.index');
-Route::get('/seller/orders/{order}', PlannedController::class)->name('seller.orders.show');
-Route::patch('/seller/orders/{order}/status', PlannedController::class)->name('seller.orders.status');
+// Seller workspace: received farm-supply orders — F25 with F5's orders. Signed in here; the seller role and the
+// order's seller are checked by OrderPolicy. Same screens as farmer.orders.* (ReceivedOrderController).
+Route::middleware('auth')->group(function () {
+    Route::get('/seller/orders', [ReceivedOrderController::class, 'index'])->name('seller.orders.index');
+    Route::get('/seller/orders/{order}', [ReceivedOrderController::class, 'show'])->whereNumber('order')->name('seller.orders.show');
+    Route::patch('/seller/orders/{order}/status', [ReceivedOrderController::class, 'status'])
+        ->middleware('throttle:30,1,order-change')->name('seller.orders.status');
+});

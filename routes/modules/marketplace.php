@@ -2,11 +2,15 @@
 
 use App\Http\Controllers\BulkRequestBidController;
 use App\Http\Controllers\BulkRequestController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CropListingPhotoController;
 use App\Http\Controllers\Farmer\CropListingController;
 use App\Http\Controllers\MarketplaceController;
 use App\Http\Controllers\NegotiationController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PlannedController;
+use App\Http\Controllers\ReceivedOrderController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -36,10 +40,13 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:30,1,crop-listing-change')->name('farmer.listings.destroy');
 });
 
-// Farmer: incoming orders — F5
-Route::get('/farmer/orders', PlannedController::class)->name('farmer.orders.index');
-Route::get('/farmer/orders/{order}', PlannedController::class)->name('farmer.orders.show');
-Route::patch('/farmer/orders/{order}/status', PlannedController::class)->name('farmer.orders.status');
+// Farmer: incoming crop orders — F5. Signed in here; the Farmer role and the order's seller are checked by OrderPolicy.
+Route::middleware('auth')->group(function () {
+    Route::get('/farmer/orders', [ReceivedOrderController::class, 'index'])->name('farmer.orders.index');
+    Route::get('/farmer/orders/{order}', [ReceivedOrderController::class, 'show'])->whereNumber('order')->name('farmer.orders.show');
+    Route::patch('/farmer/orders/{order}/status', [ReceivedOrderController::class, 'status'])
+        ->middleware('throttle:30,1,order-change')->name('farmer.orders.status');
+});
 
 // Bulk requests and farmer offers — F2. Signed in here; BulkRequestPolicy decides who sees and does what
 // (any account can post a request; offers need the Farmer role; closing and selecting are the buyer's).
@@ -78,20 +85,22 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:30,1,negotiation-reply')->name('negotiations.withdraw');
 });
 
-// Cart (crops and farm supplies share one cart) — F5, F25
-Route::get('/cart', PlannedController::class)->name('cart.show');
-Route::post('/cart/items', PlannedController::class)->name('cart.items.store');
-Route::patch('/cart/items/{item}', PlannedController::class)->name('cart.items.update');
-Route::delete('/cart/items/{item}', PlannedController::class)->name('cart.items.destroy');
+// Cart (crops and farm supplies share one cart), review and confirm, buyer orders — F5, F25. Signed in here.
+// The cart holds no stock; "Confirm order" (checkout.store) is the only step that takes stock. F4 will add delivery
+// choice and costs to the checkout page. Per account: 30 cart changes, 10 confirmations, 30 order changes per minute.
+Route::middleware('auth')->group(function () {
+    Route::get('/cart', [CartController::class, 'show'])->name('cart.show');
+    Route::post('/cart/items', [CartController::class, 'store'])->middleware('throttle:30,1,cart-change')->name('cart.items.store');
+    Route::patch('/cart/items/{item}', [CartController::class, 'update'])->middleware('throttle:30,1,cart-change')->name('cart.items.update');
+    Route::delete('/cart/items/{item}', [CartController::class, 'destroy'])->middleware('throttle:30,1,cart-change')->name('cart.items.destroy');
 
-// Delivery choice and full cost review — F4
-Route::get('/checkout', PlannedController::class)->name('checkout.show');
-Route::post('/checkout', PlannedController::class)->name('checkout.store');
+    Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1,order-confirm')->name('checkout.store');
 
-// Buyer orders — F5
-Route::get('/orders', PlannedController::class)->name('orders.index');
-Route::get('/orders/{order}', PlannedController::class)->name('orders.show');
-Route::post('/orders/{order}/cancel', PlannedController::class)->name('orders.cancel');
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
+    Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->middleware('throttle:30,1,order-change')->name('orders.cancel');
+});
 
 // Online payments (provider sandbox) — F26
 Route::post('/orders/{order}/payments', PlannedController::class)->name('payments.store');
