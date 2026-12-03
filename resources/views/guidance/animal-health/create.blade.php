@@ -1,7 +1,8 @@
 {{--
     "Check an animal" form (route guidance.animal-health.create, Farmer role). F17. Controller: AnimalHealthController@create.
-    Not working yet: the fields are disabled and there is no submit button until submitting is built (F17 T3).
-    The symptom checklist is added together with the reviewed urgency rules.
+    Not working yet: the fields are disabled and there is no submit button until the reviewed urgency rules are
+    connected (F17 T4), because an assessment may only be saved together with its urgency. The symptom checklist is
+    added at the same time. A photo file cannot be kept after a validation error (browsers do not allow it).
 --}}
 @php use App\Models\AnimalHealthRecord as Record; @endphp
 <x-layouts.app :title="__('Check an animal')" narrow>
@@ -25,7 +26,15 @@
         {{ __('Sending an animal check for guidance is still being built. You can see the questions below, but you cannot send them yet.') }}
     </x-ui.alert>
 
-    <form class="animal-health-form" aria-label="{{ __('Check an animal') }}">
+    @if ($errors->any())
+        <x-ui.alert tone="danger" role="alert" tabindex="-1" class="mb-6" :title="__('Please check the marked fields.')">
+            {{ $errors->first('submission_token') ?: __('Your answers are still here. If you chose a photo, please choose it again.') }}
+        </x-ui.alert>
+    @endif
+
+    <form method="POST" action="{{ route('guidance.animal-health.store') }}" enctype="multipart/form-data" class="animal-health-form" aria-label="{{ __('Check an animal') }}">
+        @csrf
+        <input type="hidden" name="submission_token" value="{{ $submissionToken }}">
         <fieldset disabled class="stack stack-lg">
             <section class="animal-health-form__section" aria-labelledby="section-animal">
                 <h2 class="t-title-2" id="section-animal">{{ __('1. Your animal') }}</h2>
@@ -49,8 +58,10 @@
                 <h2 class="t-title-2" id="section-photo">{{ __('3. Photo') }} <span class="field__optional">({{ __('optional') }})</span></h2>
                 <div class="field">
                     <label class="field__label" for="field-photo">{{ __('Photo of the animal') }}</label>
-                    <input id="field-photo" name="photo" type="file" class="input animal-health-file" accept="image/jpeg,image/png" aria-describedby="field-photo-hint">
+                    <input id="field-photo" name="photo" type="file" class="input animal-health-file" accept="image/jpeg,image/png"
+                        aria-describedby="field-photo-hint @error('photo') field-photo-error @enderror" @error('photo') aria-invalid="true" @enderror>
                     <p class="field__hint" id="field-photo-hint">{{ __('A photo is optional. One JPG or PNG photo, up to 5 MB. Only you can see it.') }}</p>
+                    @error('photo')<p class="field__error" id="field-photo-error"><x-ui.icon name="circle-alert" size="16" />{{ $message }}</p>@enderror
                 </div>
             </section>
         </fieldset>

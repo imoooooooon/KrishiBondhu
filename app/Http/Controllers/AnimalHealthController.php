@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AnimalHealthRecord;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -33,7 +34,11 @@ class AnimalHealthController extends Controller
     {
         Gate::authorize('create', AnimalHealthRecord::class);
 
-        return view('guidance.animal-health.create');
+        // Made by the server for each new form; sending the same form twice then saves only one assessment.
+        // After a validation error the same token is kept, unless it was malformed: then a fresh one, or the form could never be sent.
+        $previous = old('submission_token');
+
+        return view('guidance.animal-health.create', ['submissionToken' => Str::isUuid($previous) ? $previous : (string) Str::uuid()]);
     }
 
     public function show(AnimalHealthRecord $record): View
