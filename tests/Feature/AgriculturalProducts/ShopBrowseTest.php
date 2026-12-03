@@ -149,19 +149,22 @@ class ShopBrowseTest extends TestCase
             ->assertSee('This product is out of stock and cannot be bought until the seller restocks.');
     }
 
-    public function test_the_cart_is_disabled_until_it_exists_and_bulk_offers_work(): void
+    public function test_the_cart_and_bulk_offers_work_and_out_of_stock_cannot_be_added(): void
     {
         $product = AgriculturalProduct::factory()->withBulk()->create();
         $buyer = User::factory()->create();
 
         $html = $this->actingAs($buyer)->get(route('shop.show', $product))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/<button[^>]*disabled[^>]*>.*?Add to cart/s', $html);
-        $this->assertStringContainsString('Ordering online is not available yet', $html);
-        // F3 is built: a real form posts to shop.offers.store (no disabled button).
+        // F5 is built: a real cart form (cart.items.store); F3: a real offer form (shop.offers.store). Nothing disabled.
+        $this->assertStringContainsString('action="'.route('cart.items.store').'"', $html);
         $this->assertStringContainsString('action="'.route('shop.offers.store', $product).'"', $html);
         $this->assertStringContainsString('Send bulk offer', $html);
-        $this->assertSame(1, substr_count($html, ' disabled'), 'only the cart button is disabled');
+        $this->assertSame(0, substr_count($html, ' disabled'));
+        $this->assertStringContainsString('Delivery costs and online payment are not handled here yet', $html);
+
+        $empty = AgriculturalProduct::factory()->outOfStock()->create();
+        $this->actingAs($buyer)->get(route('shop.show', $empty))->assertSee('out of stock')->assertDontSee('action="'.route('cart.items.store').'"', false);
     }
 
     public function test_keyword_search_covers_name_brand_and_description_and_escapes_wildcards(): void
