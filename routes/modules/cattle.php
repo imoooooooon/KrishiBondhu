@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BreedingCheckController;
 use App\Http\Controllers\CattleController;
 use App\Http\Controllers\CattleHealthEntryController;
 use App\Http\Controllers\CattlePhotoController;
@@ -48,9 +49,14 @@ Route::resource('cattle.inseminations', PlannedController::class)->shallow()->ex
 Route::get('/agent/cattle', PlannedController::class)->name('agent.cattle.index');
 Route::get('/agent/inseminations', PlannedController::class)->name('agent.inseminations.index');
 
-// Inbreeding warnings before a service — F9
-Route::get('/breeding-check', PlannedController::class)->name('breeding-check.create');
-Route::post('/breeding-check', PlannedController::class)->name('breeding-check.store');
+// Inbreeding warnings before a service — F9. Signed in here; the farmer checks their own cow and bull (or an
+// external bull/semen reference). Nothing is saved. 30 checks per minute per account.
+// The F7 service form (not built yet) must run the same check: BreedingCheckService::confirmForRecording.
+Route::middleware('auth')->group(function () {
+    Route::get('/breeding-check', [BreedingCheckController::class, 'create'])->name('breeding-check.create');
+    Route::post('/breeding-check', [BreedingCheckController::class, 'store'])
+        ->middleware('throttle:30,1,breeding-check')->name('breeding-check.store');
+});
 
 // Pregnancy and calving — F10 (reminders: reminders.index in account.php)
 Route::resource('cattle.pregnancies', PlannedController::class)->shallow()->except(['destroy']);
