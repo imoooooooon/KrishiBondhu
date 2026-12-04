@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\AiGuidanceException;
 use Database\Factories\AnimalHealthRecordFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -147,7 +148,9 @@ class AnimalHealthRecord extends Model
         $startedBefore = fn (Carbon $moment) => fn (Builder $q) => $q
             ->whereNull('last_attempt_at')->orWhere('last_attempt_at', '<=', $moment);
 
-        $query->where('attempt_count', '<', self::MAX_ATTEMPTS)
+        // An emergency is never sent to the AI, whatever its status: refused here, in the same single UPDATE.
+        $query->where('urgency', '!=', self::URGENCY_EMERGENCY)
+            ->where('attempt_count', '<', self::MAX_ATTEMPTS)
             ->where(function (Builder $state) use ($startedBefore) {
                 $state->where('status', self::STATUS_PENDING)
                     ->orWhere(fn (Builder $failed) => $failed
@@ -254,6 +257,83 @@ class AnimalHealthRecord extends Model
         )));
     }
 
+    /** The photo is private: this URL goes through AnimalHealthController@photo, which checks the owner. */
+    public function photoUrl(): string
+    {
+        return route('guidance.animal-health.photo', $this);
+    }
+
+    /**
+     * A simple message about why the last attempt failed, built from our own safe error code. The provider's raw error
+     * text is never shown. Same wording as F15 where the meaning is the same (so its Bangla already exists).
+     */
+    public function failureMessage(): string
+    {
+        if ($this->isStuck()) {
+            return __('The last attempt did not finish. Your observations have been saved. Please try again.');
+        }
+
+        return match ($this->error_code) {
+            AiGuidanceException::NOT_CONFIGURED,
+            AiGuidanceException::INVALID_CREDENTIALS,
+            AiGuidanceException::ACCESS_DENIED,
+            AiGuidanceException::MODEL_UNAVAILABLE => __('The AI guidance service is not set up correctly on this website yet. Your observations have been saved. Please try again later.'),
+            AiGuidanceException::RATE_LIMITED => __('The AI service is very busy right now. Your observations have been saved. Please try again in a few minutes.'),
+            AiGuidanceException::PROVIDER_REJECTED => __('The AI service could not give guidance for this request. Your observations have been saved. You can try again, or make a new request with a clearer description.'),
+            AiGuidanceException::INVALID_RESPONSE => __('The AI service gave an answer we could not use. Your observations have been saved. Please try again.'),
+            AiGuidanceException::PHOTO_MISSING => __('The saved photo could not be read. Please make a new request and choose the photo again.'),
+            default => __('We could not generate guidance right now. Your observations have been saved. Please try again later.'),
+        };
+    }
+
+    /**
+     * One list of text items from the saved guidance, e.g. guidanceList('safe_care'). Always a list of strings, so the
+     * result page never breaks on a missing or damaged list. Nothing is returned for an emergency or an unusable photo.
+     *
+     * @return list<string>
+     */
+    public function guidanceList(string $key): array
+    {
+        if (! $this->showsAiGuidance()) {
+            return [];
+        }
+
+        $items = $this->guidance[$key] ?? [];
+
+        return is_array($items) ? array_values(array_filter($items, 'is_string')) : [];
+    }
+
+    /**
+     * The saved possible causes, keeping only complete ones (both values text).
+     *
+     * @return list<array{name: string, matching_signs: string}>
+     */
+    public function possibleCauses(): array
+    {
+        $causes = $this->showsAiGuidance() ? ($this->guidance['possible_causes'] ?? []) : [];
+
+        return is_array($causes) ? array_values(array_filter($causes, fn ($cause) => is_array($cause)
+            && is_string($cause['name'] ?? null) && is_string($cause['matching_signs'] ?? null))) : [];
+    }
+
+    /** The AI's short summary of what the farmer reported, or null when there is none to show. */
+    public function guidanceSummary(): ?string
+    {
+        $summary = $this->showsAiGuidance() ? ($this->guidance['summary'] ?? null) : null;
+
+        return is_string($summary) && $summary !== '' ? $summary : null;
+    }
+
+    /**
+     * May the page show AI-written guidance for this record? The single gate for every piece of AI text: never for an
+     * emergency (it is never sent), never while the answer is missing, and never when the photo was unusable (that
+     * answer's content was dropped when it was saved).
+     */
+    public function showsAiGuidance(): bool
+    {
+        return $this->isCompleted() && ! $this->isEmergency() && ! $this->photoWasUnusable();
+    }
+
     /** The F18 vet directory, filtered to vets who treat this species. */
     public function vetDirectoryUrl(): string
     {
@@ -285,7 +365,24 @@ class AnimalHealthRecord extends Model
     {
         $waiting = $this->status === self::STATUS_PENDING || $this->isFailed() || $this->isStuck();
 
-        return $waiting && $this->attemptsLeft() > 0;
+        return $waiting && ! $this->isEmergency() && $this->attemptsLeft() > 0;
+    }
+
+    /**
+     * Why a retry is refused right now, in the page language, or null when it may go ahead. One place for the wording,
+     * so the retry route and the page say the same thing. Order matters: emergencies first, never an AI retry for them.
+     */
+    public function retryRefusal(): ?string
+    {
+        return match (true) {
+            $this->isEmergency() => __('Emergency checks are not sent to the AI. Contact a veterinarian now.'),
+            $this->isCompleted() => __('This check already has its guidance.'),
+            $this->isInProgress() => __('Guidance for this check is being prepared. Please wait.'),
+            $this->attemptsLeft() === 0 => __('No more tries are left for this request. You can make a new request.'),
+            ! $this->canRetry() => __('This request cannot be tried again. Make a new request instead.'),
+            ($wait = $this->retryWaitSeconds()) > 0 => trans_choice('Please wait :count second before trying again.|Please wait :count seconds before trying again.', $wait, ['count' => $wait]),
+            default => null,
+        };
     }
 
     /** Seconds the farmer still has to wait before the next try (0 = can try now). */

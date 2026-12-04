@@ -195,11 +195,11 @@ class AnimalHealthRecordLifecycleTest extends TestCase
     public function test_finishing_an_attempt_never_changes_the_urgency_or_the_farmers_answers(): void
     {
         $record = AnimalHealthRecord::factory()->create([
-            'urgency' => AnimalHealthRecord::URGENCY_EMERGENCY, 'urgency_reasons' => ['reason_a'], 'symptoms' => ['code_a'], 'description' => 'Original words.',
+            'urgency' => AnimalHealthRecord::URGENCY_VET_NEEDED, 'urgency_reasons' => ['reason_a'], 'symptoms' => ['code_a'], 'description' => 'Original words.',
         ]);
         $attempt = $record->claimAttempt();
 
-        // Even if the result data tried to lower the urgency or change the input, only the AI result fields are written.
+        // Even if the result data tried to change the urgency (up or down) or the input, only the AI result fields are written.
         $this->assertTrue($record->finishAttempt($attempt, [
             'status' => AnimalHealthRecord::STATUS_COMPLETED, 'guidance' => json_encode(['summary' => 'ok']),
             'urgency' => AnimalHealthRecord::URGENCY_MONITOR, 'urgency_reasons' => json_encode([]),
@@ -208,8 +208,33 @@ class AnimalHealthRecordLifecycleTest extends TestCase
 
         $fresh = $record->fresh();
         $this->assertSame(AnimalHealthRecord::STATUS_COMPLETED, $fresh->status);
-        $this->assertSame([AnimalHealthRecord::URGENCY_EMERGENCY, ['reason_a'], ['code_a'], 'Original words.', $record->farmer_id],
+        $this->assertSame([AnimalHealthRecord::URGENCY_VET_NEEDED, ['reason_a'], ['code_a'], 'Original words.', $record->farmer_id],
             [$fresh->urgency, $fresh->urgency_reasons, $fresh->symptoms, $fresh->description, $fresh->farmer_id]);
+    }
+
+    /** @return array<string, array{0: callable}> */
+    public static function emergencyRecordsInEveryStatus(): array
+    {
+        $emergency = AnimalHealthRecord::URGENCY_EMERGENCY;
+
+        return [
+            'emergency left pending' => [fn () => AnimalHealthRecord::factory()->create(['urgency' => $emergency])],
+            'emergency failed, cooldown over' => [fn () => AnimalHealthRecord::factory()->failed()->create(['urgency' => $emergency])],
+            'emergency stuck in processing' => [fn () => AnimalHealthRecord::factory()->processing()->create(['urgency' => $emergency, 'last_attempt_at' => now()->subSeconds(AnimalHealthRecord::STALE_AFTER_SECONDS)])],
+            'emergency skipped' => [fn () => AnimalHealthRecord::factory()->skipped()->create()],
+        ];
+    }
+
+    #[DataProvider('emergencyRecordsInEveryStatus')]
+    public function test_an_emergency_can_never_be_claimed_or_retried_whatever_its_status(callable $make): void
+    {
+        $record = $make();
+        $attemptsBefore = $record->attempt_count;
+
+        $this->assertFalse($record->canRetry());
+        $this->assertFalse(AnimalHealthRecord::query()->whereKey($record->id)->claimable()->exists());
+        $this->assertNull($record->claimAttempt(), 'the database claim itself refuses an emergency');
+        $this->assertSame($attemptsBefore, $record->fresh()->attempt_count);
     }
 
     /** @return array<string, array{0: array<string, mixed>}> */
@@ -250,6 +275,7 @@ class AnimalHealthRecordLifecycleTest extends TestCase
             'processing, no start time' => [fn () => AnimalHealthRecord::factory()->processing()->create(['last_attempt_at' => null])],
             'completed' => [fn () => AnimalHealthRecord::factory()->completed()->create()],
             'skipped (emergency)' => [fn () => AnimalHealthRecord::factory()->skipped()->create()],
+            'emergency failed, cooldown over' => [fn () => AnimalHealthRecord::factory()->failed()->create(['urgency' => AnimalHealthRecord::URGENCY_EMERGENCY])],
         ];
     }
 
