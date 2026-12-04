@@ -32,10 +32,12 @@ Route::middleware('auth')->group(function () {
 Route::resource('guidance/crop-health', PlannedController::class)->only(['index', 'create', 'store', 'show'])->names('guidance.crop-health')->parameters(['crop-health' => 'record']);
 
 // Animal health guidance — F17. Signed in here; the Farmer role and ownership are checked by AnimalHealthRecordPolicy.
-// Each new check may call the AI service, so submitting is rate limited per account (5 per minute).
+// Each new check and each retry may call the AI service, so both are rate limited per account (5 and 6 per minute).
 Route::middleware('auth')->group(function () {
     Route::resource('guidance/animal-health', AnimalHealthController::class)->only(['index', 'create', 'show'])->names('guidance.animal-health')->parameters(['animal-health' => 'record']);
     Route::post('/guidance/animal-health', [AnimalHealthController::class, 'store'])->middleware('throttle:5,1,animal-health-create')->name('guidance.animal-health.store');
+    Route::post('/guidance/animal-health/{record}/retry', [AnimalHealthController::class, 'retry'])->middleware('throttle:6,1,animal-health-retry')->name('guidance.animal-health.retry');
+    Route::get('/guidance/animal-health/{record}/photo', [AnimalHealthController::class, 'photo'])->name('guidance.animal-health.photo');
 });
 
 // Veterinary search and visit requests — F18

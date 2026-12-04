@@ -6,17 +6,19 @@ use App\Http\Requests\AnimalHealth\StoreAnimalHealthRequest;
 use App\Models\AnimalHealthRecord;
 use App\Services\AnimalHealthService;
 use App\Services\AnimalHealthUrgencyService;
+use App\Services\CropListingPhotoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * F17: animal health guidance. Routes: routes/modules/health.php (guidance.animal-health.*).
  *
  * Coordinates only: who may act -> AnimalHealthRecordPolicy, valid input -> StoreAnimalHealthRequest,
- * urgency -> AnimalHealthUrgencyService, saving and the AI call -> AnimalHealthService. The photo page and retry come in T5.
+ * urgency -> AnimalHealthUrgencyService, saving and the AI call -> AnimalHealthService.
  */
 class AnimalHealthController extends Controller
 {
@@ -92,5 +94,41 @@ class AnimalHealthController extends Controller
         Gate::authorize('view', $record);
 
         return view('guidance.animal-health.show', ['record' => $record]);
+    }
+
+    /**
+     * Try a failed check again with the SAME saved answers and photo. POST only: it calls the AI service.
+     * The record decides whether that is allowed (retryRefusal); the atomic claim inside process() still guards against
+     * two requests at once, so no attempt is used twice. The urgency and the farmer's answers are never touched.
+     */
+    public function retry(AnimalHealthRecord $record): RedirectResponse
+    {
+        Gate::authorize('retry', $record);
+
+        $back = redirect()->route('guidance.animal-health.show', $record);
+
+        if ($refusal = $record->retryRefusal()) {
+            return $back->withErrors(['retry' => $refusal]);
+        }
+
+        $this->assessments->process($record);
+
+        return $back;
+    }
+
+    /** The private animal photo: only its owner gets it, checked on every request. */
+    public function photo(AnimalHealthRecord $record, CropListingPhotoService $photos): Response
+    {
+        Gate::authorize('view', $record);
+
+        $bytes = $record->photo_path !== null ? $photos->read($record->photo_path) : null;
+        abort_if($bytes === null, 404);
+
+        return response($bytes, 200, [
+            'Content-Type' => 'image/jpeg',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+            'Content-Length' => (string) strlen($bytes),
+        ]);
     }
 }

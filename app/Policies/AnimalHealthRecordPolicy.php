@@ -23,6 +23,7 @@ class AnimalHealthRecordPolicy
         return $user->hasRole(Role::FARMER);
     }
 
+    /** The result page and the private photo. */
     public function view(User $user, AnimalHealthRecord $record): Response
     {
         if (! $user->hasRole(Role::FARMER)) {
@@ -30,5 +31,11 @@ class AnimalHealthRecordPolicy
         }
 
         return $user->id === $record->farmer_id ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    /** Same people as view(). WHEN a retry is allowed is a rule of the record: AnimalHealthRecord::retryRefusal(). */
+    public function retry(User $user, AnimalHealthRecord $record): Response
+    {
+        return $this->view($user, $record);
     }
 }
