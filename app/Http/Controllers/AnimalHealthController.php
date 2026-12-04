@@ -117,6 +117,17 @@ class AnimalHealthController extends Controller
         return $back;
     }
 
+    /**
+     * "Start a treatment record": opens the existing F19 form with the farmer's own words filled in. POST only (it is an
+     * action, and keeps the description out of the URL). Saves nothing: the farmer reviews and submits that form.
+     */
+    public function treatment(AnimalHealthRecord $record): RedirectResponse
+    {
+        Gate::authorize('view', $record);
+
+        return redirect()->route('treatments.create')->withInput($record->treatmentDraft());
+    }
+
     /** The private animal photo: only its owner gets it, checked on every request. */
     public function photo(AnimalHealthRecord $record, CropListingPhotoService $photos): Response
     {

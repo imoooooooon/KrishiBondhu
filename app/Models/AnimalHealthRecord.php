@@ -334,6 +334,21 @@ class AnimalHealthRecord extends Model
         return $this->isCompleted() && ! $this->isEmergency() && ! $this->photoWasUnusable();
     }
 
+    /**
+     * Starting values for the F19 treatment form: only what the farmer told us. No AI text is ever copied into the
+     * treatment history; the farmer writes the treatment notes, dates and status themselves.
+     *
+     * @return array{category: string, subject_name: string, problem: string}
+     */
+    public function treatmentDraft(): array
+    {
+        return [
+            'category' => TreatmentRecord::CATEGORY_ANIMAL,
+            'subject_name' => $this->displayName(),
+            'problem' => $this->description,
+        ];
+    }
+
     /** The F18 vet directory, filtered to vets who treat this species. */
     public function vetDirectoryUrl(): string
     {

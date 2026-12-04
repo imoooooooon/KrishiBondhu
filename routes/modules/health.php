@@ -37,6 +37,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('guidance/animal-health', AnimalHealthController::class)->only(['index', 'create', 'show'])->names('guidance.animal-health')->parameters(['animal-health' => 'record']);
     Route::post('/guidance/animal-health', [AnimalHealthController::class, 'store'])->middleware('throttle:5,1,animal-health-create')->name('guidance.animal-health.store');
     Route::post('/guidance/animal-health/{record}/retry', [AnimalHealthController::class, 'retry'])->middleware('throttle:6,1,animal-health-retry')->name('guidance.animal-health.retry');
+    Route::post('/guidance/animal-health/{record}/treatment', [AnimalHealthController::class, 'treatment'])->name('guidance.animal-health.treatment');
     Route::get('/guidance/animal-health/{record}/photo', [AnimalHealthController::class, 'photo'])->name('guidance.animal-health.photo');
 });
 
