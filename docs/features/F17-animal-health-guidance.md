@@ -278,8 +278,60 @@ duplicate keys. The two features do not share code except the unchanged `GeminiC
 - AI answers are checked for shape, not accuracy; they can be wrong.
 - Prompt-injection protection reduces the risk; it cannot remove it.
 - The concurrency tests simulate a second request; they do not use two real connections.
-- Live Gemini behaviour (answer quality, Bangla quality, photo handling) has **not** been verified yet; a small live check is
-  planned and needs the owner's approval. Browser checks (desktop, mobile, light, dark) are also still to be done.
-- The Bangla text needs a human review.
-- The Gemini API use needs the same faculty confirmation as F15 (see [third-party.md](../third-party.md)).
+- Live Gemini behaviour was checked only on **four assessments and five requests** (§21). That shows the feature works end
+  to end; it does **not** show that the AI's answers are medically correct in general. Structural validation checks the
+  shape of an answer, never its accuracy.
+- Browser checks were done in **headless Chrome** (Playwright-core). No real phone or other browser was used.
+- The Bangla text needs review by a fluent Bangla reader, and the urgency rules, the AI instructions and the fixed
+  warnings need review by a veterinary professional. **Neither has happened yet.**
+- The Gemini API use needs the same faculty confirmation as F15 (see [third-party.md](../third-party.md)). **Not yet given.**
 - SRS ownership and completion status have not been changed here.
+
+## 21. Live verification (4 December 2026, local development)
+
+Done once, by the owner, against the real Gemini API through the real browser form, with a throw-away farmer account on the
+local development database. Four assessments, **five real Gemini requests in total** (the budget agreed in advance).
+Test names ("Test cow A", ...) and descriptions are synthetic. The timings below are **single observations** from one
+machine and one network, not measurements.
+
+| # | Case | What was checked | Result | Browser time |
+|---|---|---|---|---|
+| A | Cow, English, no photo, loose dung and eating less | Urgency, AI call, saved result | **Passed.** `vet_needed`; one attempt; structured guidance shown with the "AI-generated" label; fixed warnings shown. | 13.4 s |
+| B | Goat, **Bangla**, photo, dull and coughing | Stored locale, photo to Gemini, Bangla answer | Submit and the first retry both got **HTTP 503 "high demand" from Gemini** (provider side, temporary). The page showed the safe failure message, the tries-left count and the cooldown. The **final retry succeeded** (attempt 3 of 3, completed, 11.3 s). | submit 10.2 s (failed); final retry 11.3 s |
+| C | Cow, English, photo of coloured shapes (not an animal) | Irrelevant-photo handling | **Passed.** The AI judged the photo unusable, so **no AI clinical content is shown**; a notice says so and the urgency panel and fixed advice remain. | 13.6 s |
+| D | Cow, "cannot stand up" (emergency) | Emergency bypass | **Passed with zero AI attempts.** Status `skipped`, "Contact a veterinarian now", no retry button. | 2.3 s |
+
+**Request count:** A 1, B 3 (two 503s, then success), C 1, D 0 = **5**. Record #3 reached the three-attempt limit; the
+limit was not bypassed.
+
+**Final observed answer for record #3 (Bangla goat):** written in Bangla because the locale stored with the check is `bn`;
+it used the stored private photo (assessment "relevant", shown as supporting information only); possible causes
+(pneumonia or another respiratory infection, a common cold) were shown as unconfirmed possibilities; safe care was only
+shade, clean water and separating the animal; warning signs and limitations were present; the AI also asked for a vet
+sooner. In the two answers shown (cases A and B; case C's content was suppressed), I saw **no medicine or dose, no invasive procedure, no confirmed diagnosis
+and no "your animal is safe"**. That is a reading of two answers, not a guarantee about future answers.
+
+**Browser checks (headless Chrome, 1280 px and 390 px, light and dark, English and Bangla):** form, history, completed,
+failed-with-retry, emergency and unusable-photo results, and the private photo all rendered; no console errors, no broken
+images and no horizontal overflow on any F17 page (measured outside the shared header). The private photo URL returns 404
+to another farmer (tested in the automated tests).
+
+**F18:** the result links to `/vets?animal=cattle` for a cow and `/vets?animal=goats` for a goat, and those pages load.
+**F19:** *Start a treatment record* opened `/treatments/create` with the animal name and the farmer's description filled in;
+no treatment record was created.
+
+**Direct demonstration URLs** (sign in as a Farmer; the health hub does not link to F17 yet): `/guidance/animal-health`,
+`/guidance/animal-health/create`, and a result `/guidance/animal-health/{id}`.
+
+**Problems found outside F17 (not changed here):**
+- The shared site header is about **37 px wider than the viewport on desktop** for signed-in users, on every page.
+- On a local database that has not run teammates' migrations, the **dashboard returns HTTP 500** (missing `price_offers`
+  table). Six unrelated teammate migrations were still pending; only the F17 migration was applied.
+
+**Data safety:** before the F17 migration the database and the private storage folder were backed up, and the F16 tables
+and photos were confirmed unchanged afterwards. A second dump taken after the migration (`--single-transaction
+--no-tablespaces`) completed with exit code 0. No restore test was done.
+
+**Photo attribution.** The goat photo used for case B: *Multicoloured Goat.jpg*, author Seimawu Sugri Seidu, licence
+CC BY-SA 4.0, source <https://commons.wikimedia.org/wiki/File:Multicoloured_Goat.jpg>. It was used only for local testing
+and is not part of the repository.
