@@ -197,6 +197,18 @@
                         @endif
                     @endif
                 @endunless
+
+                {{-- A secondary action, after the guidance. Hidden with the older guidance while the one-time emergency warning shows. --}}
+                @if ($showBody)
+                    <x-ui.card class="stack stack-sm">
+                        <h2 class="t-title-3 animal-health-heading"><x-ui.icon name="pencil" size="20" /> {{ __('Keep a treatment record') }}</h2>
+                        <p class="t-callout t-muted">{{ __('This is only for your own notes: it does not book a veterinarian and does not treat your animal. It opens your treatment history form with your animal and your own description filled in. Nothing is saved until you write the treatment and press Save.') }}</p>
+                        <form method="POST" action="{{ route('guidance.animal-health.treatment', $record) }}">
+                            @csrf
+                            <x-ui.button type="submit" size="md" variant="secondary" icon="plus">{{ __('Start a treatment record') }}</x-ui.button>
+                        </form>
+                    </x-ui.card>
+                @endif
             </div>
 
             <x-ui.card class="stack">

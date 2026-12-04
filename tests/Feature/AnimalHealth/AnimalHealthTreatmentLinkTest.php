@@ -6,6 +6,8 @@ use App\Models\AnimalHealthRecord;
 use App\Models\Role;
 use App\Models\TreatmentRecord;
 use App\Models\User;
+use App\Models\VeterinarianProfile;
+use App\Models\VisitRequest;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -14,7 +16,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * F17 T6: start an F19 treatment record with the farmer's own words. F19 itself is not changed; these tests only use it.
+ * F17 T6: links to F18 (find a vet, filtered by species) and F19 (start a treatment record with the farmer's own words).
+ * F18 and F19 themselves are not changed; these tests only use them.
  */
 class AnimalHealthTreatmentLinkTest extends TestCase
 {
@@ -29,6 +32,106 @@ class AnimalHealthTreatmentLinkTest extends TestCase
     private function start(AnimalHealthRecord $record, ?User $as = null)
     {
         return $this->actingAs($as ?? $record->farmer)->post(route('guidance.animal-health.treatment', $record));
+    }
+
+    private function listedVet(string $name, array $treats): void
+    {
+        $user = User::factory()->withRoles(Role::VETERINARIAN)->create(['name' => $name]);
+        $profile = new VeterinarianProfile(['district' => 'Rajshahi', 'upazila' => 'Paba', 'address' => 'Station Road', 'is_listed' => true] + $treats);
+        $profile->user_id = $user->id;
+        $profile->save();
+    }
+
+    // ---- F18: the existing species-filtered referral ----
+
+    /** @return array<string, array{0: string, 1: string, 2: bool}> */
+    public static function speciesAndUrgency(): array
+    {
+        return [
+            'cow, vet needed' => ['cow', 'cattle', false],
+            'goat, vet needed' => ['goat', 'goats', false],
+            'cow, emergency' => ['cow', 'cattle', true],
+            'goat, emergency' => ['goat', 'goats', true],
+        ];
+    }
+
+    #[DataProvider('speciesAndUrgency')]
+    public function test_the_vet_link_is_filtered_to_the_species_and_never_books_a_visit(string $species, string $filter, bool $emergency): void
+    {
+        $record = $emergency
+            ? AnimalHealthRecord::factory()->skipped()->create(['species' => $species])
+            : AnimalHealthRecord::factory()->completed()->create(['species' => $species]);
+        $url = route('vets.index', ['animal' => $filter]);
+
+        $this->actingAs($record->farmer)->get(route('guidance.animal-health.show', $record))
+            ->assertOk()
+            ->assertSee('href="'.$url.'"', false)
+            ->assertDontSee(route('visit-requests.index'), false);
+
+        $this->assertSame(0, VisitRequest::count());
+        Http::assertNothingSent();
+    }
+
+    public function test_the_filtered_vet_directory_lists_only_vets_for_that_species(): void
+    {
+        $this->listedVet('Dr Cattle Only', ['treats_cattle' => true]);
+        $this->listedVet('Dr Goats Only', ['treats_goats' => true]);
+        $farmer = User::factory()->withRoles(Role::FARMER)->create();
+
+        $this->actingAs($farmer)->get(route('vets.index', ['animal' => 'cattle']))->assertSee('Dr Cattle Only')->assertDontSee('Dr Goats Only');
+        $this->actingAs($farmer)->get(route('vets.index', ['animal' => 'goats']))->assertSee('Dr Goats Only')->assertDontSee('Dr Cattle Only');
+    }
+
+    public function test_in_an_emergency_the_vet_button_comes_first_and_is_the_primary_action(): void
+    {
+        $record = AnimalHealthRecord::factory()->skipped()->create(['species' => 'cow']);
+        $page = $this->actingAs($record->farmer)->get(route('guidance.animal-health.show', $record))->assertOk();
+
+        $page->assertSeeInOrder(['Contact a veterinarian now', 'Find a veterinarian', 'Keep a treatment record']);
+        // Not the secondary style the "vet needed" panel uses.
+        $this->assertMatchesRegularExpression('/<a [^>]*href="'.preg_quote(route('vets.index', ['animal' => 'cattle']), '/').'"[^>]*class="[^"]*btn--primary/', $page->getContent());
+    }
+
+    public function test_the_treatment_card_says_it_is_only_a_record_and_does_not_treat_or_book(): void
+    {
+        $record = AnimalHealthRecord::factory()->completed()->create();
+
+        $this->actingAs($record->farmer)->get(route('guidance.animal-health.show', $record))
+            ->assertSee('does not book a veterinarian and does not treat your animal')
+            ->assertSee('Nothing is saved until you write the treatment and press Save.')
+            ->assertSee('Start a treatment record');
+    }
+
+    public function test_the_treatment_card_is_a_secondary_action_after_the_guidance_or_the_retry_controls(): void
+    {
+        $completed = AnimalHealthRecord::factory()->completed(['summary' => 'AI-SUMMARY-TEXT'])->create();
+        $failed = AnimalHealthRecord::factory()->failed()->create();
+        $emergency = AnimalHealthRecord::factory()->skipped()->create();
+
+        $page = $this->actingAs($completed->farmer)->get(route('guidance.animal-health.show', $completed))
+            ->assertSeeInOrder(['A veterinarian should examine this animal', 'AI-written guidance', 'What this guidance cannot tell you', 'Keep a treatment record'])->getContent();
+        preg_match('~<form[^>]*'.preg_quote(route('guidance.animal-health.treatment', $completed), '~').'[^>]*>.*?</form>~s', $page, $form);
+        $this->assertStringContainsString('btn--secondary', $form[0] ?? '');
+        $this->assertStringNotContainsString('btn--primary', $form[0] ?? '');
+
+        $this->actingAs($failed->farmer)->get(route('guidance.animal-health.show', $failed))->assertSeeInOrder(['Guidance could not be generated', 'Try again', 'Keep a treatment record']);
+        $this->actingAs($emergency->farmer)->get(route('guidance.animal-health.show', $emergency))->assertSeeInOrder(['Find a veterinarian', 'Keep a treatment record']);
+    }
+
+    public function test_the_temporary_emergency_warning_hides_the_treatment_card_with_the_older_guidance(): void
+    {
+        $record = AnimalHealthRecord::factory()->completed(['summary' => 'AI-SUMMARY-TEXT'])->create(['species' => 'cow']);
+
+        $this->withSession(['emergency_notice' => ['record_id' => $record->id, 'reasons' => ['cannot_stand'], 'species' => 'cow']])
+            ->actingAs($record->farmer)->get(route('guidance.animal-health.show', $record))
+            ->assertSee('Contact a veterinarian now')
+            ->assertSee(route('vets.index', ['animal' => 'cattle']), false)
+            ->assertDontSee('AI-SUMMARY-TEXT')
+            ->assertDontSee('Keep a treatment record')
+            ->assertDontSee(route('guidance.animal-health.treatment', $record), false);
+
+        $this->flushSession();
+        $this->actingAs($record->farmer)->get(route('guidance.animal-health.show', $record))->assertSee('Keep a treatment record');
     }
 
     // ---- who may start a treatment record ----
@@ -55,6 +158,15 @@ class AnimalHealthTreatmentLinkTest extends TestCase
         $this->actingAs($record->farmer)->get(route('guidance.animal-health.index'))->assertOk();
         $this->assertContains(PreventRequestForgery::class, app('router')->getMiddlewareGroups()['web']);
         $this->actingAs($record->farmer)->get('/guidance/animal-health/'.$record->id.'/treatment')->assertStatus(405);
+    }
+
+    public function test_the_page_form_posts_with_a_csrf_token(): void
+    {
+        $record = AnimalHealthRecord::factory()->completed()->create();
+
+        $this->actingAs($record->farmer)->get(route('guidance.animal-health.show', $record))
+            ->assertSee('method="POST" action="'.route('guidance.animal-health.treatment', $record).'"', false)
+            ->assertSee('name="_token"', false);
     }
 
     // ---- what is prefilled ----
