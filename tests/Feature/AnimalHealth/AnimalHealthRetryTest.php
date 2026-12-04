@@ -90,6 +90,15 @@ class AnimalHealthRetryTest extends TestCase
         $this->actingAs($farmer)->get('/guidance/animal-health/1/retry')->assertStatus(405);
     }
 
+    public function test_the_page_form_posts_to_retry_with_a_csrf_token(): void
+    {
+        $record = AnimalHealthRecord::factory()->failed()->create();
+
+        $this->actingAs($record->farmer)->get(route('guidance.animal-health.show', $record))
+            ->assertSee('method="POST" action="'.route('guidance.animal-health.retry', $record).'"', false)
+            ->assertSee('name="_token"', false);
+    }
+
     public function test_retrying_is_rate_limited_per_account(): void
     {
         $record = AnimalHealthRecord::factory()->completed()->create();
@@ -123,6 +132,21 @@ class AnimalHealthRetryTest extends TestCase
         Http::assertSent(fn (Request $request) => str_contains($request['input'][0]['text'], 'Loose dung since yesterday.')
             && ! str_contains($request->body(), 'Changed words') && ! str_contains($request->body(), 'Rani')
             && base64_decode($request['input'][1]['data'], true) === $photo);
+    }
+
+    public function test_a_retry_that_fails_again_shows_a_safe_message_and_uses_one_more_attempt(): void
+    {
+        Http::fake([self::AI_URL => Http::response(['error' => ['status' => 'X', 'message' => 'SECRET-PROVIDER-DETAIL']], 429)]);
+        $record = AnimalHealthRecord::factory()->failed()->create();
+
+        $this->retry($record)->assertRedirect();
+
+        $fresh = $record->fresh();
+        $this->assertSame([AnimalHealthRecord::STATUS_FAILED, AiGuidanceException::RATE_LIMITED, 2], [$fresh->status, $fresh->error_code, $fresh->attempt_count]);
+        $this->actingAs($record->farmer)->get(route('guidance.animal-health.show', $record))
+            ->assertSee('The AI service is very busy right now.')
+            ->assertDontSee('SECRET-PROVIDER-DETAIL')
+            ->assertDontSee(AiGuidanceException::RATE_LIMITED);
     }
 
     public function test_the_cooldown_ends_exactly_at_thirty_seconds(): void

@@ -83,7 +83,8 @@ class AnimalHealthController extends Controller
         // contain an emergency sign and the saved record does not already say so, the farmer must still be warned now:
         // a one-time notice (flashed, never saved) with the new reasons and the vet link.
         if (! $created && $assessment['urgency'] === AnimalHealthRecord::URGENCY_EMERGENCY && ! $record->isEmergency()) {
-            $redirect->with('emergency_notice', ['reasons' => $assessment['reasons'], 'species' => $fields['species']]);
+            // Tied to THIS record's id, so it can never show on another check's page.
+            $redirect->with('emergency_notice', ['record_id' => $record->id, 'reasons' => $assessment['reasons'], 'species' => $fields['species']]);
         }
 
         return $redirect;

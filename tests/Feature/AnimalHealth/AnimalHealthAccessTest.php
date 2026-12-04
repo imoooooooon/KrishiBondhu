@@ -69,11 +69,11 @@ class AnimalHealthAccessTest extends TestCase
             ->assertDontSee('Private note about my cow.');
     }
 
-    public function test_the_owner_sees_their_answers_and_status_but_no_photo_path_unknown_reason_code_or_raw_ai_output(): void
+    public function test_the_owner_sees_their_answers_status_and_labelled_ai_guidance_but_no_photo_path_or_unknown_reason_code(): void
     {
         $farmer = $this->farmer();
         $record = AnimalHealthRecord::factory()->for($farmer, 'farmer')
-            ->completed(['summary' => 'Unchecked AI text that is not shown on this page yet'])
+            ->completed(['summary' => 'The AI summary of the goat that is eating less.'])
             ->create([
                 'species' => 'goat', 'animal_label' => 'Lali', 'age_group' => 'young', 'symptom_duration' => '4_7_days',
                 'eating' => 'not_eating', 'drinking' => 'less', 'photo_path' => AnimalHealthRecord::PHOTO_DIRECTORY.'/abc-display.jpg',
@@ -85,13 +85,17 @@ class AnimalHealthAccessTest extends TestCase
             ->assertSee('Animal health check: Lali')
             ->assertSee('Ready')
             ->assertSeeInOrder(['Goat', 'Lali', 'Young (calf or kid)', 'Loose or watery dung (diarrhoea)', '4 to 7 days', 'Not eating', 'Drinking less than usual'])
-            ->assertSee('A photo was added. Only you can see it.')
+            ->assertSee(route('guidance.animal-health.photo', $record), false)
+            ->assertSee('Your photo. Only you can see it on this website.')
             ->assertSee('not a confirmed diagnosis')
             ->assertSee('A veterinarian should examine this animal')
             ->assertSee('cannot tell that your animal is safe')
             ->assertSee(route('vets.index', ['animal' => 'goats']), false)
+            ->assertSee('AI-written guidance')
+            ->assertSee('AI-generated')
+            ->assertSee('The AI summary of the goat that is eating less.')
+            ->assertSee('we cannot check that it is medically correct')
             ->assertDontSee($record->photo_path)
-            ->assertDontSee('Unchecked AI text')
             ->assertDontSee('test_reason')     // only known reason codes are shown, as text
             ->assertDontSee('unknown_code');
     }

@@ -22,7 +22,7 @@
             <li>{{ __('is breathing very hard, with its mouth open or tongue out') }}</li>
             <li>{{ __('cannot stand up') }}</li>
             <li>{{ __('has a belly that suddenly swelled up') }}</li>
-            <li>{{ __('is young, has diarrhoea and is severely weak') }}</li>
+            <li>{{ __('is young, or you are not sure how old it is, has diarrhoea and is severely weak') }}</li>
             <li>{{ __('is bleeding heavily and the bleeding does not stop') }}</li>
         </ul>
         <div class="mt-2"><x-ui.button size="md" variant="secondary" icon="stethoscope" :href="route('vets.index')">{{ __('Find a veterinarian') }}</x-ui.button></div>

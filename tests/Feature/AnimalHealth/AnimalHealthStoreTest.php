@@ -166,7 +166,7 @@ class AnimalHealthStoreTest extends TestCase
             'symptom_duration' => 'today', 'eating' => 'not_eating', 'drinking' => 'less', 'description' => 'Now the animal cannot stand up at all.',
         ]);
         $response->assertRedirect(route('guidance.animal-health.show', $first))
-            ->assertSessionHas('emergency_notice', ['reasons' => ['cannot_stand', 'possible_contagious_disease'], 'species' => 'goat']);
+            ->assertSessionHas('emergency_notice', ['record_id' => $first->id, 'reasons' => ['cannot_stand', 'possible_contagious_disease'], 'species' => 'goat']);
 
         // The historical record is untouched, there is still one record, and Gemini was not called again.
         $this->assertSame(1, AnimalHealthRecord::count());
@@ -245,7 +245,9 @@ class AnimalHealthStoreTest extends TestCase
 
         $this->actingAs($farmer)->get(route('guidance.animal-health.show', $record))
             ->assertSee('A veterinarian should examine this animal')
-            ->assertSee('Guidance is ready');
+            ->assertSee('AI-written guidance')
+            ->assertSee('Your adult cow has loose dung and is eating less since yesterday.')
+            ->assertDontSee('still being built');
     }
 
     public function test_a_photo_is_sent_inline_and_its_assessment_is_accepted(): void

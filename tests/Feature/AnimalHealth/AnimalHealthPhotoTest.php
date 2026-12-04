@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\AnimalHealth;
 
+use App\Exceptions\AiGuidanceException;
 use App\Models\AnimalHealthRecord;
 use App\Models\Role;
 use App\Models\User;
@@ -59,6 +60,18 @@ class AnimalHealthPhotoTest extends TestCase
         $this->actingAs($lost->farmer)->get(route('guidance.animal-health.photo', $lost))->assertNotFound();
     }
 
+    public function test_the_page_shows_the_photo_through_the_private_route_and_never_the_storage_path(): void
+    {
+        $record = AnimalHealthRecord::factory()->withPhoto()->completed()->create();
+
+        $this->actingAs($record->farmer)->get(route('guidance.animal-health.show', $record))
+            ->assertOk()
+            ->assertSee('<img src="'.route('guidance.animal-health.photo', $record).'"', false)
+            ->assertSee('Your photo. Only you can see it on this website.')
+            ->assertDontSee($record->photo_path)
+            ->assertDontSee(AnimalHealthRecord::PHOTO_DIRECTORY.'/');
+    }
+
     public function test_a_record_without_a_photo_shows_no_broken_image(): void
     {
         $record = AnimalHealthRecord::factory()->completed()->create();
@@ -68,6 +81,30 @@ class AnimalHealthPhotoTest extends TestCase
             ->assertSee('No photo was added.')
             ->assertDontSee('<img', false)
             ->assertDontSee(route('guidance.animal-health.photo', $record), false);
+    }
+
+    public function test_the_page_only_says_the_photo_may_be_sent_and_never_claims_it_was_sent(): void
+    {
+        $maySend = [
+            AnimalHealthRecord::factory()->withPhoto()->completed()->create(),                 // an attempt was counted
+            AnimalHealthRecord::factory()->withPhoto()->failed(AiGuidanceException::NOT_CONFIGURED)->create(), // failed before anything left the server
+            AnimalHealthRecord::factory()->withPhoto()->create(),                              // no attempt yet
+        ];
+        foreach ($maySend as $record) {
+            $this->actingAs($record->farmer)->get(route('guidance.animal-health.show', $record))
+                ->assertSee('When AI guidance is requested, this photo may be sent to an AI service (Google Gemini) together with your answers.')
+                ->assertDontSee('was also sent')
+                ->assertDontSee('was not sent');
+        }
+    }
+
+    public function test_an_emergency_photo_says_it_was_not_sent_to_an_ai_service(): void
+    {
+        $record = AnimalHealthRecord::factory()->withPhoto()->skipped()->create();
+
+        $this->actingAs($record->farmer)->get(route('guidance.animal-health.show', $record))
+            ->assertSee('no AI guidance was requested and the photo was not sent to an AI service')
+            ->assertDontSee('may be sent to an AI service');
     }
 
     public function test_a_stored_photo_is_never_changed_by_viewing_it(): void
