@@ -283,13 +283,13 @@ File: `routes/modules/health.php` · 31 routes
 
 ### 5.7 Jobs
 
-File: `routes/modules/jobs.php` · 29 routes
+File: `routes/modules/jobs.php` · 34 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
-| `GET` | `/bookings` | `bookings.index` | F21 | Auth (farmer or worker in the booking) |
-| `GET` | `/bookings/{booking}` | `bookings.show` | F21 | Auth (farmer or worker in the booking) |
-| `POST` | `/bookings/{booking}/cancel` | `bookings.cancel` | F21 | Auth (farmer or worker in the booking) |
+| `GET` | `/bookings` | `bookings.index` | F21 | Auth (farmer, applicant or booked worker) |
+| `GET` | `/bookings/{booking}` | `bookings.show` | F21 | Auth (farmer, applicant or booked worker) |
+| `POST` | `/bookings/{booking}/cancel` | `bookings.cancel` | F21 | Planned: cancelling a confirmed booking is outside F21's agreed scope |
 | `GET` | `/complaints` | `complaints.index` | F22 | Farmer or agricultural worker |
 | `POST` | `/complaints` | `complaints.store` | F22 | Farmer or agricultural worker |
 | `GET` | `/complaints/create` | `complaints.create` | F22 | Farmer or agricultural worker |
@@ -300,6 +300,7 @@ File: `routes/modules/jobs.php` · 29 routes
 | `GET` | `/farmer/jobs/{job}` | `farmer.jobs.show` | F20 | Auth (open job, or job owner) |
 | `PUT|PATCH` | `/farmer/jobs/{job}` | `farmer.jobs.update` | F20 | Farmer (job owner) |
 | `GET` | `/farmer/jobs/{job}/applications` | `farmer.jobs.applications.index` | F21 | Farmer (job owner) |
+| `GET` | `/farmer/jobs/{job}/applications/{application}` | `farmer.jobs.applications.show` | F21 | Farmer (job owner) |
 | `PATCH` | `/farmer/jobs/{job}/applications/{application}` | `farmer.jobs.applications.update` | F21 | Farmer (job owner) |
 | `POST` | `/farmer/jobs/{job}/bookings` | `farmer.jobs.bookings.store` | F21 | Farmer (job owner) |
 | `PATCH` | `/farmer/jobs/{job}/close` | `farmer.jobs.close` | F20 | Farmer (job owner) |
@@ -308,14 +309,18 @@ File: `routes/modules/jobs.php` · 29 routes
 | `GET` | `/jobs/{job}` | `jobs.show` | F20 | Public (open job dated today or later); job owner for closed and past jobs |
 | `POST` | `/jobs/{job}/applications` | `jobs.applications.store` | F21 | Agricultural worker |
 | `GET` | `/worker/applications` | `worker.applications.index` | F21 | Agricultural worker |
-| `PATCH` | `/worker/applications/{application}` | `worker.applications.update` | F21 | Agricultural worker |
+| `GET` | `/worker/applications/{application}` | `worker.applications.show` | F21 | Applicant, group leader or worker on the roster |
+| `PATCH` | `/worker/applications/{application}` | `worker.applications.update` | F21 | Applicant or group leader |
 | `GET` | `/worker/groups` | `worker.groups.index` | F21 | Agricultural worker |
 | `POST` | `/worker/groups` | `worker.groups.store` | F21 | Agricultural worker |
 | `GET` | `/worker/groups/create` | `worker.groups.create` | F21 | Agricultural worker |
-| `GET` | `/worker/groups/{group}` | `worker.groups.show` | F21 | Agricultural worker |
-| `PUT|PATCH` | `/worker/groups/{group}` | `worker.groups.update` | F21 | Agricultural worker |
-| `DELETE` | `/worker/groups/{group}` | `worker.groups.destroy` | F21 | Agricultural worker |
-| `GET` | `/worker/groups/{group}/edit` | `worker.groups.edit` | F21 | Agricultural worker |
+| `GET` | `/worker/groups/{group}` | `worker.groups.show` | F21 | Group leader, members and invited workers |
+| `PUT|PATCH` | `/worker/groups/{group}` | `worker.groups.update` | F21 | Group leader |
+| `DELETE` | `/worker/groups/{group}` | `worker.groups.destroy` | F21 | Group leader |
+| `GET` | `/worker/groups/{group}/edit` | `worker.groups.edit` | F21 | Group leader |
+| `POST` | `/worker/groups/{group}/members` | `worker.groups.members.store` | F21 | Group leader |
+| `DELETE` | `/worker/groups/{group}/members/{membership}` | `worker.groups.members.destroy` | F21 | Group leader, or the member themself |
+| `PATCH` | `/worker/groups/{group}/membership` | `worker.groups.membership.update` | F21 | The invited worker |
 
 ### 5.8 Farm supplies
 
@@ -411,3 +416,4 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-12-05 | Built the F5 routes `cart.*`, `checkout.show/store`, `orders.index/show/cancel` (`CartController`, `CheckoutController`, `OrderController`) and the received-order routes `farmer.orders.*` (crop orders) and `seller.orders.*` (farm-supply orders, F25) with `ReceivedOrderController`, all behind `auth` with per-account throttles; URIs and names unchanged, no route added or removed. **`checkout.show/store` are now shared with F4:** F5 uses them for the goods review and confirmation (query `seller`+`catalog`, `award` or `agreement`); F4 will add delivery choice and costs to the same page. The marketplace and shop pages post real "Add to cart" forms; F2 award receipts and F3 agreements link to "Review order" / "View order"; the dashboard links to purchases and received orders. `payments.*` (F26) are still planned. | Emon (with Claude Code) |
 | 2026-12-05 | Built the F9 routes `breeding-check.create` and `breeding-check.store` with `BreedingCheckController`, behind `auth` (the POST: Farmer role, 30 per minute); URIs and names unchanged, no route added or removed. The F6 profile's "Breeding check" link now preselects the cow (`?cattle=`) and lost its Planned badge. F7's service routes (`cattle.inseminations.*`, `agent.*`) are still planned: when built, the service form must run the same check (`BreedingCheckService::confirmForRecording`). | Emon (with Claude Code) |
 | 2026-12-04 | Built the F17 routes `guidance.animal-health.index/create/store/show` with `AnimalHealthController`; URIs and names unchanged. **Added `guidance.animal-health.retry`** (`POST …/{record}/retry`: try a failed check again with the same saved answers, 6 per minute), **`guidance.animal-health.treatment`** (`POST …/{record}/treatment`: opens the existing F19 form `treatments.create` with the animal name and the farmer's own description filled in; saves nothing) and **`guidance.animal-health.photo`** (`GET …/{record}/photo`: the animal photo is a private file, owner only). `store` is limited to 5 per minute. All behind `auth`; the Farmer role and ownership are checked by `AnimalHealthRecordPolicy` (another farmer gets 404). These routes sit next to F16's in `routes/modules/health.php`, so expect a text conflict with F16 PR #47 (keep both blocks). | Sajedul (with Claude Code) |
+| 2026-12-05 | Built the F21 routes `jobs.applications.store`, `farmer.jobs.applications.index/update`, `farmer.jobs.bookings.store`, `worker.applications.index/update`, `worker.groups.*` and `bookings.index/show` (`JobApplicationController`, `WorkerGroupController`, `BookingController`), all behind `auth`; URIs and names unchanged. **Added** `farmer.jobs.applications.show` and `worker.applications.show` (one application with its negotiation history), and `worker.groups.members.store`, `worker.groups.members.destroy` and `worker.groups.membership.update` (invite, remove or leave, accept an invitation). Applying and inviting are throttled (10 per minute). The two `{job}/applications/{application}` routes and the member delete use scoped bindings (an id from another job or group is 404). `bookings.cancel` **stays planned**: cancelling is outside F21's agreed scope. | Mehrab (with Claude Code) |

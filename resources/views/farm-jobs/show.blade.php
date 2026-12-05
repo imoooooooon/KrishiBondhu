@@ -1,6 +1,8 @@
 {{--
     Job details (routes: jobs.show public, farmer.jobs.show). F20. Controller: FarmJobController@show.
-    Only the farmer's name is shown, not the phone number. Applying for the job is F21 and is not built yet.
+    Only the farmer's name is shown, not the phone number.
+    F21: the owner sees booked workers and a link to the applications; a signed-in worker sees the apply form
+    (farm-jobs/_apply) or a link to their live application. $booked, $myApplication, $myGroups come from the controller.
 --}}
 @php
     $status = $job->displayStatus();
@@ -60,6 +62,12 @@
             </x-ui.card>
 
             @can('update', $job)
+                <x-ui.card class="stack">
+                    <x-slot:title>{{ __('Applications and bookings') }}</x-slot:title>
+                    <p>{{ __(':booked of :total workers are booked. :left places left.', ['booked' => $booked, 'total' => $job->required_workers, 'left' => max(0, $job->required_workers - $booked)]) }}</p>
+                    <div><x-ui.button size="md" icon="users" :href="route('farmer.jobs.applications.index', $job)">{{ __('View applications') }}</x-ui.button></div>
+                </x-ui.card>
+
                 <div class="cluster">
                     <x-ui.button size="md" variant="secondary" icon="pencil" :href="route('farmer.jobs.edit', $job)">{{ __('Edit') }}</x-ui.button>
                     @if ($status === 'open')
@@ -67,6 +75,8 @@
                     @endif
                 </div>
             @endcan
+
+            @include('farm-jobs._apply')
         </div>
     </div>
 

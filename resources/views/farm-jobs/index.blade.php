@@ -10,12 +10,20 @@
 
     <div class="container">
         <x-ui.page-header :title="__('Find farm work')" :subtitle="__('Open jobs posted by farmers. Search by place, date, work type and wage.')">
-            @can('create', \App\Models\FarmJob::class)
+            @auth
                 <x-slot:actions>
-                    <x-ui.button size="md" variant="secondary" icon="list" :href="route('farmer.jobs.index')">{{ __('My posted jobs') }}</x-ui.button>
-                    <x-ui.button size="md" icon="plus" :href="route('farmer.jobs.create')">{{ __('Post a job') }}</x-ui.button>
+                    {{-- F21: workers' applications and groups; bookings for farmers and workers. --}}
+                    @can('viewAny', \App\Models\JobApplication::class)
+                        <x-ui.button size="md" variant="secondary" icon="briefcase" :href="route('worker.applications.index')">{{ __('My applications') }}</x-ui.button>
+                        <x-ui.button size="md" variant="secondary" icon="users" :href="route('worker.groups.index')">{{ __('My groups') }}</x-ui.button>
+                    @endcan
+                    <x-ui.button size="md" variant="secondary" icon="badge-check" :href="route('bookings.index')">{{ __('My bookings') }}</x-ui.button>
+                    @can('create', \App\Models\FarmJob::class)
+                        <x-ui.button size="md" variant="secondary" icon="list" :href="route('farmer.jobs.index')">{{ __('My posted jobs') }}</x-ui.button>
+                        <x-ui.button size="md" icon="plus" :href="route('farmer.jobs.create')">{{ __('Post a job') }}</x-ui.button>
+                    @endcan
                 </x-slot:actions>
-            @endcan
+            @endauth
         </x-ui.page-header>
 
         <x-ui.card class="mb-8">
