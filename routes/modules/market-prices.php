@@ -17,11 +17,12 @@ Route::get('/market-prices', [PublicMarketPriceController::class, 'index'])->nam
 Route::get('/market-prices/compare', PlannedController::class)->name('market-prices.compare');
 Route::get('/market-prices/trends', PlannedController::class)->name('market-prices.trends');
 
-// Markets and distance (public) — F12. "map" must stay above {market}. The two pages may call the free OpenStreetMap
-// services (OSRM routes, Nominatim place search), so each visitor gets 30 pages a minute.
+// Markets and distance (public) — F12. "map" must stay above {market}. The list and market pages may call the free
+// OpenStreetMap services (OSRM routes, Nominatim place search), so each visitor gets 30 pages a minute.
 Route::get('/markets', [MarketLocationController::class, 'index'])
     ->middleware('throttle:30,1,markets-distance')->name('markets.index');
-Route::get('/markets/map', PlannedController::class)->name('markets.map');
+Route::get('/markets/map', [MarketLocationController::class, 'map'])
+    ->middleware('throttle:30,1,markets-distance')->name('markets.map');
 Route::get('/markets/{market}', [MarketLocationController::class, 'show'])->whereNumber('market')
     ->middleware('throttle:30,1,markets-distance')->name('markets.show');
 

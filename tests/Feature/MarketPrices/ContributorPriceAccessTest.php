@@ -143,8 +143,8 @@ class ContributorPriceAccessTest extends TestCase
 
     public function test_route_names_stay_and_the_unbuilt_market_routes_stay_planned(): void
     {
-        // markets.index and markets.show are built by F12 (tests/Feature/Markets); the map is still planned.
-        foreach (['market-prices.compare', 'market-prices.trends', 'markets.map'] as $name) {
+        // markets.* are built by F12 (tests/Feature/Markets).
+        foreach (['market-prices.compare', 'market-prices.trends'] as $name) {
             $this->get(route($name))->assertOk()->assertSee($name); // the "planned page" shows its route name
         }
 

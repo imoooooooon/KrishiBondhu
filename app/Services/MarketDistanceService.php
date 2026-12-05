@@ -109,15 +109,19 @@ class MarketDistanceService
     /**
      * Markets with a location, nearest first, each with its distance and journey time from the visitor.
      * "by_road" is false when OSRM gave no answer: every row is then a straight-line distance.
+     * $onlyMarketIds limits the list (e.g. to markets that trade fish); only those are sent to OSRM.
      *
+     * @param  list<int>|null  $onlyMarketIds
      * @return array{rows: Collection<int, array<string, mixed>>, by_road: bool, period: string, multiplier: float}
      */
-    public function nearby(float $latitude, float $longitude, CarbonInterface $departure, string $sort = 'distance'): array
+    public function nearby(float $latitude, float $longitude, CarbonInterface $departure, string $sort = 'distance', ?array $onlyMarketIds = null): array
     {
         [$latitude, $longitude] = $this->rounded($latitude, $longitude);
         $period = self::trafficPeriod($departure);
 
-        $markets = Market::query()->whereNotNull('latitude')->orderBy('name')->get()
+        $markets = Market::query()->whereNotNull('latitude')
+            ->when($onlyMarketIds !== null, fn ($query) => $query->whereIn('id', $onlyMarketIds))
+            ->orderBy('name')->get()
             ->map(fn (Market $market) => [
                 'market' => $market,
                 'straight_km' => self::straightKm($latitude, $longitude, (float) $market->latitude, (float) $market->longitude),

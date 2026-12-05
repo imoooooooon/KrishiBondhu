@@ -19,6 +19,7 @@ use Illuminate\Validation\Rule;
  *   is used again; changed, the new text is searched and replaces the old location.
  * - Only places in Bangladesh are accepted (a box around the country).
  * - The departure is today or tomorrow at a time (default: now, Dhaka time); it sets the traffic multiplier.
+ * - group (optional) keeps only the markets that trade a product group (F11 prices of the last 30 days).
  * - Bangla digits are accepted in the coordinates and the time. Anyone may use these pages: no authorize() rule.
  */
 class NearbyMarketsRequest extends FormRequest
@@ -48,6 +49,7 @@ class NearbyMarketsRequest extends FormRequest
             'day' => ['nullable', Rule::in(['today', 'tomorrow'])],
             'time' => ['nullable', 'date_format:H:i'],
             'sort' => ['nullable', Rule::in(MarketDistanceService::SORTS)],
+            'group' => ['nullable', Rule::in(MarketPrice::GROUPS)], // only markets that trade this product group
         ];
     }
 
@@ -69,6 +71,7 @@ class NearbyMarketsRequest extends FormRequest
             'day' => __('day'),
             'time' => __('departure time'),
             'sort' => __('order'),
+            'group' => __('product group'),
         ];
     }
 
@@ -115,5 +118,11 @@ class NearbyMarketsRequest extends FormRequest
     public function sort(): string
     {
         return $this->validated('sort') ?? 'distance';
+    }
+
+    /** The product group the visitor wants markets for, or null for every market. */
+    public function group(): ?string
+    {
+        return $this->validated('group') ?: null;
     }
 }

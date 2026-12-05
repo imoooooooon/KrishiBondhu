@@ -80,6 +80,19 @@
         <x-ui.card class="stack mt-6">
             <h2 class="t-title-3">{{ __('Prices at this market') }}</h2>
             <p class="t-callout t-muted">{{ __('Today’s prices, yesterday’s prices and tomorrow’s estimates recorded by market price contributors.') }}</p>
+            {{-- What the market trades: product groups with actual prices recorded here in the last 30 days (F11). --}}
+            @if ($groups !== [])
+                <div class="stack stack-sm">
+                    <p class="t-body-strong">{{ __('Prices recorded here in the last 30 days') }}</p>
+                    <nav class="cluster" aria-label="{{ __('Prices recorded here in the last 30 days') }}">
+                        @foreach ($groups as $code)
+                            <x-ui.chip :href="route('market-prices.index', ['market' => $market->id, 'group' => $code])">{{ \App\Models\MarketPrice::groupLabels()[$code] }}</x-ui.chip>
+                        @endforeach
+                    </nav>
+                </div>
+            @else
+                <p class="t-callout">{{ __('No prices have been recorded here in the last 30 days.') }}</p>
+            @endif
             <div><x-ui.button size="md" icon="trending-up" :href="route('market-prices.index', ['market' => $market->id])">{{ __('See prices at this market') }}</x-ui.button></div>
         </x-ui.card>
 
