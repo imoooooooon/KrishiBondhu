@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Contributor\MarketPriceController;
+use App\Http\Controllers\Contributor\SpecialProductController as ContributorSpecialProductController;
 use App\Http\Controllers\MarketLocationController;
 use App\Http\Controllers\MarketPriceController as PublicMarketPriceController;
 use App\Http\Controllers\PlannedController;
+use App\Http\Controllers\SpecialProductController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,6 +28,13 @@ Route::get('/markets/map', [MarketLocationController::class, 'map'])
 Route::get('/markets/{market}', [MarketLocationController::class, 'show'])->whereNumber('market')
     ->middleware('throttle:30,1,markets-distance')->name('markets.show');
 
+// Special products (public) — an addition to F11, issue #71: unusual products a contributor saw at a market, shown
+// as breaking news on the home page. Withdrawn ones are not found. The photo comes from the private disk.
+Route::get('/special-products/{special}', [SpecialProductController::class, 'show'])->whereNumber('special')
+    ->name('special-products.show');
+Route::get('/special-products/{special}/photo/{variant}', [SpecialProductController::class, 'photo'])
+    ->whereNumber('special')->whereIn('variant', ['thumb', 'display'])->name('special-products.photo');
+
 // Contributor price entry — F11. Signed in here; the contributor role, ownership and the 7-day correction window are
 // checked by MarketPricePolicy. History is kept: "destroy" withdraws an entry (soft delete with a reason), it never
 // erases it. Per account: 20 new prices and 30 corrections or withdrawals per minute.
@@ -38,4 +47,15 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:30,1,market-price-change')->name('contributor.prices.update');
     Route::delete('/contributor/prices/{price}', [MarketPriceController::class, 'destroy'])
         ->middleware('throttle:30,1,market-price-change')->name('contributor.prices.destroy');
+
+    // Special products: same role, ownership and 7-day window rules (SpecialProductPolicy). Per account: 10 new
+    // special products and 30 corrections or withdrawals per minute, and at most 10 new ones a day.
+    Route::resource('contributor/special-products', ContributorSpecialProductController::class)
+        ->names('contributor.special-products')->parameters(['special-products' => 'special'])->only(['index', 'create', 'edit']);
+    Route::post('/contributor/special-products', [ContributorSpecialProductController::class, 'store'])
+        ->middleware('throttle:10,1,special-product-create')->name('contributor.special-products.store');
+    Route::match(['put', 'patch'], '/contributor/special-products/{special}', [ContributorSpecialProductController::class, 'update'])
+        ->middleware('throttle:30,1,special-product-change')->name('contributor.special-products.update');
+    Route::delete('/contributor/special-products/{special}', [ContributorSpecialProductController::class, 'destroy'])
+        ->middleware('throttle:30,1,special-product-change')->name('contributor.special-products.destroy');
 });
