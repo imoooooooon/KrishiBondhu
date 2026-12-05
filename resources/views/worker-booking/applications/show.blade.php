@@ -162,6 +162,15 @@
             @include('worker-booking._offer-history')
         </x-ui.card>
 
+        {{-- F22: report a problem about this job, or about the booking once it is confirmed. Private to the person and administrators. --}}
+        @php $complaintBooking = $application->booking; @endphp
+        @can('create', [\App\Models\Complaint::class, $job, $complaintBooking])
+            <div class="cluster">
+                <x-ui.button size="md" variant="tertiary" icon="flag"
+                    :href="route('complaints.create', $complaintBooking ? ['booking' => $complaintBooking->id] : ['job' => $job->id])">{{ __('Report a problem') }}</x-ui.button>
+            </div>
+        @endcan
+
         {{-- End the application: farmer rejects, applicant withdraws. Not possible after confirmation. --}}
         @if ($side !== null && $application->isOpen())
             <form method="POST" action="{{ $updateUrl }}"

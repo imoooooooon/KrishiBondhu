@@ -18,6 +18,7 @@
                         <x-ui.button size="md" variant="secondary" icon="users" :href="route('worker.groups.index')">{{ __('My groups') }}</x-ui.button>
                     @endcan
                     <x-ui.button size="md" variant="secondary" icon="badge-check" :href="route('bookings.index')">{{ __('My bookings') }}</x-ui.button>
+                    <x-ui.button size="md" variant="secondary" icon="message-square-warning" :href="route('complaints.index')">{{ __('My complaints') }}</x-ui.button>
                     @can('create', \App\Models\FarmJob::class)
                         <x-ui.button size="md" variant="secondary" icon="list" :href="route('farmer.jobs.index')">{{ __('My posted jobs') }}</x-ui.button>
                         <x-ui.button size="md" icon="plus" :href="route('farmer.jobs.create')">{{ __('Post a job') }}</x-ui.button>

@@ -32,3 +32,13 @@
 .offer-history__item p { margin: 0; }
 .offer-history__item--accepted { border-left-color: var(--success-border); }
 .offer-history__item--rejected, .offer-history__item--withdrawn { border-left-color: var(--danger-border); }
+
+/* F22 complaint history: oldest first, each entry marked by a line on the left (like the negotiation history). */
+.complaint-history { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.complaint-history__item { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-left: 3px solid var(--border-strong); background: var(--surface-raised); border-radius: var(--radius-sm); }
+.complaint-history__item p { margin: 0; }
+.complaint-history__item--resolved { border-left-color: var(--success-border); }
+.complaint-history__response { display: grid; gap: var(--space-1); padding-top: var(--space-2); }
+.complaint-meaning { margin: 0; display: grid; gap: var(--space-3); }
+.complaint-meaning dt { font-weight: 600; }
+.complaint-meaning dd { margin: 0; color: var(--fg-muted); }

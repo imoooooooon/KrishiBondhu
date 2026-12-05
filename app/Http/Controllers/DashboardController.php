@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Complaint;
 use App\Models\MarketPrice;
 use App\Models\Order;
 use App\Models\PriceOffer;
@@ -25,6 +26,10 @@ class DashboardController extends Controller
             'recentPrices' => $user->hasRole(Role::PRICE_CONTRIBUTOR)
                 ? MarketPrice::query()->recordedBy($user)->with('market')->orderByDesc('updated_at')->orderByDesc('id')->limit(5)->get()
                 : collect(),
+            // F22: complaints waiting for an administrator (only for administrators; their own conflicts are left out).
+            'complaintsToReview' => $user->hasRole(Role::ADMIN)
+                ? Complaint::query()->handleableBy($user)->whereIn('status', [Complaint::STATUS_SUBMITTED, Complaint::STATUS_UNDER_REVIEW])->count()
+                : null,
             // F3: how many negotiations wait for this account's answer (one count query).
             'negotiationsYourTurn' => PriceOffer::query()->involving($user)->turnOf($user)->count(),
             // F5: received orders still waiting for "Start processing", per area (one grouped query).
