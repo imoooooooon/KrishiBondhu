@@ -43,6 +43,24 @@ return [
         'max_output_tokens' => (int) env('GEMINI_MAX_OUTPUT_TOKENS', 4096),
     ],
 
+    /*
+    | F12 market distance. Both are free OpenStreetMap services used from the server, never from the browser.
+    | The visitor's location is rounded to about 100 m before it is sent, and it is never stored.
+    | - OSRM: road distance and driving time on clear roads (its demo server; heavy use needs our own server).
+    | - Nominatim: typed place search. Its policy: at most 1 search per second, an identifying User-Agent,
+    |   cache the results, no search-as-you-type.
+    */
+    'osrm' => [
+        'base_url' => env('OSRM_BASE_URL', 'https://router.project-osrm.org'),
+        'timeout' => (int) env('OSRM_TIMEOUT', 8),
+    ],
+
+    'nominatim' => [
+        'base_url' => env('NOMINATIM_BASE_URL', 'https://nominatim.openstreetmap.org'),
+        'user_agent' => env('NOMINATIM_USER_AGENT', 'KrishiBondhu/1.0 (CSE470 student project, BRAC University)'),
+        'timeout' => (int) env('NOMINATIM_TIMEOUT', 8),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

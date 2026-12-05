@@ -141,12 +141,12 @@ class ContributorPriceAccessTest extends TestCase
         $this->assertSame($one, $fifteen, 'no query per row (N+1)');
     }
 
-    public function test_route_names_stay_and_the_f12_to_f14_routes_stay_planned(): void
+    public function test_route_names_stay_and_the_unbuilt_market_routes_stay_planned(): void
     {
-        foreach (['market-prices.compare', 'market-prices.trends', 'markets.index', 'markets.map'] as $name) {
+        // markets.* are built by F12 (tests/Feature/Markets).
+        foreach (['market-prices.compare', 'market-prices.trends'] as $name) {
             $this->get(route($name))->assertOk()->assertSee($name); // the "planned page" shows its route name
         }
-        $this->get(route('markets.show', 1))->assertOk()->assertSee('markets.show');
 
         // The contributor workspace routes are all built and need a signed-in user.
         foreach (['index', 'create'] as $action) {

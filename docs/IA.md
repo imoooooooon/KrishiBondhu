@@ -235,9 +235,9 @@ File: `routes/modules/market-prices.php` · 12 routes
 | `GET` | `/market-prices` | `market-prices.index` | F11 | Public (filters `group`, `item`, `market`, `type`) |
 | `GET` | `/market-prices/compare` | `market-prices.compare` | F13 | Public |
 | `GET` | `/market-prices/trends` | `market-prices.trends` | F14 | Public |
-| `GET` | `/markets` | `markets.index` | F12 | Public |
-| `GET` | `/markets/map` | `markets.map` | F12 | Public |
-| `GET` | `/markets/{market}` | `markets.show` | F12 | Public |
+| `GET` | `/markets` | `markets.index` | F12 | Public (location `lat`+`lng` or `q`; `place`, `day`, `time`, `sort`, `group`) |
+| `GET` | `/markets/map` | `markets.map` | F12 | Public (`group`; optional `lat`+`lng` for the visitor's pin) |
+| `GET` | `/markets/{market}` | `markets.show` | F12 | Public (numeric id; optional location and departure as on `markets.index`) |
 
 ### 5.6 Health
 
@@ -396,7 +396,7 @@ File: `routes/modules/admin.php` · 16 routes
 
 - Home page content and dashboard cards per role (owners of the related features to propose).
 - Whether saved form progress (F24) uses server drafts or browser storage. No route is reserved yet.
-- Map provider integration details for `markets.map` and `vets.index` (Leaflet + OpenStreetMap per SRS).
+- Map provider integration details for `vets.index` (`markets.map` uses Leaflet 1.9.4 from `public/vendor/leaflet` and OpenStreetMap tiles: see [features/F12-market-location-distance.md](features/F12-market-location-distance.md)).
 - Whether admins also need direct edit access to cattle or price records (not in the SRS today).
 
 ## Change log
@@ -421,3 +421,4 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-12-05 | Built the F9 routes `breeding-check.create` and `breeding-check.store` with `BreedingCheckController`, behind `auth` (the POST: Farmer role, 30 per minute); URIs and names unchanged, no route added or removed. The F6 profile's "Breeding check" link now preselects the cow (`?cattle=`) and lost its Planned badge. F7's service routes (`cattle.inseminations.*`, `agent.*`) are still planned: when built, the service form must run the same check (`BreedingCheckService::confirmForRecording`). | Emon (with Claude Code) |
 | 2026-12-04 | Built the F17 routes `guidance.animal-health.index/create/store/show` with `AnimalHealthController`; URIs and names unchanged. **Added `guidance.animal-health.retry`** (`POST …/{record}/retry`: try a failed check again with the same saved answers, 6 per minute), **`guidance.animal-health.treatment`** (`POST …/{record}/treatment`: opens the existing F19 form `treatments.create` with the animal name and the farmer's own description filled in; saves nothing) and **`guidance.animal-health.photo`** (`GET …/{record}/photo`: the animal photo is a private file, owner only). `store` is limited to 5 per minute. All behind `auth`; the Farmer role and ownership are checked by `AnimalHealthRecordPolicy` (another farmer gets 404). These routes sit next to F16's in `routes/modules/health.php`, so expect a text conflict with F16 PR #47 (keep both blocks). | Sajedul (with Claude Code) |
 | 2026-12-05 | Built the F21 routes `jobs.applications.store`, `farmer.jobs.applications.index/update`, `farmer.jobs.bookings.store`, `worker.applications.index/update`, `worker.groups.*` and `bookings.index/show` (`JobApplicationController`, `WorkerGroupController`, `BookingController`), all behind `auth`; URIs and names unchanged. **Added** `farmer.jobs.applications.show` and `worker.applications.show` (one application with its negotiation history), and `worker.groups.members.store`, `worker.groups.members.destroy` and `worker.groups.membership.update` (invite, remove or leave, accept an invitation). Applying and inviting are throttled (10 per minute). The two `{job}/applications/{application}` routes and the member delete use scoped bindings (an id from another job or group is 404). `bookings.cancel` **stays planned**: cancelling is outside F21's agreed scope. | Mehrab (with Claude Code) |
+| 2026-12-05 | Built the F12 routes `markets.index`, `markets.map` and `markets.show` with `MarketLocationController`; URIs and names unchanged, no route added or removed. `markets.show` now only matches numeric ids. All three are public, 30 pages a minute per visitor (`throttle:30,1,markets-distance`). Links: Market prices → Nearby markets, and between the list and the map (no home page or header link, Jarif's decision). | Jarif (with Claude Code) |
