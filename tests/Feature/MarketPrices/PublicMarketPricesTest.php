@@ -203,9 +203,10 @@ class PublicMarketPricesTest extends TestCase
             ->assertSee('+২.৫০');
     }
 
-    public function test_compare_trends_and_market_pages_stay_planned(): void
+    public function test_compare_and_trends_pages_stay_planned(): void
     {
-        foreach (['market-prices.compare', 'market-prices.trends', 'markets.index', 'markets.map'] as $name) {
+        // markets.* are built by F12 (tests/Feature/Markets).
+        foreach (['market-prices.compare', 'market-prices.trends'] as $name) {
             $this->get(route($name))->assertOk()->assertSee($name);
         }
     }

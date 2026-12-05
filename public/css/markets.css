@@ -1,0 +1,14 @@
+/* F12: market locations and distances (markets.index, markets.show). Tokens only: see public/css/tokens.css. */
+html:not(.js) .js-only { display: none !important; }
+
+.markets-distance { display: grid; justify-items: end; text-align: end; color: var(--fg); }
+.markets-inline-icon { display: flex; align-items: center; gap: var(--space-2); }
+.markets-inline-icon svg { flex: none; }
+.markets-departure { --grid-min: 180px; }
+
+/* Market map (markets.map). isolation keeps Leaflet's own layers (z-index 400–1000) under the site header. */
+.js .markets-no-js { display: none; }
+.markets-map { position: relative; isolation: isolate; height: min(70vh, 560px); min-height: 360px; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; }
+/* The visitor's pin. CSS wins over the colours Leaflet writes on the SVG circle. */
+.markets-map__you { stroke: var(--surface); stroke-width: 3px; fill: var(--accent); fill-opacity: 1; }
+.markets-map__popup { display: grid; gap: var(--space-1); }

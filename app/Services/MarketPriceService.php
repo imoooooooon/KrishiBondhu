@@ -32,11 +32,41 @@ class MarketPriceService
     /** How many recent entries the public page shows for one product at one market. */
     public const RECENT_LIMIT = 10;
 
+    /** F12: "what a market trades" looks at actual prices from today and the 29 days before (30 days). */
+    public const TRADE_DAYS = 30;
+
     /**
      * "Latest first" within one day: evening, then afternoon, then morning (whole-day prices have no rival sessions).
      * Used inside SQL ORDER BY, so it is a fixed expression, never built from user input.
      */
     private const SESSION_RANK = "CASE price_session WHEN 'evening' THEN 3 WHEN 'afternoon' THEN 2 WHEN 'morning' THEN 1 ELSE 0 END";
+
+    /**
+     * F12: the product groups each market trades, judged from the actual prices contributors recorded there in the
+     * last TRADE_DAYS days (Bangladesh calendar). Estimates and withdrawn entries do not count. A market with no
+     * recent prices is left out: it may still trade, but nobody has recorded it. One query.
+     *
+     * @return array<int, list<string>> market id => groups, in MarketPrice::GROUPS order
+     */
+    public function groupsByMarket(): array
+    {
+        $since = Carbon::parse(MarketPrice::today())->subDays(self::TRADE_DAYS - 1)->toDateString();
+
+        $traded = [];
+        MarketPrice::query()
+            ->where('is_estimate', false)
+            ->where('price_date', '>=', $since)
+            ->distinct()
+            ->get(['market_id', 'item_code'])
+            ->each(function (MarketPrice $price) use (&$traded) {
+                $traded[$price->market_id][MarketPrice::ITEMS[$price->item_code][0]] = true;
+            });
+
+        return array_map(
+            fn (array $groups) => array_values(array_filter(MarketPrice::GROUPS, fn (string $group) => isset($groups[$group]))),
+            $traded,
+        );
+    }
 
     /**
      * The public price board: one row per market + product + price type that has an actual price, ordered like the

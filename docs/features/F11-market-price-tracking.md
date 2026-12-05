@@ -23,8 +23,9 @@ so price history is never lost.
 | 4 | Correct (logged) or withdraw (kept, hidden) own entries within 7 days; dashboard card | `contributor.prices.edit/update/destroy` (destroy is new) | Built |
 
 Not F11: comparison across markets (F13, `market-prices.compare`), trends and charts over a time period (F14,
-`market-prices.trends`), maps, coordinates and distance (F12, `markets.*`), and market administration
-(`admin.markets.*`). Those routes stay on `PlannedController`. Jarif will build F12 and F13 next, including the
+`market-prices.trends`), maps, coordinates and distance (F12, `markets.*`, built on 2026-12-05: see
+[F12-market-location-distance.md](F12-market-location-distance.md)), and market administration
+(`admin.markets.*`). The F13, F14 and admin routes stay on `PlannedController`. Jarif will build F12 and F13 next, including the
 "which market pays the most after transport" calculation for sellers; that is not part of F11.
 
 ## 2. Decisions (agreed with Jarif, 2026-11-14)
@@ -124,7 +125,9 @@ Not F11: comparison across markets (F13, `market-prices.compare`), trends and ch
 - Always show the unit with a price (`$price->unitLabel()`): eggs are per dozen, milk and oil per litre.
 - The latest actual price for a market + item + type is the row with the latest `price_date`, then the latest session
   (evening, afternoon, morning), then the highest `id`.
-- F12 adds coordinates to `markets` with its own migration; do not rename the existing columns.
+- F12 adds coordinates to `markets` with its own migration; do not rename the existing columns. (Done on 2026-12-05:
+  `latitude`/`longitude`. F12 also added `MarketPriceService::groupsByMarket()`, read-only: the product groups with
+  actual prices at each market in the last 30 days.)
 
 ## 7. Implementation record
 
