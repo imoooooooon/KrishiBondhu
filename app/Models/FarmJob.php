@@ -84,6 +84,28 @@ class FarmJob extends Model
         return max(0, $this->required_workers - $this->bookedWorkers());
     }
 
+    /**
+     * Jobs this person takes part in (used by F22): as the farmer who posted it, as an applicant or group leader,
+     * or as a worker on any application's roster, whatever that application's status. Applications and their copied
+     * rosters are never deleted, so leaving a group later does not erase that someone worked on or applied for a job.
+     */
+    public function scopeInvolving(Builder $query, User $user): void
+    {
+        $query->where(function (Builder $query) use ($user) {
+            $query->where('farmer_id', $user->id)
+                ->orWhereHas('applications', fn (Builder $application) => $application->where(
+                    fn (Builder $application) => $application->where('applicant_id', $user->id)
+                        ->orWhereHas('workers', fn (Builder $roster) => $roster->where('worker_id', $user->id))
+                ));
+        });
+    }
+
+    public function involves(User $user): bool
+    {
+        return $user->id === $this->farmer_id
+            || self::query()->whereKey($this->id)->involving($user)->exists();
+    }
+
     /** Today's date in Bangladesh, as YYYY-MM-DD. */
     public static function today(): string
     {
