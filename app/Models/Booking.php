@@ -64,6 +64,14 @@ class Booking extends Model
         });
     }
 
+    /** The farmer, the applicant or group leader, or a booked worker (F21 roster copy). F22 uses this too. */
+    public function involves(User $user): bool
+    {
+        return $user->id === $this->farmer_id
+            || $user->id === $this->applicant_id
+            || $this->application->workers()->where('worker_id', $user->id)->exists();
+    }
+
     public function termsLabel(): string
     {
         return WageOffer::describeTerms($this->wage_basis, $this->unit_label, $this->task_scope);

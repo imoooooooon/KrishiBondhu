@@ -65,7 +65,11 @@
                 <x-ui.card class="stack">
                     <x-slot:title>{{ __('Applications and bookings') }}</x-slot:title>
                     <p>{{ __(':booked of :total workers are booked. :left places left.', ['booked' => $booked, 'total' => $job->required_workers, 'left' => max(0, $job->required_workers - $booked)]) }}</p>
-                    <div><x-ui.button size="md" icon="users" :href="route('farmer.jobs.applications.index', $job)">{{ __('View applications') }}</x-ui.button></div>
+                    <div class="cluster">
+                        <x-ui.button size="md" icon="users" :href="route('farmer.jobs.applications.index', $job)">{{ __('View applications') }}</x-ui.button>
+                        {{-- F22: the farmer reports a problem with this job (one booking's problem: from the booking page). --}}
+                        <x-ui.button size="md" variant="tertiary" icon="flag" :href="route('complaints.create', ['job' => $job->id])">{{ __('Report a problem') }}</x-ui.button>
+                    </div>
                 </x-ui.card>
 
                 <div class="cluster">
