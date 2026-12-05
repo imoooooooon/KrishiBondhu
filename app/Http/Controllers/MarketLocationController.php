@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Markets\NearbyMarketsRequest;
 use App\Models\Market;
 use App\Models\MarketPrice;
+use App\Models\SpecialProduct;
 use App\Services\MarketDistanceService;
 use App\Services\MarketPriceService;
 use App\Services\PlaceSearchService;
@@ -89,6 +90,9 @@ class MarketLocationController extends Controller
             'market' => $market,
             'distance' => $latitude !== null ? $this->distances->toMarket($market, $latitude, $longitude, $departure) : null,
             'groups' => $this->prices->groupsByMarket()[$market->id] ?? [],
+            // Special products seen here in the last 30 days (issue #71).
+            'specials' => SpecialProduct::atMarket($market->id)->seenWithin(SpecialProduct::MARKET_PAGE_DAYS)
+                ->with('market')->limit(SpecialProduct::SHOWN_LIMIT)->get(),
             'departure' => $departure,
             'form' => $this->formValues($request, $location),
         ]);

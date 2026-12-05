@@ -156,3 +156,24 @@ The 17 crop photos are listed with their Unsplash page ids in `database/seeders/
 The 10 product photos are listed with their Unsplash page ids in `database/seeders/AgriculturalProductDemoSeeder.php`
 (photo pages: `https://unsplash.com/photos/{id}`). Each was checked by eye: it shows the product or something close to
 it (for example a generic sprayer or oil bottle, not the exact product), has no faces, and is a free photo (not Unsplash+).
+
+## Special products and "আজ বাজারে" (issue #71)
+
+There is **no seeder** for special products: the slider only shows real database entries, so a demo needs them to be
+recorded through the normal form (`/contributor/special-products/create`) by a market price contributor (for
+example Jamal Uddin, 01700000010). Examples Jarif planned for the faculty demo:
+
+| Headline | Product, price | Market |
+| --- | --- | --- |
+| মাওয়া ঘাটে আজ ৩০ কেজির ইলিশ! | Hilsa, 30 kg, price per piece | Mawa Ghat |
+| ৳৫০০০ কেজি দরে উটের মাংস! | Camel meat, ৳5,000 per kg (use an invented shop name in the story, not a real shop) | Shyambazar |
+
+These are **demonstration examples entered by hand, not real market reports**: withdraw them after the demo. Use
+your own photos, or a free photo you are allowed to use, credited here with its link and photographer. A special
+product is breaking news for 3 days after the day it is seen, and can only be recorded for today or yesterday, so
+record the examples on the day of the demo or the day before.
+
+The price slides ("king", "cheapest", "biggest change", "tomorrow's guess") use **today's** F11 prices (Dhaka date).
+For a demo, record a few prices on the day: one product at two or three markets with different prices, the same
+product at one market on two days, and one estimate for tomorrow. The crop lot and farm job slides use the F1 and
+F20 demo data.

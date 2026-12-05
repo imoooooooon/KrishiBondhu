@@ -39,7 +39,7 @@ class MarketMapTest extends TestCase
             ->getContent();
 
         $pins = collect($this->pins($html))->keyBy('name');
-        $this->assertCount(8, $pins);
+        $this->assertCount(9, $pins); // 8 initial markets + Mawa Ghat
         $this->assertFalse($pins->has('Unmapped Hat'));
 
         $kawran = $this->market('Kawran Bazar');

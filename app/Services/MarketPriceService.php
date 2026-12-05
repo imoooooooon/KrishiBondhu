@@ -121,6 +121,36 @@ class MarketPriceService
     }
 
     /**
+     * Every market + product + type with an ACTUAL price today (Dhaka): the latest one with yesterday's latest and the
+     * exact change, like a board row. Estimates and withdrawn entries are not included. Two queries.
+     * Used by the landing page news (HomeHighlightsService, issue #71).
+     *
+     * @return \Illuminate\Support\Collection<int, array{latest: MarketPrice, yesterday: ?MarketPrice, change: ?string, percent: ?string, direction: ?string}>
+     */
+    public function todaysPrices(): \Illuminate\Support\Collection
+    {
+        $today = MarketPrice::today();
+        $latest = MarketPrice::query()
+            ->fromSub($this->latestPerKey([], estimate: false)->whereDate('price_date', $today), 'market_prices')
+            ->where('rn', 1)
+            ->with('market')
+            ->orderBy('id')
+            ->get();
+
+        $yesterday = $this->keyed($this->latestOn(
+            Carbon::parse($today)->subDay()->toDateString(), false,
+            $latest->pluck('market_id')->unique()->all(), $latest->pluck('item_code')->unique()->all(),
+        ));
+
+        return $latest->map(function (MarketPrice $price) use ($yesterday) {
+            $before = $yesterday[$this->key($price)] ?? null;
+            [$change, $percent, $direction] = $this->change($price, $before);
+
+            return ['latest' => $price, 'yesterday' => $before, 'change' => $change, 'percent' => $percent, 'direction' => $direction];
+        })->toBase();
+    }
+
+    /**
      * The recent entries for one product at one market, newest first: actual prices of both types and estimates
      * (marked). Shows that history is kept; charts and time periods are F14's.
      *

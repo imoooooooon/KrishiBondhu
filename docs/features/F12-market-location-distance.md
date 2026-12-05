@@ -86,6 +86,7 @@ at most 110 characters. Results in the page language first.
 | `markets.latitude` DECIMAL(8,6), `markets.longitude` DECIMAL(9,6), nullable | Migration `2026_12_05_400000_add_coordinates_to_markets_table` (forward-only add; `down()` drops them). |
 | CHECK `markets_coordinates_check` | Both null, or both set within ±90 / ±180. |
 | Coordinates of the 8 initial markets | Checked on OpenStreetMap (Nominatim) on 2026-12-05. Baneshwar Hat is the OSM marketplace; the others are the bazar or area point. |
+| Mawa Ghat, the 9th market (issue #71) | Added with its coordinates by `2026_12_06_400000_add_mawa_ghat_to_markets` (checked on OpenStreetMap on 2026-12-06). |
 
 No new table. What a market trades is read from `market_prices` (one query).
 
@@ -128,5 +129,7 @@ No new table. What a market trades is read from `market_prices` (one query).
 - **Slice 2** (2026-12-05, commit `ca3bca3`): map, what markets trade and the filter. 14 more tests. Jarif tested it
   locally with 38 test prices that Claude recorded at his request through `MarketPriceService::record()`, in his local
   database only (not committed, not on the server).
+- **Issue #71** (2026-12-06): each market's page also lists the special products seen there in the last 30 days
+  (F11 spec §8), and Mawa Ghat is a 9th market. The F12 tests that counted 8 markets now count 9.
 - **Slice 3** (2026-12-05): this spec, [third-party.md](../third-party.md), [IA.md](../IA.md),
   [srs.md](../srs.md) and [ai-usage.md](../ai-usage.md).
