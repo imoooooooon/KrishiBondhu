@@ -49,6 +49,9 @@ class SpecialProduct extends Model
     /** At most this many special products in a strip on the market prices page or a market's page. */
     public const SHOWN_LIMIT = 6;
 
+    /** The landing page slider shows at most this many. */
+    public const SLIDER_LIMIT = 8;
+
     /** A market's page shows its special products of this many days. */
     public const MARKET_PAGE_DAYS = 30;
 

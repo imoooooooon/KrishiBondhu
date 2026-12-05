@@ -27,13 +27,7 @@
         </x-ui.page-header>
 
         {{-- Breaking special products (issue #71): unusual products contributors saw in the last 3 days. --}}
-        @if ($specials->isNotEmpty())
-            <section class="stack stack-sm mb-6" aria-labelledby="specials-title">
-                <h2 class="t-title-3" id="specials-title">{{ __('Special products right now') }}</h2>
-                <p class="t-callout t-muted">{{ __('Unusual products contributors saw at markets in the last :days days. Their prices are not normal market prices.', ['days' => \App\Models\SpecialProduct::BREAKING_DAYS]) }}</p>
-                @include('special-products._cards')
-            </section>
-        @endif
+        @include('special-products._breaking-strip')
 
         <nav class="cluster mb-4" aria-label="{{ __('Product groups') }}">
             <x-ui.chip :href="$groupLink(null)" :selected="! isset($filters['group'])">{{ __('All products') }}</x-ui.chip>
