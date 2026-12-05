@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\FarmJobController;
+use App\Http\Controllers\JobApplicationController;
 use App\Http\Controllers\PlannedController;
+use App\Http\Controllers\WorkerGroupController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,20 +29,37 @@ Route::middleware('auth')->group(function () {
     Route::patch('/farmer/jobs/{job}/close', [FarmJobController::class, 'close'])->name('farmer.jobs.close');
 });
 
-// Applications, wage agreement and booking — F21
-Route::post('/jobs/{job}/applications', PlannedController::class)->name('jobs.applications.store');
-Route::get('/farmer/jobs/{job}/applications', PlannedController::class)->name('farmer.jobs.applications.index');
-Route::patch('/farmer/jobs/{job}/applications/{application}', PlannedController::class)->name('farmer.jobs.applications.update');
-Route::post('/farmer/jobs/{job}/bookings', PlannedController::class)->name('farmer.jobs.bookings.store');
-Route::get('/worker/applications', PlannedController::class)->name('worker.applications.index');
-Route::patch('/worker/applications/{application}', PlannedController::class)->name('worker.applications.update');
+// Applications, wage agreement and booking — F21. Signed in; roles, ownership and roster membership are checked by
+// JobApplicationPolicy, BookingPolicy and FarmJobPolicy::manageBookings. scopeBindings(): an {application} that does
+// not belong to {job} (or a {membership} not in {group}) is "404 Not Found".
+Route::middleware('auth')->group(function () {
+    Route::post('/jobs/{job}/applications', [JobApplicationController::class, 'store'])
+        ->middleware('throttle:10,1,job-application-create')->name('jobs.applications.store');
+    Route::get('/farmer/jobs/{job}/applications', [JobApplicationController::class, 'farmerIndex'])->name('farmer.jobs.applications.index');
+    Route::scopeBindings()->group(function () {
+        Route::get('/farmer/jobs/{job}/applications/{application}', [JobApplicationController::class, 'farmerShow'])->name('farmer.jobs.applications.show');
+        Route::patch('/farmer/jobs/{job}/applications/{application}', [JobApplicationController::class, 'farmerUpdate'])->name('farmer.jobs.applications.update');
+    });
+    Route::post('/farmer/jobs/{job}/bookings', [BookingController::class, 'store'])->name('farmer.jobs.bookings.store');
+    Route::get('/worker/applications', [JobApplicationController::class, 'index'])->name('worker.applications.index');
+    Route::get('/worker/applications/{application}', [JobApplicationController::class, 'show'])->name('worker.applications.show');
+    Route::patch('/worker/applications/{application}', [JobApplicationController::class, 'update'])->name('worker.applications.update');
 
-// Worker groups led by a group leader — F21
-Route::resource('worker/groups', PlannedController::class)->names('worker.groups')->parameters(['groups' => 'group']);
+    // Worker groups led by a group leader. Members join by accepting an invitation.
+    Route::resource('worker/groups', WorkerGroupController::class)->names('worker.groups')->parameters(['groups' => 'group']);
+    // Throttled: the answer tells whether a number belongs to a worker account, so it must not be usable to scan numbers.
+    Route::post('/worker/groups/{group}/members', [WorkerGroupController::class, 'invite'])
+        ->middleware('throttle:10,1,worker-group-invite')->name('worker.groups.members.store');
+    Route::patch('/worker/groups/{group}/membership', [WorkerGroupController::class, 'accept'])->name('worker.groups.membership.update');
+    Route::delete('/worker/groups/{group}/members/{membership}', [WorkerGroupController::class, 'removeMember'])
+        ->scopeBindings()->name('worker.groups.members.destroy');
 
-// Bookings (farmer and worker views) — F21
-Route::get('/bookings', PlannedController::class)->name('bookings.index');
-Route::get('/bookings/{booking}', PlannedController::class)->name('bookings.show');
+    // Bookings (farmer and worker views).
+    Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
+});
+
+// Cancelling a confirmed booking is outside F21's agreed scope (docs/features/F21-worker-booking.md §3): still planned.
 Route::post('/bookings/{booking}/cancel', PlannedController::class)->name('bookings.cancel');
 
 // Job complaints (users) — F22. Admin handling is in admin.php.

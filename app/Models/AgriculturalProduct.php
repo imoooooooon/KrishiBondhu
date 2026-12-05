@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasBulkOfferTerms;
 use Brick\Math\BigDecimal;
 use Database\Factories\AgriculturalProductFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,11 +22,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * Small purchases use the fixed unit_price. Bulk offers (F3) are only possible when the seller set both
  * bulk fields: from bulk_min_quantity units, at no less than the PRIVATE bulk_min_unit_price.
+ * acceptsBulkOffers(), bulkAvailableNow() and the terms_revision counter come from HasBulkOfferTerms (F3).
  */
 class AgriculturalProduct extends Model
 {
     /** @use HasFactory<AgriculturalProductFactory> */
-    use HasFactory, SoftDeletes;
+    use HasBulkOfferTerms, HasFactory, SoftDeletes;
 
     public const STATUS_PUBLISHED = 'published';
 
@@ -51,6 +53,9 @@ class AgriculturalProduct extends Model
     public const MIN_BULK_QUANTITY = '2';
 
     public const PER_PAGE = 12;
+
+    /** F3: a change to any of these makes open negotiations on the old terms unavailable (terms_revision + 1). */
+    public const BULK_TERM_FIELDS = ['unit_price', 'unit_code', 'bulk_min_quantity', 'bulk_min_unit_price', 'status'];
 
     /**
      * Only what the seller types. seller_id, status, published_at, version and submission_token are set by
@@ -80,6 +85,7 @@ class AgriculturalProduct extends Model
             'bulk_min_unit_price' => 'decimal:2',
             'published_at' => 'datetime',
             'version' => 'integer',
+            'terms_revision' => 'integer',
             'photo_width' => 'integer',
             'photo_height' => 'integer',
         ];
@@ -175,13 +181,6 @@ class AgriculturalProduct extends Model
         return $this->hasPhoto() ? [$this->photo_path, $this->photo_thumbnail_path] : [];
     }
 
-    /** Bulk offers are accepted AND there is enough stock right now for the smallest bulk order. */
-    public function bulkAvailableNow(): bool
-    {
-        return $this->acceptsBulkOffers()
-            && BigDecimal::of((string) $this->stock_quantity)->isGreaterThanOrEqualTo((string) $this->bulk_min_quantity);
-    }
-
     public function isPublished(): bool
     {
         return $this->status === self::STATUS_PUBLISHED;
@@ -193,9 +192,39 @@ class AgriculturalProduct extends Model
         return BigDecimal::of((string) $this->stock_quantity)->isZero();
     }
 
-    public function acceptsBulkOffers(): bool
+    // ---- F3: the answers NegotiationService needs (same method names on CropListing) ---------------------
+
+    public function offerOwnerId(): int
     {
-        return $this->bulk_min_quantity !== null && $this->bulk_min_unit_price !== null;
+        return $this->seller_id;
+    }
+
+    public function offerTitle(): string
+    {
+        return $this->name;
+    }
+
+    /** The public fixed price per unit, as an exact decimal string. */
+    public function offerListedPrice(): string
+    {
+        return (string) $this->unit_price;
+    }
+
+    /** The stock right now, as an exact decimal string. */
+    public function offerStock(): string
+    {
+        return (string) $this->stock_quantity;
+    }
+
+    /** Bags, packets, bottles and pieces are counted, so an offer must be for a whole number of them. */
+    public function isCountedUnit(): bool
+    {
+        return in_array($this->unit_code, self::COUNTED_UNITS, true);
+    }
+
+    public function publicUrl(): string
+    {
+        return route('shop.show', $this);
     }
 
     /** @return array<string, string> code => label */

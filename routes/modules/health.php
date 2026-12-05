@@ -1,6 +1,7 @@
 <?php
 
-use App\Http\Controllers\PlannedController;
+use App\Http\Controllers\AnimalHealthController;
+use App\Http\Controllers\CropHealthController;
 use App\Http\Controllers\SoilGuidanceController;
 use App\Http\Controllers\TreatmentController;
 use App\Http\Controllers\VetDirectoryController;
@@ -27,9 +28,26 @@ Route::middleware('auth')->group(function () {
     Route::get('/guidance/soil/{record}/photo', [SoilGuidanceController::class, 'photo'])->name('guidance.soil.photo');
 });
 
-// AI guidance: crop disease, animal health — F16, F17
-Route::resource('guidance/crop-health', PlannedController::class)->only(['index', 'create', 'store', 'show'])->names('guidance.crop-health')->parameters(['crop-health' => 'record']);
-Route::resource('guidance/animal-health', PlannedController::class)->only(['index', 'create', 'store', 'show'])->names('guidance.animal-health')->parameters(['animal-health' => 'record']);
+// Crop disease identification — F16. Signed in here; the Farmer role and ownership are checked by CropHealthRecordPolicy.
+// Each new check and each retry calls the AI service, so both are rate limited per account (5 and 6 per minute).
+Route::middleware('auth')->group(function () {
+    Route::resource('guidance/crop-health', CropHealthController::class)->only(['index', 'create', 'show'])->names('guidance.crop-health')->parameters(['crop-health' => 'record']);
+    Route::post('/guidance/crop-health', [CropHealthController::class, 'store'])->middleware('throttle:5,1,crop-health-create')->name('guidance.crop-health.store');
+    Route::post('/guidance/crop-health/{record}/retry', [CropHealthController::class, 'retry'])->middleware('throttle:6,1,crop-health-retry')->name('guidance.crop-health.retry');
+    Route::get('/guidance/crop-health/{record}/photo', [CropHealthController::class, 'photo'])->name('guidance.crop-health.photo');
+    // F19 link. POST: it writes the form values into the session.
+    Route::post('/guidance/crop-health/{record}/treatment', [CropHealthController::class, 'treatment'])->name('guidance.crop-health.treatment');
+});
+
+// Animal health guidance — F17. Signed in here; the Farmer role and ownership are checked by AnimalHealthRecordPolicy.
+// Each new check and each retry may call the AI service, so both are rate limited per account (5 and 6 per minute).
+Route::middleware('auth')->group(function () {
+    Route::resource('guidance/animal-health', AnimalHealthController::class)->only(['index', 'create', 'show'])->names('guidance.animal-health')->parameters(['animal-health' => 'record']);
+    Route::post('/guidance/animal-health', [AnimalHealthController::class, 'store'])->middleware('throttle:5,1,animal-health-create')->name('guidance.animal-health.store');
+    Route::post('/guidance/animal-health/{record}/retry', [AnimalHealthController::class, 'retry'])->middleware('throttle:6,1,animal-health-retry')->name('guidance.animal-health.retry');
+    Route::post('/guidance/animal-health/{record}/treatment', [AnimalHealthController::class, 'treatment'])->name('guidance.animal-health.treatment');
+    Route::get('/guidance/animal-health/{record}/photo', [AnimalHealthController::class, 'photo'])->name('guidance.animal-health.photo');
+});
 
 // Veterinary search and visit requests — F18
 Route::get('/vets', [VetDirectoryController::class, 'index'])->name('vets.index');

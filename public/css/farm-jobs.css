@@ -15,3 +15,20 @@
 
 /* Search filters: line the boxes up at the top, whether or not a filter has a hint under it. */
 .job-filters { align-items: start; }
+
+/*
+ | Worker booking (F21): application, group and booking pages.
+ */
+.booking-stats { --grid-min: 180px; }
+.booking-errors { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-1); }
+.booking-amount { font-size: var(--fs-title-2); font-weight: 600; color: var(--accent-fg); }
+.booking-section { padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.booking-agreed { box-shadow: inset 0 0 0 2px var(--success-border); }
+.booking-roster { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-1); }
+
+/* Negotiation history: oldest first, each offer marked by a line on the left. */
+.offer-history { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.offer-history__item { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-left: 3px solid var(--border-strong); background: var(--surface-raised); border-radius: var(--radius-sm); }
+.offer-history__item p { margin: 0; }
+.offer-history__item--accepted { border-left-color: var(--success-border); }
+.offer-history__item--rejected, .offer-history__item--withdrawn { border-left-color: var(--danger-border); }

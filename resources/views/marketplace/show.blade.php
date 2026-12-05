@@ -2,10 +2,9 @@
     Public crop page (route marketplace.show). F1: everything a buyer needs to understand the offer.
     Controller: MarketplaceController@show. Only published listings reach this view.
 
-    Buying (F5: cart, orders) and price offers (F3) are other features that are not built yet. Their forms already
-    post to their planned routes (cart.items.store, marketplace.offers.store), so they start working when those
-    features replace PlannedController. Until then, with JavaScript a message says "coming soon" (data-planned);
-    without JavaScript the planned route answers with its "not built yet" page.
+    Buying: F5's cart/_add-form posts to cart.items.store (nothing is reserved until the order is confirmed); a sold-out
+    lot (quantity 0) shows "Sold out" instead. F3 bulk offers: negotiations/_offer-box posts to marketplace.offers.store
+    (only when the farmer accepts them).
 
     Never shown publicly: the farmer's phone, email, name or exact address, and internal file paths.
 --}}
@@ -13,7 +12,10 @@
     $unit = $listing->unitLabel();
 @endphp
 <x-layouts.app :title="$listing->crop_name" :description="__(':crop from :area, ৳:price per :unit', ['crop' => $listing->crop_name, 'area' => $listing->public_area, 'price' => \App\Models\CropListing::trimDecimal((string) $listing->price_per_unit), 'unit' => $unit])">
-    <x-slot:head><link rel="stylesheet" href="{{ asset('css/crop-listings.css').'?v='.@filemtime(public_path('css/crop-listings.css')) }}"></x-slot:head>
+    <x-slot:head>
+        <link rel="stylesheet" href="{{ asset('css/crop-listings.css').'?v='.@filemtime(public_path('css/crop-listings.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/negotiations.css').'?v='.@filemtime(public_path('css/negotiations.css')) }}">
+    </x-slot:head>
 
     <div class="container">
         <nav class="breadcrumbs mb-4" aria-label="{{ __('Breadcrumb') }}">
@@ -55,19 +57,16 @@
                     </x-ui.alert>
                     <x-ui.button icon="pencil" :href="route('farmer.listings.show', $listing)" block>{{ __('Manage this listing') }}</x-ui.button>
                 @else
-                    <form method="POST" action="{{ route('cart.items.store') }}" class="stack stack-sm"
-                        data-planned="{{ __('Buying through Krishi Bondhu is coming soon. The cart and orders are not built yet.') }}">
-                        @csrf
-                        <input type="hidden" name="crop_listing_id" value="{{ $listing->id }}">
-                        <x-ui.field name="cart_quantity" :label="__('How much do you need? (:unit)', ['unit' => $unit])" value="1" inputmode="decimal" autocomplete="off" id="product-quantity" />
-                        <x-ui.button type="submit" icon="shopping-cart" block>{{ __('Add to cart') }}</x-ui.button>
-                    </form>
-                    <form method="POST" action="{{ route('marketplace.offers.store', $listing) }}"
-                        data-planned="{{ __('Price offers are coming soon. Negotiation is not built yet.') }}">
-                        @csrf
-                        <x-ui.button type="submit" variant="secondary" icon="hand-coins" block>{{ __('Make an offer') }}</x-ui.button>
-                    </form>
-                    <p class="t-caption t-muted"><x-ui.icon name="info" size="14" /> {{ __('Cart, ordering and price offers are coming soon.') }}</p>
+                    {{-- F5: the cart (small amounts at the listed price). --}}
+                    @include('cart._add-form', ['item' => $listing])
+                @endif
+
+                {{-- F3: bulk offers, only when the farmer accepts them. Small amounts always use the price above. --}}
+                @if ($listing->acceptsBulkOffers())
+                    <div class="stack stack-sm negotiation-offer-box" id="bulk-offer">
+                        <h2 class="t-title-3">{{ __('Make a bulk offer') }}</h2>
+                        @include('negotiations._offer-box', ['item' => $listing, 'action' => route('marketplace.offers.store', $listing)])
+                    </div>
                 @endif
 
                 <div class="stack stack-sm">
@@ -104,5 +103,8 @@
         @endif
     </div>
 
-    <x-slot:scripts><script src="{{ asset('js/crop-listings.js').'?v='.@filemtime(public_path('js/crop-listings.js')) }}" defer></script></x-slot:scripts>
+    <x-slot:scripts>
+        <script src="{{ asset('js/crop-listings.js').'?v='.@filemtime(public_path('js/crop-listings.js')) }}" defer></script>
+        <script src="{{ asset('js/negotiations.js').'?v='.@filemtime(public_path('js/negotiations.js')) }}" defer></script>
+    </x-slot:scripts>
 </x-layouts.app>

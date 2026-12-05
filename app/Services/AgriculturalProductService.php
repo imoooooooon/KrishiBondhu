@@ -102,6 +102,7 @@ class AgriculturalProductService
                 $oldPaths = ($stored !== null || $removePhoto) ? $locked->photoPaths() : [];
 
                 $locked->fill($fields);
+                OrderService::assertOwnerEditKeepsOrders($locked); // F5: placed orders may still give stock back
                 if ($stored !== null) {
                     $this->applyPhoto($locked, $stored);
                 } elseif ($removePhoto) {

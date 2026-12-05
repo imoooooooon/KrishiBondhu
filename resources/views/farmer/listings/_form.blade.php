@@ -13,11 +13,16 @@
     $maxNew = \App\Models\CropListing::MAX_PHOTOS;
     $quantity = old('quantity', $listing ? \App\Models\CropListing::trimDecimal((string) $listing->quantity) : null);
     $price = old('price_per_unit', $listing ? \App\Models\CropListing::trimDecimal((string) $listing->price_per_unit) : null);
+    // F3 bulk settings. After a failed submit the browser's own choice wins (an unticked box sends nothing).
+    $bulkChecked = session()->hasOldInput() ? (string) old('accepts_bulk_offers') === '1' : (bool) $listing?->acceptsBulkOffers();
+    $bulkQuantity = $listing?->bulk_min_quantity !== null ? \App\Models\CropListing::trimDecimal((string) $listing->bulk_min_quantity) : null;
+    $bulkPrice = $listing?->bulk_min_unit_price !== null ? \App\Models\CropListing::trimDecimal((string) $listing->bulk_min_unit_price) : null;
 
     // Error summary: each message links to its field (W3C WAI error-summary pattern).
     $fieldFor = fn (string $key) => match (explode('.', $key)[0]) {
         'photos', 'remove_photo_ids' => 'field-photos',
         'delivery_options' => 'field-delivery_options',
+        'accepts_bulk_offers', 'bulk_settings' => 'field-accepts_bulk_offers',
         'version', 'submission_token', 'operation' => 'listing-form',
         default => 'field-'.explode('.', $key)[0],
     };
@@ -48,6 +53,11 @@
     <x-ui.textarea name="quality_description" :label="__('Quality')" :value="$listing?->quality_description" rows="3" maxlength="500" required
         :hint="__('Describe the crop’s size, sorting and condition, for example: medium size, sorted, no rot, dry.')" />
 
+    {{-- F2: the quality filter on the marketplace and in bulk requests uses this choice, not the text above. --}}
+    <x-ui.select name="quality_grade" :label="__('Sorting')" :options="\App\Models\CropListing::qualityGradeLabels()"
+        :value="$listing?->quality_grade ?? \App\Models\CropListing::GRADE_UNSPECIFIED"
+        :hint="__('Sorted: you sorted the lot for even size or condition. Mixed: mixed sizes or condition. This is your own description, not a certificate.')" />
+
     <x-ui.field name="harvest_date" type="date" :label="__('Harvest date')" :value="$listing?->harvest_date?->toDateString()"
         :max="\App\Models\CropListing::today()" required :hint="__('The day it was harvested. It cannot be a future date. Format: YYYY-MM-DD.')" />
 </section>
@@ -77,6 +87,22 @@
             {{ __('Enter the quantity and price to see a summary.') }}
         @endif
     </p>
+
+    {{-- F3: optional bulk offers. The quantity is public; the lowest price is PRIVATE (only checked against offers).
+         The hidden bulk_settings marker tells the server this form has the section, so an unticked box clears it. --}}
+    <fieldset class="fieldset listing-form__bulk" id="field-accepts_bulk_offers" tabindex="-1">
+        <legend class="field__label">{{ __('Bulk offers') }} <span class="field__optional">({{ __('optional') }})</span></legend>
+        <p class="field__hint">{{ __('For large orders, buyers can offer their own price between your lowest bulk price and your price per unit. You accept, decline or reply with another price. Leave this off to sell at your price only.') }}</p>
+        <input type="hidden" name="bulk_settings" value="1">
+        <x-ui.checkbox name="accepts_bulk_offers" value="1" :label="__('Accept bulk offers')" :checked="$bulkChecked" />
+        <div class="grid-2 listing-form__pair">
+            <x-ui.field name="bulk_min_quantity" :label="__('Bulk offers from (:unit)', ['unit' => $unitShort])" :value="$bulkQuantity" inputmode="decimal" autocomplete="off"
+                :hint="__('Public: buyers see it. The smallest quantity a buyer can make an offer for, in the same unit as your quantity.')" />
+            <x-ui.field name="bulk_min_unit_price" :label="__('Your lowest bulk price per :unit', ['unit' => $unitShort])" :value="$bulkPrice" prefix="৳" inputmode="decimal" autocomplete="off"
+                :hint="__('Only you can see this minimum price. Offers below it are refused without showing it. It cannot be higher than your price per unit.')" />
+        </div>
+        <p class="t-caption t-muted">{{ __('If “Accept bulk offers” is not ticked, these two boxes are ignored and cleared. Changing your price, unit or these settings closes open offers on the old terms.') }}</p>
+    </fieldset>
 </section>
 
 {{-- 3. Photos --}}

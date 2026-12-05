@@ -33,6 +33,44 @@
                 <p class="t-callout t-muted mt-4">{{ __('Tools for each role will appear here as they are built.') }}</p>
             </x-ui.card>
 
+            {{-- F2: bulk requests. Any account can buy; the farmer tabs appear for farmers. --}}
+            <x-ui.card>
+                <x-slot:title>{{ __('Bulk requests') }}</x-slot:title>
+                <p class="t-callout t-muted mb-4">{{ $user->hasRole(\App\Models\Role::FARMER)
+                    ? __('Post what you need in bulk, or offer one of your lots to buyers who need a large amount.')
+                    : __('Post what you need in bulk. Farmers send offers for the whole amount, and you choose one.') }}</p>
+                <div class="cluster">
+                    <x-ui.button size="md" icon="plus" :href="route('bulk-requests.create')">{{ __('Post a bulk request') }}</x-ui.button>
+                    <x-ui.button size="md" variant="secondary" icon="package" :href="route('bulk-requests.index', ['view' => 'mine'])">{{ __('My requests') }}</x-ui.button>
+                    @if ($user->hasRole(\App\Models\Role::FARMER))
+                        <x-ui.button size="md" variant="secondary" icon="list" :href="route('bulk-requests.index', ['view' => 'open'])">{{ __('Open requests') }}</x-ui.button>
+                    @endif
+                </div>
+            </x-ui.card>
+
+            {{-- F5: the cart and this account's purchases. --}}
+            <x-ui.card>
+                <x-slot:title>{{ __('My purchases') }}</x-slot:title>
+                <p class="t-callout t-muted mb-4">{{ __('Your cart and the orders you placed, with their status. You can cancel an order until the seller starts processing it.') }}</p>
+                <div class="cluster">
+                    <x-ui.button size="md" icon="receipt" :href="route('orders.index')">{{ __('My purchases') }}</x-ui.button>
+                    <x-ui.button size="md" variant="secondary" icon="shopping-cart" :href="route('cart.show')">{{ __('Cart') }}</x-ui.button>
+                </div>
+            </x-ui.card>
+
+            {{-- F3: bulk price negotiations, as buyer and as seller. --}}
+            <x-ui.card>
+                <x-slot:title>{{ __('Price negotiations') }}</x-slot:title>
+                <p class="t-callout t-muted mb-4">
+                    {{ $negotiationsYourTurn > 0
+                        ? trans_choice(':count negotiation is waiting for your answer.|:count negotiations are waiting for your answer.', $negotiationsYourTurn, ['count' => \App\Models\CropListing::localiseDigits((string) $negotiationsYourTurn)])
+                        : __('Bulk price offers you sent, and offers buyers sent on your crops or farm supplies.') }}
+                </p>
+                <div class="cluster">
+                    <x-ui.button size="md" icon="hand-coins" :href="route('negotiations.index', $negotiationsYourTurn > 0 ? ['filter' => 'your-turn'] : [])">{{ __('My negotiations') }}</x-ui.button>
+                </div>
+            </x-ui.card>
+
             @if ($user->hasRole(\App\Models\Role::FARMER))
                 {{-- F1: crop listings (farmer workspace) --}}
                 <x-ui.card>
@@ -41,6 +79,10 @@
                     <div class="cluster">
                         <x-ui.button size="md" icon="plus" :href="route('farmer.listings.create')">{{ __('Add crop listing') }}</x-ui.button>
                         <x-ui.button size="md" variant="secondary" icon="list" :href="route('farmer.listings.index')">{{ __('My crop listings') }}</x-ui.button>
+                        {{-- F5: crop orders buyers placed with this farmer; the number waits for "Start processing". --}}
+                        <x-ui.button size="md" variant="secondary" icon="package" :href="route('farmer.orders.index', $ordersToProcess['crop'] > 0 ? ['filter' => 'placed'] : [])">
+                            {{ $ordersToProcess['crop'] > 0 ? __('Orders received (:count new)', ['count' => \App\Models\CropListing::localiseDigits((string) $ordersToProcess['crop'])]) : __('Orders received') }}
+                        </x-ui.button>
                     </div>
                 </x-ui.card>
 
@@ -97,6 +139,10 @@
                     <div class="cluster">
                         <x-ui.button size="md" icon="package" :href="route('seller.products.index')">{{ __('My products') }}</x-ui.button>
                         <x-ui.button size="md" variant="secondary" icon="plus" :href="route('seller.products.create')">{{ __('Add product') }}</x-ui.button>
+                        {{-- F5: farm-supply orders received (F25's "received orders"). --}}
+                        <x-ui.button size="md" variant="secondary" icon="receipt" :href="route('seller.orders.index', $ordersToProcess['supply'] > 0 ? ['filter' => 'placed'] : [])">
+                            {{ $ordersToProcess['supply'] > 0 ? __('Orders received (:count new)', ['count' => \App\Models\CropListing::localiseDigits((string) $ordersToProcess['supply'])]) : __('Orders received') }}
+                        </x-ui.button>
                     </div>
                 </x-ui.card>
             @endif

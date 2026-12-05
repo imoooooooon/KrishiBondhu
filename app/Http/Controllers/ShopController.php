@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\AgriculturalProducts\SearchShopRequest;
 use App\Models\AgriculturalProduct;
+use App\Models\PriceOffer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -13,8 +15,8 @@ use Illuminate\View\View;
  * Only published products are ever read here; removed ones are excluded by SoftDeletes.
  * The private lowest bulk price is never passed to these views' text (see agricultural-products/_facts).
  *
- * Buying (cart, checkout, orders: F5/F4) and bulk offers (F3) are other features that are not built yet,
- * so the product page explains that instead of showing working buttons.
+ * Buying (cart, checkout, orders: F5/F4) is not built yet, so the product page explains that instead of showing
+ * a working cart button. Bulk offers (F3) work: the product page posts to shop.offers.store.
  */
 class ShopController extends Controller
 {
@@ -52,6 +54,10 @@ class ShopController extends Controller
             'product' => $product->load('deliveryOptions'),
             'moreProducts' => $more,
             'isOwner' => $request->user()?->id === $product->seller_id,
+            // F3: the viewer's open negotiation on this product, and a new token for the bulk offer form.
+            'openOffer' => PriceOffer::stillOpenFor($request->user(), $product),
+            'offerToken' => (string) Str::uuid(),
+            'cartToken' => (string) Str::uuid(), // F5: the "Add to cart" form's own token (a double tap adds once)
         ]);
     }
 }

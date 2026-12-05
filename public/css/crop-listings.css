@@ -73,12 +73,15 @@ html:not(.js) .js-only { display: none !important; }
 .market-points { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); margin-block: var(--space-6) var(--space-10, var(--space-8)); }
 .market-points li { display: flex; gap: var(--space-3); align-items: center; color: var(--fg-muted); font-size: var(--fs-callout); }
 .market-points .icon { color: var(--accent-fg); flex: none; }
-.market-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
-.market-search { display: flex; gap: var(--space-2); flex: 1 1 320px; max-width: 480px; }
-.market-search .input-group { flex: 1; }
+/* F2 search: fields wrap into as many columns as fit; one column on a phone. */
+.market-filter { display: grid; gap: var(--space-5); margin-bottom: var(--space-8); }
+.market-filter__form { display: grid; gap: var(--space-5); }
+.market-filter__fields { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); align-items: start; }
+.market-filter__active { --cluster-gap: var(--space-2); }
 .market-grid { --grid-min: 230px; }
 .market-grid > li { display: grid; }
-.market-card__area { display: inline-flex; gap: var(--space-1); align-items: center; overflow-wrap: anywhere; }
+.market-card__area, .market-card__grade { display: inline-flex; gap: var(--space-1); align-items: center; overflow-wrap: anywhere; }
+.market-card__grade { margin-left: var(--space-3); }
 .market-card__price { font-size: var(--fs-title-3, 1.0625rem); font-weight: 600; }
 .market-card .media-card__footer { flex-wrap: wrap; }
 .product-buy__seller { gap: var(--space-2) var(--space-4); }
@@ -101,3 +104,8 @@ html:not(.js) .js-only { display: none !important; }
     .planned-toast:not([hidden]) { animation: planned-toast-in var(--duration-base) var(--ease-standard, ease-out); }
     @keyframes planned-toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 }
+
+/* ---- F3: bulk offer settings (owner) ---------------------------------------------------------------- */
+.listing-form__bulk { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+.listing-private { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-2); }
+.listing-private .icon { color: var(--accent-fg); flex: none; }

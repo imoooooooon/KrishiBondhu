@@ -5,10 +5,16 @@ namespace App\Http\Controllers;
 use App\Http\Requests\FarmJobs\SearchFarmJobsRequest;
 use App\Http\Requests\FarmJobs\StoreFarmJobRequest;
 use App\Http\Requests\FarmJobs\UpdateFarmJobRequest;
+use App\Models\Booking;
 use App\Models\FarmJob;
+use App\Models\Role;
+use App\Models\WorkerGroup;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -34,12 +40,29 @@ class FarmJobController extends Controller
         return view('farm-jobs.index', ['jobs' => $jobs, 'filters' => $filters]);
     }
 
-    /** Job details (jobs.show, farmer.jobs.show). Closed and past jobs are visible to the owner only. */
-    public function show(FarmJob $job): View
+    /**
+     * Job details (jobs.show, farmer.jobs.show). Closed and past jobs are visible to the owner only.
+     * F21: the owner sees how many workers are booked; a worker sees their live application or the apply form,
+     * with the groups they lead (only ACTIVE members can be put on a roster).
+     */
+    public function show(Request $request, FarmJob $job): View
     {
         Gate::authorize('view', $job);
+        $viewer = $request->user();
+        $data = ['job' => $job->load('farmer'), 'booked' => null, 'myApplication' => null, 'myGroups' => collect()];
 
-        return view('farm-jobs.show', ['job' => $job->load('farmer')]);
+        if ($viewer?->id === $job->farmer_id) {
+            $data['booked'] = $job->bookedWorkers();
+        } elseif ($viewer?->hasRole(Role::WORKER)) {
+            $data['myApplication'] = $job->applications()->whereNotNull('active_slot')
+                ->where(fn (Builder $query) => $query->where('applicant_id', $viewer->id)
+                    ->orWhereHas('workers', fn (Builder $roster) => $roster->where('worker_id', $viewer->id)))
+                ->first();
+            $data['myGroups'] = WorkerGroup::query()->where('leader_id', $viewer->id)
+                ->with(['activeMemberships.worker'])->orderBy('name')->get();
+        }
+
+        return view('farm-jobs.show', $data);
     }
 
     /** The signed-in farmer's own jobs: open, closed and past (farmer.jobs.index). */
@@ -79,10 +102,29 @@ class FarmJobController extends Controller
         return view('farm-jobs.edit', ['job' => $job]);
     }
 
-    /** Save changes (farmer.jobs.update). UpdateFarmJobRequest checks ownership and the input. */
+    /**
+     * Save changes (farmer.jobs.update). UpdateFarmJobRequest checks ownership and the input.
+     * F21: the job row is locked (the same lock WorkerBookingService takes before confirming a booking), so an edit
+     * and a confirmation never run at the same time. Then: workers needed cannot go below the workers already
+     * booked, and the work date cannot move once someone is booked. Agreed wages are copies in each booking,
+     * so changing the advertised wage here never changes them.
+     */
     public function update(UpdateFarmJobRequest $request, FarmJob $job): RedirectResponse
     {
-        $job->update($request->jobData());
+        DB::transaction(function () use ($request, $job) {
+            $locked = FarmJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+            $data = $request->jobData();
+            $booked = (int) $locked->bookings()->where('status', Booking::STATUS_CONFIRMED)->lockForUpdate()->sum('headcount');
+
+            if ((int) $data['required_workers'] < $booked) {
+                throw ValidationException::withMessages(['required_workers' => __(':count workers are already booked, so the number of workers needed cannot be lower.', ['count' => $booked])]);
+            }
+            if ($booked > 0 && $data['work_date'] !== $locked->work_date->toDateString()) {
+                throw ValidationException::withMessages(['work_date' => __('Workers are already booked for this date, so it cannot be changed.')]);
+            }
+
+            $locked->update($data);
+        });
 
         return redirect()->route('farmer.jobs.show', $job)->with('status', __('Job updated.'));
     }
