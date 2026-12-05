@@ -155,7 +155,9 @@ class ManageCattleTest extends TestCase
             ->assertSee(route('cattle.family-tree', $cattle), false)
             ->assertSee(route('cattle.inseminations.index', $cattle), false)
             ->assertSee('Planned');
-        $this->actingAs($farmer)->get(route('cattle.family-tree', $cattle))->assertOk()->assertSee('has not been built yet');
+        // F7 is still planned; F8 (family tree) is built, so its page is real.
+        $this->actingAs($farmer)->get(route('cattle.inseminations.index', $cattle))->assertOk()->assertSee('has not been built yet');
+        $this->actingAs($farmer)->get(route('cattle.family-tree', $cattle))->assertOk()->assertDontSee('has not been built yet');
     }
 
     public function test_exact_age_display_is_frozen_in_time(): void

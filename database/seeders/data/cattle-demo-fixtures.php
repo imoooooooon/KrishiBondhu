@@ -9,7 +9,7 @@
 return [
     // Demo accounts (phone => label). Karim, Salma, Hamid and Nasrin are the same demo accounts as the F1/F20 demos.
     'accounts' => [
-        '01700000001' => ['name' => 'Karim Mia (demo farmer)', 'label' => 'Demo Farmer A', 'cattle' => 6],
+        '01700000001' => ['name' => 'Karim Mia (demo farmer)', 'label' => 'Demo Farmer A', 'cattle' => 8],
         '01700000002' => ['name' => 'Salma Khatun (demo farmer and worker)', 'label' => 'Demo Farmer B', 'cattle' => 4],
         '01700000004' => ['name' => 'Abdul Hamid (demo farmer)', 'label' => 'Demo Farmer C', 'cattle' => 2],
         '01700000005' => ['name' => 'Nasrin Akter (demo farmer)', 'label' => 'Demo Farmer D (no cattle: empty state)', 'cattle' => 0],
@@ -80,5 +80,34 @@ return [
             'mother_details' => null, 'father_details' => null], ['exact', 700], [
                 ['other', 'General note', 60, 'Demo: a general historical note.'],
             ], false],
+        // F8: an old bull, added so Karim's herd can show three generations (great-grandparent). Same photo as Raja.
+        'A-07' => ['01700000001', 'bCiXtXP8Jfs', ['nickname' => 'Sultan', 'farm_tag' => 'T-07', 'sex' => 'male', 'breed_description' => 'Red Chittagong',
+            'mother_details' => null, 'father_details' => null], ['exact', 4000], [], false],
+        // F9: a young bull by Sultan, mother not recorded. Moni (A-01) x Badshah shows a shared ancestor (Sultan is
+        // Moni's father and her mother's father) AND a missing record (Badshah's mother). Same photo as Raja.
+        'A-08' => ['01700000001', 'bCiXtXP8Jfs', ['nickname' => 'Badshah', 'farm_tag' => 'T-08', 'sex' => 'male', 'breed_description' => 'Red Chittagong cross',
+            'mother_details' => null, 'father_details' => null], ['exact', 900], [], false],
+    ],
+
+    // F8 demo family links, applied ONCE through LineageService (so the same rules apply), by fixture key.
+    // Slot value: another fixture key (link), ['external', text], or absent (keep). Bulbuli (A-06) is archived:
+    // she is restored for the link and archived again. Sultan (A-07) is reached by two paths from Chhoto (A-03).
+    //   A-03 Chhoto  → mother Moni (A-01), father "Demo semen batch S-018" (external)
+    //   A-01 Moni    → mother Bulbuli (A-06, archived), father Sultan (A-07)
+    //   A-06 Bulbuli → father Sultan (A-07)
+    //   A-04 লালী    → father Raja (A-02, estimated age: saved with an "age order not verified" note)
+    //   A-05 (T-05)  → no parents recorded (the "not recorded" example)
+    'lineage' => [
+        'A-06' => ['father' => 'A-07'],
+        'A-01' => ['mother' => 'A-06', 'father' => 'A-07'],
+        'A-03' => ['mother' => 'A-01', 'father' => ['external', 'Demo semen batch S-018 (upazila AI centre)']],
+        'A-04' => ['father' => 'A-02'],
+    ],
+
+    // F9 breeding-check demo: Badshah's father, applied once like 'lineage' (under its own manifest flag).
+    //   A-01 Moni × A-08 Badshah → Sultan in both families + Badshah's mother missing
+    //   A-01 Moni × A-07 Sultan  → Sultan is Moni's father (direct relative)
+    'breeding' => [
+        'A-08' => ['father' => 'A-07'],
     ],
 ];

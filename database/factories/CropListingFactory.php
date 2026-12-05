@@ -28,6 +28,7 @@ class CropListingFactory extends Factory
             'farmer_id' => User::factory()->withRoles(Role::FARMER),
             'crop_name' => fake()->randomElement(['Potato — Diamant', 'Aman rice (BR-11)', 'Red onion', 'Green chilli', 'Mustard seed']),
             'quality_description' => 'Medium size, sorted, no rot. Stored dry.',
+            'quality_grade' => CropListing::GRADE_UNSPECIFIED,
             'quantity' => '250.000',
             'unit_code' => 'kg',
             'price_per_unit' => '35.00',
@@ -54,6 +55,12 @@ class CropListingFactory extends Factory
     public function unpublished(): static
     {
         return $this->state(['status' => CropListing::STATUS_UNPUBLISHED, 'published_at' => null]);
+    }
+
+    /** F3: accepts bulk offers from $minQuantity, with the private lowest price $minPrice (must be <= the price). */
+    public function withBulk(string $minQuantity = '50.000', string $minPrice = '30.00'): static
+    {
+        return $this->state(['bulk_min_quantity' => $minQuantity, 'bulk_min_unit_price' => $minPrice]);
     }
 
     /** Photo rows with real (tiny) JPEG files at the stored paths. */

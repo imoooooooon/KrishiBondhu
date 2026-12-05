@@ -75,8 +75,15 @@ Push current work (even incomplete) before every deadline.
 - Feature assignment per member (≥ 5 each, ≥ 20 total).
 - Any package implementing an assessed feature (requires faculty approval).
 
-## Future environments (planned, not created)
+## Live server
 
-We intend to add **staging** and **production** deployments later. Each will have its own database, `APP_KEY`,
-secrets, session storage, and uploaded-file storage, separate from each other and from every local machine.
-No hosting has been purchased and no public URL exists yet.
+- **URL:** <https://3.27.71.206/> on the team's AWS server (Debian, Apache, PHP 8.4, MySQL), with a Let's Encrypt
+  certificate for the IP address. It runs `main`.
+- **Managed by Mehrab (mugdhoo44).** He deploys `main` by hand after each release PR (`staging` → `main`): database
+  backup, update the code, `composer install`, `php artisan migrate`. The server has its own `.env`, `APP_KEY`,
+  Gemini key, database and uploaded files, separate from every local machine. Demo data was seeded there for
+  presentations.
+- Everyone else develops and tests against their **own local database** only. Never point a local `.env` at the
+  server database. Your feature reaches the live site when it is in a release to `main` and Mehrab deploys it.
+- Server access, the exact deploy commands and the backup location: ask Mehrab (to be documented by him).
+- There is no separate staging server; `staging` is tested locally and in CI.

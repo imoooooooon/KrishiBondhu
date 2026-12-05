@@ -58,15 +58,16 @@ class RouteMapTest extends TestCase
 
     public function test_planned_actions_answer_not_implemented(): void
     {
-        $this->post(route('cart.items.store'))->assertStatus(501);
+        // A route still served by PlannedController (cart.items.store was the example until F5 built it).
+        $this->post(route('payments.callback.success'))->assertStatus(501);
     }
 
     public function test_planned_page_shows_its_route(): void
     {
-        // Any route still served by PlannedController (marketplace.index was the example until F1 built it).
-        $this->get(route('orders.index'))
+        // Any route still served by PlannedController (marketplace.index, then orders.index, until F1 and F5 built them).
+        $this->get(route('payments.show', 1))
             ->assertOk()
-            ->assertSee('orders.index');
+            ->assertSee('payments.show');
     }
 
     public function test_design_system_page_renders(): void

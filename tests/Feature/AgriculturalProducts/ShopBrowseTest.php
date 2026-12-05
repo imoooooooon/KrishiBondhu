@@ -4,6 +4,7 @@ namespace Tests\Feature\AgriculturalProducts;
 
 use App\Models\AgriculturalProduct;
 use App\Models\Role;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -70,8 +71,8 @@ class ShopBrowseTest extends TestCase
             ->assertSee('1,350')
             ->assertSee('40 bag in stock')
             ->assertSee('Bulk order')
-            ->assertSee('For 10 bag or more, you can offer your own price per bag.')
-            ->assertSee('Make a bulk offer')
+            ->assertSee('Bulk offers from 10 bag.')
+            ->assertSee('Sign in to make a bulk offer') // a guest: F3's offer form needs an account
             ->assertDontSee('1234.56')
             ->assertDontSee('1,234')
             ->assertDontSee('lowest bulk price');
@@ -148,15 +149,22 @@ class ShopBrowseTest extends TestCase
             ->assertSee('This product is out of stock and cannot be bought until the seller restocks.');
     }
 
-    public function test_buying_buttons_are_disabled_until_cart_and_offers_exist(): void
+    public function test_the_cart_and_bulk_offers_work_and_out_of_stock_cannot_be_added(): void
     {
         $product = AgriculturalProduct::factory()->withBulk()->create();
+        $buyer = User::factory()->create();
 
-        $html = $this->get(route('shop.show', $product))->assertOk()->getContent();
+        $html = $this->actingAs($buyer)->get(route('shop.show', $product))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/<button[^>]*disabled[^>]*>.*?Add to cart/s', $html);
-        $this->assertMatchesRegularExpression('/<button[^>]*disabled[^>]*>.*?Make a bulk offer/s', $html);
-        $this->assertStringContainsString('Ordering online is not available yet', $html);
+        // F5 is built: a real cart form (cart.items.store); F3: a real offer form (shop.offers.store). Nothing disabled.
+        $this->assertStringContainsString('action="'.route('cart.items.store').'"', $html);
+        $this->assertStringContainsString('action="'.route('shop.offers.store', $product).'"', $html);
+        $this->assertStringContainsString('Send bulk offer', $html);
+        $this->assertSame(0, substr_count($html, ' disabled'));
+        $this->assertStringContainsString('Delivery costs and online payment are not handled here yet', $html);
+
+        $empty = AgriculturalProduct::factory()->outOfStock()->create();
+        $this->actingAs($buyer)->get(route('shop.show', $empty))->assertSee('out of stock')->assertDontSee('action="'.route('cart.items.store').'"', false);
     }
 
     public function test_keyword_search_covers_name_brand_and_description_and_escapes_wildcards(): void

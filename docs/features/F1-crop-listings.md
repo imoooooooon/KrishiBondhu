@@ -818,3 +818,16 @@ Manual smoke run against `php artisan serve` with the dev database (no fakes), 2
 - PHP needs `gd`. For 5 MB photos, `php.ini` needs `upload_max_filesize = 8M` and `post_max_size = 40M`. The default 2 MB rejects larger photos with a "did not finish uploading" message.
 - Optional maintenance: `php artisan crop-listings:prune-photos` (dry run), then add `--apply`.
 - Demo data (development only, **delete before release**): `php artisan db:seed --class=CropListingDemoSeeder` adds four demo farmers and a demo buyer (password `password`) with 11 listings (10 published, 1 hidden), using real crop photos from Unsplash. It needs internet access and refuses to run in production. Accounts: Karim 01700000001, Salma 01700000002 (shared with the F20 demo), Hamid 01700000004, Nasrin 01700000005, buyer Tania 01700000006.
+
+### 24.4 Later changes by other features
+
+- **F2** (Sprint 2): the `quality_grade` sorting field ([F2 spec](F2-crop-search-and-bulk-requests.md)).
+- **F3** (Sprint 3): optional bulk offers on each listing, in the edit form's "Quantity and price" section:
+  `bulk_min_quantity` (public) and `bulk_min_unit_price` (private, hidden from `toArray()` and buyer pages), both or
+  neither, minimum at most the price per unit, whole pieces for `piece`. An older form without the bulk section keeps
+  the saved settings. `terms_revision` goes up when the price, unit, bulk settings or published state change.
+  The public page's offer button is now F3's offer box ([F3 spec](F3-limited-bulk-price-negotiation.md)).
+- **F5** (Sprint 3): orders take stock from `quantity`, so a published listing can reach **0** ("Sold out"): the
+  CHECK is now `quantity >= 0`, an edit may save 0, a new listing still needs more. While placed orders could still give
+  stock back, the unit cannot change and quantity + that amount must stay within 1,000,000 (checked in
+  `CropListingService::update`). The public page's cart form is real ([F5 spec](F5-cart-order-and-stock-management.md)).

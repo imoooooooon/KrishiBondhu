@@ -42,6 +42,12 @@ class FarmJobPolicy
         return $this->owns($user, $job);
     }
 
+    /** F21: only the farmer who posted the job sees its applications and confirms bookings. Others get 404. */
+    public function manageBookings(User $user, FarmJob $job): Response
+    {
+        return $this->owns($user, $job) ? Response::allow() : Response::denyAsNotFound();
+    }
+
     private function owns(?User $user, FarmJob $job): bool
     {
         return $user !== null && $user->id === $job->farmer_id;

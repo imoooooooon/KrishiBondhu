@@ -149,9 +149,4 @@ class CropHealthAccessTest extends TestCase
             ->assertSee('এটি নিশ্চিত রোগনির্ণয় নয়')->assertSee('ফুল আসছে')->assertSee('কোনো সম্ভাব্য সমস্যার নাম বলা যায়নি')
             ->assertDontSee('No possible problems could be named');
     }
-
-    public function test_animal_health_routes_are_still_planned(): void
-    {
-        $this->actingAs($this->farmer())->get(route('guidance.animal-health.index'))->assertOk()->assertSee('guidance.animal-health.index');
-    }
 }

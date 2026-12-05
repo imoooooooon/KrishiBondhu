@@ -3,6 +3,7 @@
 namespace App\Http\Requests\CropListings;
 
 use App\Models\CropListing;
+use Brick\Math\BigDecimal;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -36,7 +37,15 @@ class UpdateCropListingRequest extends StoreCropListingRequest
             return $rules; // publish / unpublish accept nothing else
         }
 
-        return $rules + $this->contentRules() + [
+        // F5: orders can sell a lot down to 0 ("sold out"), so an edit may keep or set 0. A new listing still needs more.
+        $content = $this->contentRules();
+        $content['quantity'] = ['bail', 'required', 'string', 'regex:/^\d{1,7}(\.\d{1,3})?\z/', function (string $attribute, mixed $value, \Closure $fail) {
+            if (BigDecimal::of($value)->isGreaterThan(CropListing::MAX_QUANTITY)) {
+                $fail(__('The :attribute cannot be more than :max.', ['max' => number_format((int) CropListing::MAX_QUANTITY)]));
+            }
+        }];
+
+        return $rules + $content + [
             'photos' => ['nullable', 'array', 'max:'.CropListing::MAX_PHOTOS],
             'photos.*' => $this->photoRules(),
             'remove_photo_ids' => ['nullable', 'array', 'max:'.CropListing::MAX_PHOTOS],
@@ -61,6 +70,17 @@ class UpdateCropListingRequest extends StoreCropListingRequest
                     $validator->errors()->add('photos', __('Keep at least one photo, or add a new one.'));
                 } elseif ($final > CropListing::MAX_PHOTOS) {
                     $validator->errors()->add('photos', __('A listing can have at most :max photos. Remove some before adding more.', ['max' => CropListing::MAX_PHOTOS]));
+                }
+            },
+            // F3: an older form without the bulk section keeps the saved bulk settings, so a new price must not
+            // fall below the saved private minimum (nothing is lowered silently; the owner decides).
+            function (Validator $validator) {
+                $floor = $this->listing()->bulk_min_unit_price;
+                $price = $this->input('price_per_unit');
+                if (! $this->filled('bulk_settings') && $floor !== null && ! $validator->errors()->has('price_per_unit')
+                    && is_string($price) && preg_match('/^\d{1,7}(\.\d{1,2})?\z/', $price)
+                    && BigDecimal::of($price)->isLessThan((string) $floor)) {
+                    $validator->errors()->add('price_per_unit', __('This price is below your lowest bulk price. Lower your lowest bulk price too, or turn off bulk offers.'));
                 }
             },
         ];

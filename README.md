@@ -2,8 +2,9 @@
 
 CSE470 group project, BRAC University. One Laravel (MVC) application with Blade templates and MySQL.
 
-> **Status:** foundation, information architecture and design system are in place. All 193 planned routes exist
-> and show a "planned page" until their feature is built. There are no business tables yet.
+> **Status:** Sprint 1 features are built (F1, F6, F11, F15, F18, F19, F20, F25; see [docs/srs.md](docs/srs.md)).
+> Routes for features not built yet still show a "planned page". Live site: <https://3.27.71.206/> (runs `main`,
+> deployed by Mehrab; see [docs/project-context.md](docs/project-context.md#live-server)).
 > Open `/design-system` for the living UI reference. `/up` is Laravel's health check.
 
 - Information architecture and every route: [docs/IA.md](docs/IA.md)

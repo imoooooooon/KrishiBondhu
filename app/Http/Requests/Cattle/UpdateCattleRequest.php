@@ -53,6 +53,15 @@ class UpdateCattleRequest extends StoreCattleRequest
         }];
     }
 
+    /**
+     * F8: parents of an existing animal are changed only on its family tree page (LineageService), so this form
+     * never writes them. An old form that still sends the parent text cannot erase or override a linked parent.
+     */
+    public function profileData(): array
+    {
+        return array_diff_key(parent::profileData(), array_flip(['mother_details', 'father_details']));
+    }
+
     /** The new age, or null for "keep current age information" (then nothing about the age changes). */
     public function ageChange(): ?array
     {
@@ -72,7 +81,7 @@ class UpdateCattleRequest extends StoreCattleRequest
     /** Text the farmer typed, shown back on the 409 page. */
     public function submittedText(): array
     {
-        return $this->only(['nickname', 'farm_tag', 'breed_description', 'mother_details', 'father_details', 'birth_date']);
+        return $this->only(['nickname', 'farm_tag', 'breed_description', 'birth_date']);
     }
 
     public function cattle(): Cattle

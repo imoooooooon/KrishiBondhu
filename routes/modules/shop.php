@@ -1,7 +1,8 @@
 <?php
 
 use App\Http\Controllers\AgriculturalProductPhotoController;
-use App\Http\Controllers\PlannedController;
+use App\Http\Controllers\NegotiationController;
+use App\Http\Controllers\ReceivedOrderController;
 use App\Http\Controllers\Seller\AgriculturalProductController;
 use App\Http\Controllers\ShopController;
 use Illuminate\Support\Facades\Route;
@@ -20,8 +21,9 @@ Route::get('/shop/products/{product}', [ShopController::class, 'show'])->name('s
 Route::get('/shop/products/{product}/photo/{variant}', [AgriculturalProductPhotoController::class, 'show'])
     ->whereIn('variant', ['thumb', 'display'])->name('shop.photo');
 
-// Bulk offer on a product (continues in negotiations.*) — F25, F3. Waits for F3's PriceOffer.
-Route::post('/shop/products/{product}/offers', PlannedController::class)->name('shop.offers.store');
+// Bulk offer on a product (continues in negotiations.*, marketplace.php) — F25, F3. Same rules and limits as crops.
+Route::post('/shop/products/{product}/offers', [NegotiationController::class, 'storeForProduct'])
+    ->middleware(['auth', 'throttle:10,1,negotiation-open'])->name('shop.offers.store');
 
 // Seller workspace: manage products — F25. Signed in here; the seller role and ownership are checked by
 // AgriculturalProductPolicy. Writes are rate limited per account: 10 new products and 30 changes per minute.
@@ -36,7 +38,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:30,1,seller-product-change')->name('seller.products.destroy');
 });
 
-// Seller workspace: received orders — F25, waits for F5's Order model.
-Route::get('/seller/orders', PlannedController::class)->name('seller.orders.index');
-Route::get('/seller/orders/{order}', PlannedController::class)->name('seller.orders.show');
-Route::patch('/seller/orders/{order}/status', PlannedController::class)->name('seller.orders.status');
+// Seller workspace: received farm-supply orders — F25 with F5's orders. Signed in here; the seller role and the
+// order's seller are checked by OrderPolicy. Same screens as farmer.orders.* (ReceivedOrderController).
+Route::middleware('auth')->group(function () {
+    Route::get('/seller/orders', [ReceivedOrderController::class, 'index'])->name('seller.orders.index');
+    Route::get('/seller/orders/{order}', [ReceivedOrderController::class, 'show'])->whereNumber('order')->name('seller.orders.show');
+    Route::patch('/seller/orders/{order}/status', [ReceivedOrderController::class, 'status'])
+        ->middleware('throttle:30,1,order-change')->name('seller.orders.status');
+});

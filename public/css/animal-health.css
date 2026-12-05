@@ -1,0 +1,36 @@
+/*
+ | Animal health guidance (F17). Loaded only by resources/views/guidance/animal-health/*.
+ | Only what the shared components cannot express; colours, sizes and radii come from tokens.css.
+ */
+
+/* Farmer-written text wraps instead of breaking the layout on phones. */
+.animal-health-text, .animal-health-text h1 { overflow-wrap: anywhere; }
+.animal-health-text--lines { white-space: pre-line; }
+
+/* Form */
+.animal-health-form__section { display: grid; gap: var(--space-5); }
+.animal-health-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.animal-health-file { padding-block: 10px; height: auto; }
+.animal-health-checklist { display: grid; gap: var(--space-2); }
+@media (min-width: 640px) { .animal-health-checklist { grid-template-columns: 1fr 1fr; } }
+.animal-health-list { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.animal-health-heading { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.animal-health-heading .icon { flex: none; color: var(--accent-fg); }
+.animal-health-problems { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-5); }
+.animal-health-problems p { margin: 0; }
+.animal-health-photo { margin: 0; display: grid; gap: var(--space-2); }
+/* Fixed 16:9 frame (design system §6); the whole photo fits inside so nothing is cut off. */
+.animal-health-photo img { display: block; width: 100%; height: auto; aspect-ratio: var(--media-ratio); object-fit: contain; background: var(--subtle); border-radius: var(--radius-lg); }
+
+/* Result page: status on the left, the farmer's own answers on the right (below on phones). */
+.animal-health-layout { display: grid; gap: var(--space-8); align-items: start; }
+@media (min-width: 850px) { .animal-health-layout { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); } }
+.animal-health-facts { display: grid; gap: var(--space-3); margin: 0; }
+.animal-health-facts > div { display: grid; gap: var(--space-1); }
+.animal-health-facts dt { color: var(--fg-muted); font-size: var(--fs-callout); }
+.animal-health-facts dd { margin: 0; min-width: 0; }
+
+/* History list */
+.animal-health-records { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.animal-health-record { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; justify-content: space-between; }
+.animal-health-record p { margin: 0; }

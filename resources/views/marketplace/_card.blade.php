@@ -7,6 +7,9 @@
     :badge="__('Harvested :date', ['date' => $listing->harvest_date->translatedFormat('j M')])" badge-tone="harvest">
     <x-slot:meta>
         <span class="market-card__area"><x-ui.icon name="map-pin" size="14" /> {{ $listing->public_area }}</span>
+        @if ($listing->quality_grade !== \App\Models\CropListing::GRADE_UNSPECIFIED)
+            <span class="market-card__grade"><x-ui.icon name="package" size="14" /> {{ $listing->qualityGradeLabel() }}</span>
+        @endif
     </x-slot:meta>
     <x-slot:footer>
         <x-ui.price :amount="$listing->price_per_unit" :unit="$listing->unitLabel()" class="market-card__price" />

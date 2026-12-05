@@ -78,11 +78,13 @@
 
                 <x-ui.card class="stack">
                     <h2 class="t-title-3">{{ __('Parents') }}</h2>
-                    <dl class="cattle-facts">
-                        <div><dt>{{ __('Mother (dam)') }}</dt><dd class="cattle-text cattle-text--lines">{{ $cattle->mother_details ?? $notRecorded }}</dd></div>
-                        <div><dt>{{ __('Father (sire)') }}</dt><dd class="cattle-text cattle-text--lines">{{ $cattle->father_details ?? $notRecorded }}</dd></div>
-                    </dl>
-                    <p class="t-caption t-muted">{{ __('These are your notes, not linked or verified records.') }}</p>
+                    @include('cattle._parents')
+                    <div class="cluster">
+                        <x-ui.button size="md" variant="secondary" icon="network" :href="route('cattle.family-tree', $cattle)">{{ __('Family tree') }}</x-ui.button>
+                        @unless ($archived)
+                            <x-ui.button size="md" variant="tertiary" icon="pencil" :href="route('cattle.family-tree', [$cattle, 'edit' => 'parents']).'#parent-editor'">{{ __('Edit parents') }}</x-ui.button>
+                        @endunless
+                    </div>
                 </x-ui.card>
             </div>
         </div>

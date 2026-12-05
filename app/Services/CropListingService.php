@@ -115,6 +115,7 @@ class CropListingService
                 }
 
                 $locked->fill($fields);
+                OrderService::assertOwnerEditKeepsOrders($locked); // F5: placed orders may still give stock back
                 $locked->version = $locked->version + 1;
                 $locked->save();
 

@@ -67,7 +67,7 @@ flowchart LR
 | Buyer buys in bulk | `bulk-requests.create` → farmers `bulk-requests.bids.store` → `bulk-requests.bids.accept`, or `marketplace.offers.store` → `negotiations.show` (counter/accept) → order |
 | Farmer records breeding | `cattle.show` → `breeding-check.create` → `cattle.inseminations.create` → `cattle.pregnancies.create` → `pregnancies.calving` |
 | Farmer gets soil guidance | `guidance.soil.create` → `guidance.soil.store` (asks the AI service) → `guidance.soil.show` (result, or failure with `guidance.soil.retry`) → `guidance.soil.index` (history) |
-| Farmer gets help for a sick cow | `guidance.animal-health.create` → result → `vets.index` → `vets.visit-requests.store` → `visit-requests.show` |
+| Farmer gets help for a sick cow | `guidance.animal-health.create` → `guidance.animal-health.store` → `guidance.animal-health.show` (urgency first, then AI guidance or `guidance.animal-health.retry`) → `vets.index` (filtered by species) → `visit-requests.show`; optionally `guidance.animal-health.treatment` → `treatments.create` |
 | `PATCH /visit-requests/{visitRequest}/cancel` | `visit-requests.cancel` | Farmer (request owner, pending only) | Cancel a pending farm-visit request (F18) |
 | Farmer hires workers | `farmer.jobs.create` → workers `jobs.applications.store` → `farmer.jobs.applications.update` → `farmer.jobs.bookings.store` → `bookings.show` |
 
@@ -133,24 +133,24 @@ File: `routes/modules/account.php` · 25 routes
 
 ### 5.3 Marketplace
 
-File: `routes/modules/marketplace.php` · 41 routes
+File: `routes/modules/marketplace.php` · 42 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
-| `GET` | `/bulk-requests` | `bulk-requests.index` | F2 | Auth |
-| `POST` | `/bulk-requests` | `bulk-requests.store` | F2 | Buyer |
-| `GET` | `/bulk-requests/create` | `bulk-requests.create` | F2 | Buyer |
-| `GET` | `/bulk-requests/{bulkRequest}` | `bulk-requests.show` | F2 | Auth |
-| `POST` | `/bulk-requests/{bulkRequest}/bids` | `bulk-requests.bids.store` | F2 | Farmer |
-| `POST` | `/bulk-requests/{bulkRequest}/bids/{bid}/accept` | `bulk-requests.bids.accept` | F2 | Buyer |
-| `PATCH` | `/bulk-requests/{bulkRequest}/close` | `bulk-requests.close` | F2 | Buyer |
-| `GET` | `/cart` | `cart.show` | F5, F25 | Auth |
-| `POST` | `/cart/items` | `cart.items.store` | F5, F25 | Auth |
-| `PATCH` | `/cart/items/{item}` | `cart.items.update` | F5, F25 | Auth |
-| `DELETE` | `/cart/items/{item}` | `cart.items.destroy` | F5, F25 | Auth |
-| `GET` | `/checkout` | `checkout.show` | F4 | Auth |
+| `GET` | `/bulk-requests` | `bulk-requests.index` | F2 | Auth (`?view=mine` for everyone; `open` and `my-bids` need the Farmer role) |
+| `POST` | `/bulk-requests` | `bulk-requests.store` | F2 | Auth (any account can buy; the poster is the request's buyer) |
+| `GET` | `/bulk-requests/create` | `bulk-requests.create` | F2 | Auth (any account can buy) |
+| `GET` | `/bulk-requests/{bulkRequest}` | `bulk-requests.show` | F2 | The request's buyer; a farmer while it takes offers or after offering; others 404 |
+| `POST` | `/bulk-requests/{bulkRequest}/bids` | `bulk-requests.bids.store` | F2 | Farmer (403 without the role or on your own request) |
+| `POST` | `/bulk-requests/{bulkRequest}/bids/{bid}/accept` | `bulk-requests.bids.accept` | F2 | The request's buyer (others 404; `{bid}` scoped to the request) |
+| `PATCH` | `/bulk-requests/{bulkRequest}/close` | `bulk-requests.close` | F2 | The request's buyer (others 404) |
+| `GET` | `/cart` | `cart.show` | F5, F25 | Auth (own cart; lines grouped by seller; holds no stock) |
+| `POST` | `/cart/items` | `cart.items.store` | F5, F25 | Auth, any account except the item's owner (403); published items only (404); 30 cart changes per minute |
+| `PATCH` | `/cart/items/{item}` | `cart.items.update` | F5, F25 | Auth (own cart line, others 404; sends the cart version); 30 cart changes per minute |
+| `DELETE` | `/cart/items/{item}` | `cart.items.destroy` | F5, F25 | Auth (own cart line, others 404; sends the cart version); 30 cart changes per minute |
+| `GET` | `/checkout` | `checkout.show` | F5, F4 | Auth: review one order (`seller` + `catalog` = a cart group; `award` = own F2 selected offer; `agreement` = own F3 agreed price; others 404). F4 adds delivery and costs |
 | `GET` | `/crop-listing-photos/{photo}/{variant}` | `crop-listing-photos.show` | F1 | Public while the listing is published; its owner while hidden; nobody once removed (`variant`: `thumb` or `display`) |
-| `POST` | `/checkout` | `checkout.store` | F4 | Auth |
+| `POST` | `/checkout` | `checkout.store` | F5, F4 | Auth: confirm the reviewed order (`review_token` only); 10 per minute |
 | `GET` | `/farmer/listings` | `farmer.listings.index` | F1 | Farmer (one listing: its owner; other farmers get 404) |
 | `POST` | `/farmer/listings` | `farmer.listings.store` | F1 | Farmer (one listing: its owner; other farmers get 404) |
 | `GET` | `/farmer/listings/create` | `farmer.listings.create` | F1 | Farmer (one listing: its owner; other farmers get 404) |
@@ -158,20 +158,21 @@ File: `routes/modules/marketplace.php` · 41 routes
 | `PUT|PATCH` | `/farmer/listings/{listing}` | `farmer.listings.update` | F1 | Farmer (one listing: its owner; other farmers get 404) |
 | `DELETE` | `/farmer/listings/{listing}` | `farmer.listings.destroy` | F1 | Farmer (one listing: its owner; other farmers get 404) |
 | `GET` | `/farmer/listings/{listing}/edit` | `farmer.listings.edit` | F1 | Farmer (one listing: its owner; other farmers get 404) |
-| `GET` | `/farmer/orders` | `farmer.orders.index` | F5 | Farmer |
-| `GET` | `/farmer/orders/{order}` | `farmer.orders.show` | F5 | Farmer |
-| `PATCH` | `/farmer/orders/{order}/status` | `farmer.orders.status` | F5 | Farmer |
-| `GET` | `/marketplace` | `marketplace.index` | F2, F1 | Public (published listings only) |
+| `GET` | `/farmer/orders` | `farmer.orders.index` | F5 | Farmer: crop orders received (`filter`: `all`, `placed`, `processing`, `completed`, `cancelled`) |
+| `GET` | `/farmer/orders/{order}` | `farmer.orders.show` | F5 | Farmer: the order's seller, crop orders only (others 404) |
+| `PATCH` | `/farmer/orders/{order}/status` | `farmer.orders.status` | F5 | Farmer: the order's seller (`status`: `processing`, then `completed`); 30 per minute |
+| `GET` | `/marketplace` | `marketplace.index` | F2, F1 | Public (published listings only; F2 search: `q`, `area`, `quality`, `unit`, `min_price`, `max_price`) |
 | `GET` | `/marketplace/crops/{listing}` | `marketplace.show` | F2, F1 | Public (published listings only, otherwise 404) |
-| `POST` | `/marketplace/crops/{listing}/offers` | `marketplace.offers.store` | F3 | Auth (buyer or seller in the negotiation) |
-| `GET` | `/negotiations` | `negotiations.index` | F3 | Auth (buyer or seller in the negotiation) |
-| `GET` | `/negotiations/{negotiation}` | `negotiations.show` | F3 | Auth (buyer or seller in the negotiation) |
-| `POST` | `/negotiations/{negotiation}/accept` | `negotiations.accept` | F3 | Auth (buyer or seller in the negotiation) |
-| `POST` | `/negotiations/{negotiation}/counter` | `negotiations.counter` | F3 | Auth (buyer or seller in the negotiation) |
-| `POST` | `/negotiations/{negotiation}/reject` | `negotiations.reject` | F3 | Auth (buyer or seller in the negotiation) |
-| `GET` | `/orders` | `orders.index` | F5 | Auth (order owner) |
-| `GET` | `/orders/{order}` | `orders.show` | F5 | Auth (order owner) |
-| `POST` | `/orders/{order}/cancel` | `orders.cancel` | F5 | Auth (order owner) |
+| `POST` | `/marketplace/crops/{listing}/offers` | `marketplace.offers.store` | F3 | Auth, any account except the listing's farmer (403); published lots with bulk offers only (hidden: 404); 10 new offers per minute |
+| `GET` | `/negotiations` | `negotiations.index` | F3 | Auth (own negotiations as buyer or seller; `filter`: `all`, `your-turn`, `completed`) |
+| `GET` | `/negotiations/{negotiation}` | `negotiations.show` | F3 | Auth (the negotiation's buyer or seller; others 404; `confirm`: `decline`, `withdraw`) |
+| `POST` | `/negotiations/{negotiation}/accept` | `negotiations.accept` | F3 | Auth (the negotiation's buyer or seller, others 404; only the latest proposal's recipient, 403); 30 replies per minute |
+| `POST` | `/negotiations/{negotiation}/counter` | `negotiations.counter` | F3 | Auth (the negotiation's buyer or seller, others 404; only the latest proposal's recipient, 403); 30 replies per minute |
+| `POST` | `/negotiations/{negotiation}/reject` | `negotiations.reject` | F3 | Auth (the negotiation's buyer or seller, others 404; only the latest proposal's recipient, 403); declines; 30 replies per minute |
+| `POST` | `/negotiations/{negotiation}/withdraw` | `negotiations.withdraw` | F3 | Auth (the negotiation's buyer or seller, others 404; only the latest proposal's author, 403); 30 replies per minute |
+| `GET` | `/orders` | `orders.index` | F5 | Auth: own purchases (`filter` as above) |
+| `GET` | `/orders/{order}` | `orders.show` | F5 | Auth: the order's buyer (others 404; `confirm=cancel` shows the cancellation box) |
+| `POST` | `/orders/{order}/cancel` | `orders.cancel` | F5 | Auth: the order's buyer, only while placed (409 after processing started); 30 per minute |
 | `POST` | `/orders/{order}/payments` | `payments.store` | F26 | Auth (order owner) |
 | `POST` | `/payments/callback/cancel` | `payments.callback.cancel` | F26 | Payment provider (CSRF-exempt, verified) |
 | `POST` | `/payments/callback/fail` | `payments.callback.fail` | F26 | Payment provider (CSRF-exempt, verified) |
@@ -187,8 +188,8 @@ File: `routes/modules/cattle.php` · 33 routes
 | --- | --- | --- | --- | --- |
 | `GET` | `/agent/cattle` | `agent.cattle.index` | F7 | Insemination agent |
 | `GET` | `/agent/inseminations` | `agent.inseminations.index` | F7 | Insemination agent |
-| `GET` | `/breeding-check` | `breeding-check.create` | F9 | Farmer or insemination agent |
-| `POST` | `/breeding-check` | `breeding-check.store` | F9 | Farmer or insemination agent |
+| `GET` | `/breeding-check` | `breeding-check.create` | F9 | Auth: a farmer checks their own active cow (`cattle` preselects it) with their own bull or an external reference; other accounts see an explanation (agents get the check inside F7's service form) |
+| `POST` | `/breeding-check` | `breeding-check.store` | F9 | Auth, Farmer role (403 otherwise): runs the check, saves nothing; 30 per minute |
 | `GET` | `/cattle` | `cattle.index` | F6 | Farmer (own cattle; another farmer gets 404) |
 | `POST` | `/cattle` | `cattle.store` | F6 | Farmer (own cattle; another farmer gets 404) |
 | `GET` | `/cattle/create` | `cattle.create` | F6 | Farmer (own cattle; another farmer gets 404) |
@@ -203,11 +204,11 @@ File: `routes/modules/cattle.php` · 33 routes
 | `GET` | `/cattle/{cattle}/health-history/{entry}/edit` | `cattle.health-history.edit` | F6 | Farmer (own, active cattle; the entry must belong to this animal) |
 | `PUT|PATCH` | `/cattle/{cattle}/health-history/{entry}` | `cattle.health-history.update` | F6 | Farmer (own, active cattle; the entry must belong to this animal) |
 | `GET` | `/cattle/{cattle}/photo/{variant}` | `cattle.photo` | F6 | Farmer (own cattle only; `variant`: `thumb` or `display`) |
-| `GET` | `/cattle/{cattle}/family-tree` | `cattle.family-tree` | F8 | Farmer (own cattle) |
+| `GET` | `/cattle/{cattle}/family-tree` | `cattle.family-tree` | F8 | Farmer (own cattle; another farmer gets 404). `?edit=parents` opens the parent editor (active animals), `?calves_page=N` pages the calves |
 | `GET` | `/cattle/{cattle}/inseminations` | `cattle.inseminations.index` | F7 | Insemination agent (shared cattle); farmer can view |
 | `POST` | `/cattle/{cattle}/inseminations` | `cattle.inseminations.store` | F7 | Insemination agent (shared cattle); farmer can view |
 | `GET` | `/cattle/{cattle}/inseminations/create` | `cattle.inseminations.create` | F7 | Insemination agent (shared cattle); farmer can view |
-| `PUT` | `/cattle/{cattle}/parents` | `cattle.parents.update` | F8 | Farmer (own cattle) |
+| `PUT` | `/cattle/{cattle}/parents` | `cattle.parents.update` | F8 | Farmer (own, active cattle; another farmer gets 404). Rate limited with F6's 30 changes per minute |
 | `GET` | `/cattle/{cattle}/pregnancies` | `cattle.pregnancies.index` | F10 | Farmer (own cattle) |
 | `POST` | `/cattle/{cattle}/pregnancies` | `cattle.pregnancies.store` | F10 | Farmer (own cattle) |
 | `GET` | `/cattle/{cattle}/pregnancies/create` | `cattle.pregnancies.create` | F10 | Farmer (own cattle) |
@@ -240,7 +241,7 @@ File: `routes/modules/market-prices.php` · 12 routes
 
 ### 5.6 Health
 
-File: `routes/modules/health.php` · 35 routes
+File: `routes/modules/health.php` · 38 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
@@ -248,6 +249,9 @@ File: `routes/modules/health.php` · 35 routes
 | `POST` | `/guidance/animal-health` | `guidance.animal-health.store` | F17 | Farmer |
 | `GET` | `/guidance/animal-health/create` | `guidance.animal-health.create` | F17 | Farmer |
 | `GET` | `/guidance/animal-health/{record}` | `guidance.animal-health.show` | F17 | Farmer |
+| `POST` | `/guidance/animal-health/{record}/retry` | `guidance.animal-health.retry` | F17 | Farmer (owner) |
+| `POST` | `/guidance/animal-health/{record}/treatment` | `guidance.animal-health.treatment` | F17 | Farmer (owner) |
+| `GET` | `/guidance/animal-health/{record}/photo` | `guidance.animal-health.photo` | F17 | Farmer (owner) |
 | `GET` | `/guidance/crop-health` | `guidance.crop-health.index` | F16 | Farmer |
 | `POST` | `/guidance/crop-health` | `guidance.crop-health.store` | F16 | Farmer |
 | `GET` | `/guidance/crop-health/create` | `guidance.crop-health.create` | F16 | Farmer |
@@ -282,13 +286,13 @@ File: `routes/modules/health.php` · 35 routes
 
 ### 5.7 Jobs
 
-File: `routes/modules/jobs.php` · 29 routes
+File: `routes/modules/jobs.php` · 34 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
-| `GET` | `/bookings` | `bookings.index` | F21 | Auth (farmer or worker in the booking) |
-| `GET` | `/bookings/{booking}` | `bookings.show` | F21 | Auth (farmer or worker in the booking) |
-| `POST` | `/bookings/{booking}/cancel` | `bookings.cancel` | F21 | Auth (farmer or worker in the booking) |
+| `GET` | `/bookings` | `bookings.index` | F21 | Auth (farmer, applicant or booked worker) |
+| `GET` | `/bookings/{booking}` | `bookings.show` | F21 | Auth (farmer, applicant or booked worker) |
+| `POST` | `/bookings/{booking}/cancel` | `bookings.cancel` | F21 | Planned: cancelling a confirmed booking is outside F21's agreed scope |
 | `GET` | `/complaints` | `complaints.index` | F22 | Farmer or agricultural worker |
 | `POST` | `/complaints` | `complaints.store` | F22 | Farmer or agricultural worker |
 | `GET` | `/complaints/create` | `complaints.create` | F22 | Farmer or agricultural worker |
@@ -299,6 +303,7 @@ File: `routes/modules/jobs.php` · 29 routes
 | `GET` | `/farmer/jobs/{job}` | `farmer.jobs.show` | F20 | Auth (open job, or job owner) |
 | `PUT|PATCH` | `/farmer/jobs/{job}` | `farmer.jobs.update` | F20 | Farmer (job owner) |
 | `GET` | `/farmer/jobs/{job}/applications` | `farmer.jobs.applications.index` | F21 | Farmer (job owner) |
+| `GET` | `/farmer/jobs/{job}/applications/{application}` | `farmer.jobs.applications.show` | F21 | Farmer (job owner) |
 | `PATCH` | `/farmer/jobs/{job}/applications/{application}` | `farmer.jobs.applications.update` | F21 | Farmer (job owner) |
 | `POST` | `/farmer/jobs/{job}/bookings` | `farmer.jobs.bookings.store` | F21 | Farmer (job owner) |
 | `PATCH` | `/farmer/jobs/{job}/close` | `farmer.jobs.close` | F20 | Farmer (job owner) |
@@ -307,14 +312,18 @@ File: `routes/modules/jobs.php` · 29 routes
 | `GET` | `/jobs/{job}` | `jobs.show` | F20 | Public (open job dated today or later); job owner for closed and past jobs |
 | `POST` | `/jobs/{job}/applications` | `jobs.applications.store` | F21 | Agricultural worker |
 | `GET` | `/worker/applications` | `worker.applications.index` | F21 | Agricultural worker |
-| `PATCH` | `/worker/applications/{application}` | `worker.applications.update` | F21 | Agricultural worker |
+| `GET` | `/worker/applications/{application}` | `worker.applications.show` | F21 | Applicant, group leader or worker on the roster |
+| `PATCH` | `/worker/applications/{application}` | `worker.applications.update` | F21 | Applicant or group leader |
 | `GET` | `/worker/groups` | `worker.groups.index` | F21 | Agricultural worker |
 | `POST` | `/worker/groups` | `worker.groups.store` | F21 | Agricultural worker |
 | `GET` | `/worker/groups/create` | `worker.groups.create` | F21 | Agricultural worker |
-| `GET` | `/worker/groups/{group}` | `worker.groups.show` | F21 | Agricultural worker |
-| `PUT|PATCH` | `/worker/groups/{group}` | `worker.groups.update` | F21 | Agricultural worker |
-| `DELETE` | `/worker/groups/{group}` | `worker.groups.destroy` | F21 | Agricultural worker |
-| `GET` | `/worker/groups/{group}/edit` | `worker.groups.edit` | F21 | Agricultural worker |
+| `GET` | `/worker/groups/{group}` | `worker.groups.show` | F21 | Group leader, members and invited workers |
+| `PUT|PATCH` | `/worker/groups/{group}` | `worker.groups.update` | F21 | Group leader |
+| `DELETE` | `/worker/groups/{group}` | `worker.groups.destroy` | F21 | Group leader |
+| `GET` | `/worker/groups/{group}/edit` | `worker.groups.edit` | F21 | Group leader |
+| `POST` | `/worker/groups/{group}/members` | `worker.groups.members.store` | F21 | Group leader |
+| `DELETE` | `/worker/groups/{group}/members/{membership}` | `worker.groups.members.destroy` | F21 | Group leader, or the member themself |
+| `PATCH` | `/worker/groups/{group}/membership` | `worker.groups.membership.update` | F21 | The invited worker |
 
 ### 5.8 Farm supplies
 
@@ -322,9 +331,9 @@ File: `routes/modules/shop.php` · 14 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
-| `GET` | `/seller/orders` | `seller.orders.index` | F25 | Agricultural product seller |
-| `GET` | `/seller/orders/{order}` | `seller.orders.show` | F25 | Agricultural product seller |
-| `PATCH` | `/seller/orders/{order}/status` | `seller.orders.status` | F25 | Agricultural product seller |
+| `GET` | `/seller/orders` | `seller.orders.index` | F25, F5 | Agricultural product seller: farm-supply orders received (`filter` as for orders) |
+| `GET` | `/seller/orders/{order}` | `seller.orders.show` | F25, F5 | Agricultural product seller: the order's seller, supply orders only (others 404) |
+| `PATCH` | `/seller/orders/{order}/status` | `seller.orders.status` | F25, F5 | Agricultural product seller: the order's seller (`status`: `processing`, then `completed`); 30 per minute |
 | `GET` | `/seller/products` | `seller.products.index` | F25 | Agricultural product seller (one product: its owner; other sellers get 404) |
 | `POST` | `/seller/products` | `seller.products.store` | F25 | Agricultural product seller (one product: its owner; other sellers get 404) |
 | `GET` | `/seller/products/create` | `seller.products.create` | F25 | Agricultural product seller (one product: its owner; other sellers get 404) |
@@ -335,7 +344,7 @@ File: `routes/modules/shop.php` · 14 routes
 | `GET` | `/shop` | `shop.index` | F25 | Public (published products only; filters `q`, `category`, `min_price`, `max_price`, `in_stock`) |
 | `GET` | `/shop/products/{product}` | `shop.show` | F25 | Public (published products only, otherwise 404) |
 | `GET` | `/shop/products/{product}/photo/{variant}` | `shop.photo` | F25 | Public while the product is published; its seller while hidden; nobody once removed (`variant`: `thumb` or `display`) |
-| `POST` | `/shop/products/{product}/offers` | `shop.offers.store` | F25, F3 | Auth |
+| `POST` | `/shop/products/{product}/offers` | `shop.offers.store` | F25, F3 | Auth, any account except the product's seller (403); published products with bulk offers only (hidden: 404); 10 new offers per minute |
 
 ### 5.9 Administration
 
@@ -405,3 +414,10 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-11-14 | Built the F15 routes (`guidance.soil.index/create/store/show`) with `SoilGuidanceController`; URIs and names unchanged. **Added `guidance.soil.retry`** (`POST /guidance/soil/{record}/retry`: try a failed request again with the same saved observations) and **`guidance.soil.photo`** (`GET /guidance/soil/{record}/photo`: the soil photo is a private file, owner only). All behind `auth`; the Farmer role and ownership are checked by `SoilGuidanceRecordPolicy` (another farmer gets 404). Each new request and each retry calls the Gemini API, so they are limited per account to 5 new requests and 6 retries per minute. The F16 and F17 guidance routes and the `health.index` hub are unchanged and still planned; farmers reach F15 from a dashboard card. | Mehrab (with Claude Code) |
 | 2026-11-15 | Built `health.index` (`GET /health`, public) as a view route (`Route::view`, `resources/views/health/index.blade.php`): a hub linking to F15 soil guidance, F18 vet directory and F19 treatments, with F16 and F17 shown as "Coming soon" until built. URI and name unchanged. | Mehrab (with Claude Code) |
 | 2026-12-02 | Built the F16 routes (`guidance.crop-health.index/create/store/show`) with `CropHealthController`; URIs and names unchanged; all F16 routes are now behind `auth`, with the Farmer role and ownership checked by `CropHealthRecordPolicy`. **Added `guidance.crop-health.retry`** (`POST /guidance/crop-health/{record}/retry`: try a failed check again with the same saved answers and photo), **`guidance.crop-health.photo`** (`GET /guidance/crop-health/{record}/photo`: the private crop photo, owner only) and **`guidance.crop-health.treatment`** (`POST /guidance/crop-health/{record}/treatment`: opens the F19 treatment form with the crop and the farmer's description filled in; F19 unchanged). Corrected the §5.6 route count to 35. | Sajedul (with Claude Code) |
+| 2026-12-03 | Built the F2 routes (`bulk-requests.index/create/store/show/close`, `bulk-requests.bids.store/accept`) with `BulkRequestController` and `BulkRequestBidController`, behind `auth` and per-account throttles; URIs and names unchanged, no route added or removed. **Access column clarified:** "Buyer" meant the request's owner. Any signed-in account can post a request (IA §2 "any signed-in user can buy"); offers need the Farmer role; `bulk-requests.bids.accept` uses scoped binding, so an offer of another request gives 404. `marketplace.index` now has the F2 search filters. | Emon (with Claude Code) |
+| 2026-12-03 | Built the F8 routes `cattle.family-tree` and `cattle.parents.update` with `LineageController`, moved behind `auth` (they were outside it) with the F6 change throttle on the PUT; URIs and names unchanged, no route added or removed. The F6 profile's "Family tree" link lost its Planned badge automatically. | Emon (with Claude Code) |
+| 2026-12-04 | Built the F3 routes `marketplace.offers.store`, `shop.offers.store` and `negotiations.index/show/counter/accept/reject` with `NegotiationController`, behind `auth` with per-account throttles (10 new offers and 30 replies per minute); URIs and names unchanged. **Added `negotiations.withdraw`** (`POST /negotiations/{negotiation}/withdraw`): the author of the latest proposal takes it back, which closes the negotiation (F3 spec §7). `negotiations.reject` is the "Decline offer" reply. The marketplace and shop product pages post real bulk offers; the F5 cart buttons stay planned. A "Price negotiations" card on the dashboard links to `negotiations.index`. | Emon (with Claude Code) |
+| 2026-12-05 | Built the F5 routes `cart.*`, `checkout.show/store`, `orders.index/show/cancel` (`CartController`, `CheckoutController`, `OrderController`) and the received-order routes `farmer.orders.*` (crop orders) and `seller.orders.*` (farm-supply orders, F25) with `ReceivedOrderController`, all behind `auth` with per-account throttles; URIs and names unchanged, no route added or removed. **`checkout.show/store` are now shared with F4:** F5 uses them for the goods review and confirmation (query `seller`+`catalog`, `award` or `agreement`); F4 will add delivery choice and costs to the same page. The marketplace and shop pages post real "Add to cart" forms; F2 award receipts and F3 agreements link to "Review order" / "View order"; the dashboard links to purchases and received orders. `payments.*` (F26) are still planned. | Emon (with Claude Code) |
+| 2026-12-05 | Built the F9 routes `breeding-check.create` and `breeding-check.store` with `BreedingCheckController`, behind `auth` (the POST: Farmer role, 30 per minute); URIs and names unchanged, no route added or removed. The F6 profile's "Breeding check" link now preselects the cow (`?cattle=`) and lost its Planned badge. F7's service routes (`cattle.inseminations.*`, `agent.*`) are still planned: when built, the service form must run the same check (`BreedingCheckService::confirmForRecording`). | Emon (with Claude Code) |
+| 2026-12-04 | Built the F17 routes `guidance.animal-health.index/create/store/show` with `AnimalHealthController`; URIs and names unchanged. **Added `guidance.animal-health.retry`** (`POST …/{record}/retry`: try a failed check again with the same saved answers, 6 per minute), **`guidance.animal-health.treatment`** (`POST …/{record}/treatment`: opens the existing F19 form `treatments.create` with the animal name and the farmer's own description filled in; saves nothing) and **`guidance.animal-health.photo`** (`GET …/{record}/photo`: the animal photo is a private file, owner only). `store` is limited to 5 per minute. All behind `auth`; the Farmer role and ownership are checked by `AnimalHealthRecordPolicy` (another farmer gets 404). These routes sit next to F16's in `routes/modules/health.php`, so expect a text conflict with F16 PR #47 (keep both blocks). | Sajedul (with Claude Code) |
+| 2026-12-05 | Built the F21 routes `jobs.applications.store`, `farmer.jobs.applications.index/update`, `farmer.jobs.bookings.store`, `worker.applications.index/update`, `worker.groups.*` and `bookings.index/show` (`JobApplicationController`, `WorkerGroupController`, `BookingController`), all behind `auth`; URIs and names unchanged. **Added** `farmer.jobs.applications.show` and `worker.applications.show` (one application with its negotiation history), and `worker.groups.members.store`, `worker.groups.members.destroy` and `worker.groups.membership.update` (invite, remove or leave, accept an invitation). Applying and inviting are throttled (10 per minute). The two `{job}/applications/{application}` routes and the member delete use scoped bindings (an id from another job or group is 404). `bookings.cancel` **stays planned**: cancelling is outside F21's agreed scope. | Mehrab (with Claude Code) |
