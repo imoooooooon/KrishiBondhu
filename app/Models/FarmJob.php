@@ -7,13 +7,17 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * A farm job posted by a farmer (F20). Workers search the available ones.
  *
  * "Available" means: status is open AND the work date is today or later (Bangladesh date).
- * A job is never deleted; the farmer closes it. F21 (applications, bookings) will reference farm_jobs.id.
+ * A job is never deleted; the farmer closes it. F21 applications and bookings reference farm_jobs.id.
+ *
+ * Capacity (F21): remaining workers = required_workers - the headcount of its confirmed bookings.
+ * Counted in workers, not in bookings, because one group booking can hold many workers.
  */
 class FarmJob extends Model
 {
@@ -52,6 +56,32 @@ class FarmJob extends Model
     public function farmer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'farmer_id');
+    }
+
+    /** Applications for this job (F21), from single workers and from group leaders. */
+    public function applications(): HasMany
+    {
+        return $this->hasMany(JobApplication::class);
+    }
+
+    /** Confirmed bookings for this job (F21). */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * Workers already booked (F21). Always a fresh SUM from the database: when it decides a booking,
+     * WorkerBookingService calls it on a row it has locked, so no other booking can change it meanwhile.
+     */
+    public function bookedWorkers(): int
+    {
+        return (int) $this->bookings()->where('status', Booking::STATUS_CONFIRMED)->sum('headcount');
+    }
+
+    public function remainingWorkers(): int
+    {
+        return max(0, $this->required_workers - $this->bookedWorkers());
     }
 
     /** Today's date in Bangladesh, as YYYY-MM-DD. */
