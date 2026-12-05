@@ -96,7 +96,7 @@ File: `routes/web.php` · 2 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
-| `GET` | `/` | `home` | — | Public |
+| `GET` | `/` | `home` | — | Public (`HomeController`: the "আজ বাজারে" news slider at the top, issue #71) |
 | `GET` | `/design-system` | `design-system` | — | Public |
 
 ### 5.2 Accounts
@@ -222,7 +222,7 @@ File: `routes/modules/cattle.php` · 33 routes
 
 ### 5.5 Market prices
 
-File: `routes/modules/market-prices.php` · 12 routes
+File: `routes/modules/market-prices.php` · 20 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
@@ -232,12 +232,20 @@ File: `routes/modules/market-prices.php` · 12 routes
 | `PUT|PATCH` | `/contributor/prices/{price}` | `contributor.prices.update` | F11 | Market price contributor (own entry, within 7 days; other contributors get 404) |
 | `DELETE` | `/contributor/prices/{price}` | `contributor.prices.destroy` | F11 | Market price contributor (own entry, within 7 days): **withdraws** (soft delete with a reason), never erases |
 | `GET` | `/contributor/prices/{price}/edit` | `contributor.prices.edit` | F11 | Market price contributor (own entry, within 7 days; other contributors get 404) |
+| `GET` | `/contributor/special-products` | `contributor.special-products.index` | F11 (special products) | Market price contributor (own entries only) |
+| `POST` | `/contributor/special-products` | `contributor.special-products.store` | F11 (special products) | Market price contributor; 10 a minute and 10 a day per account |
+| `GET` | `/contributor/special-products/create` | `contributor.special-products.create` | F11 (special products) | Market price contributor |
+| `PUT|PATCH` | `/contributor/special-products/{special}` | `contributor.special-products.update` | F11 (special products) | Market price contributor (own entry, within 7 days; other contributors get 404) |
+| `DELETE` | `/contributor/special-products/{special}` | `contributor.special-products.destroy` | F11 (special products) | Market price contributor (own entry, within 7 days): **withdraws** (soft delete with a reason), never erases |
+| `GET` | `/contributor/special-products/{special}/edit` | `contributor.special-products.edit` | F11 (special products) | Market price contributor (own entry, within 7 days; other contributors get 404) |
 | `GET` | `/market-prices` | `market-prices.index` | F11 | Public (filters `group`, `item`, `market`, `type`) |
 | `GET` | `/market-prices/compare` | `market-prices.compare` | F13 | Public |
 | `GET` | `/market-prices/trends` | `market-prices.trends` | F14 | Public |
 | `GET` | `/markets` | `markets.index` | F12 | Public (location `lat`+`lng` or `q`; `place`, `day`, `time`, `sort`, `group`) |
 | `GET` | `/markets/map` | `markets.map` | F12 | Public (`group`; optional `lat`+`lng` for the visitor's pin) |
 | `GET` | `/markets/{market}` | `markets.show` | F12 | Public (numeric id; optional location and departure as on `markets.index`) |
+| `GET` | `/special-products/{special}` | `special-products.show` | F11 (special products) | Public (numeric id; withdrawn ones are not found) |
+| `GET` | `/special-products/{special}/photo/{variant}` | `special-products.photo` | F11 (special products) | Public while not withdrawn (`variant`: `thumb` or `display`; private disk, `no-store`) |
 
 ### 5.6 Health
 
@@ -423,3 +431,4 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-12-05 | Built the F21 routes `jobs.applications.store`, `farmer.jobs.applications.index/update`, `farmer.jobs.bookings.store`, `worker.applications.index/update`, `worker.groups.*` and `bookings.index/show` (`JobApplicationController`, `WorkerGroupController`, `BookingController`), all behind `auth`; URIs and names unchanged. **Added** `farmer.jobs.applications.show` and `worker.applications.show` (one application with its negotiation history), and `worker.groups.members.store`, `worker.groups.members.destroy` and `worker.groups.membership.update` (invite, remove or leave, accept an invitation). Applying and inviting are throttled (10 per minute). The two `{job}/applications/{application}` routes and the member delete use scoped bindings (an id from another job or group is 404). `bookings.cancel` **stays planned**: cancelling is outside F21's agreed scope. | Mehrab (with Claude Code) |
 | 2026-12-05 | Built the F12 routes `markets.index`, `markets.map` and `markets.show` with `MarketLocationController`; URIs and names unchanged, no route added or removed. `markets.show` now only matches numeric ids. All three are public, 30 pages a minute per visitor (`throttle:30,1,markets-distance`). Links: Market prices → Nearby markets, and between the list and the map (no home page or header link, Jarif's decision). | Jarif (with Claude Code) |
 | 2026-12-05 | Built the F22 routes `complaints.index/create/store/show` (`ComplaintController`) and `admin.complaints.index/show/update` (`Admin\ComplaintController`), all behind `auth`; URIs and names unchanged, no route added or removed. `complaints.store` is limited to 10 per minute. These are the first built `/admin` routes; the rest of the administration area stays planned. Links: "Report a problem" on the job page (its farmer), application pages and booking pages; "My complaints" on the jobs page; an administrator card on the dashboard. | Mehrab (with Claude Code) |
+| 2026-12-06 | Issue #71 (Jarif): **added 8 routes** for special products, an addition to F11: `contributor.special-products.index/create/store/edit/update/destroy` (`Contributor\SpecialProductController`, behind `auth`, role and ownership checked by `SpecialProductPolicy`; 10 new per minute and per day, 30 changes per minute; `destroy` withdraws) and the public `special-products.show` and `special-products.photo` (`SpecialProductController`). `home` now uses `HomeController` instead of `Route::view` (URI and name unchanged) to show the "আজ বাজারে" news slider. Links: dashboard contributor card and My market prices → My special products; breaking special products appear on `home`, `market-prices.index`, `marketplace.index` and `markets.show`. | Jarif (with Claude Code) |

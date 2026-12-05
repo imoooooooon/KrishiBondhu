@@ -4,6 +4,7 @@
     estimate (clearly marked) and the last update, so an old price is never mistaken for today's.
     The numbers come from MarketPriceService; this view only formats them. Contributors' names are never shown.
     Filters are a plain GET form and links, so they work without JavaScript and can be shared.
+    $specials: breaking special products (issue #71), only the chosen market's when a market is chosen.
 --}}
 @php
     $groupLink = fn (?string $group) => route('market-prices.index', array_filter([
@@ -24,6 +25,9 @@
                 @endif
             </x-slot:actions>
         </x-ui.page-header>
+
+        {{-- Breaking special products (issue #71): unusual products contributors saw in the last 3 days. --}}
+        @include('special-products._breaking-strip')
 
         <nav class="cluster mb-4" aria-label="{{ __('Product groups') }}">
             <x-ui.chip :href="$groupLink(null)" :selected="! isset($filters['group'])">{{ __('All products') }}</x-ui.chip>

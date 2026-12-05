@@ -3,6 +3,7 @@
     Where the market is, and, when the visitor's location is in the URL (from markets.index), the road distance,
     the driving time on clear roads and the journey time with typical traffic. Links to the market's F11 prices
     and to OpenStreetMap (an outside website) for the map and directions. Nothing about the visitor is stored.
+    $specials: special products seen at this market in the last 30 days (issue #71).
 --}}
 @use('App\Models\CropListing')
 @use('App\Services\MarketDistanceService', 'Distance')
@@ -95,6 +96,15 @@
             @endif
             <div><x-ui.button size="md" icon="trending-up" :href="route('market-prices.index', ['market' => $market->id])">{{ __('See prices at this market') }}</x-ui.button></div>
         </x-ui.card>
+
+        {{-- Special products seen at this market in the last 30 days (issue #71). --}}
+        @if ($specials->isNotEmpty())
+            <section class="stack stack-sm mt-6" aria-labelledby="specials-title">
+                <h2 class="t-title-3" id="specials-title">{{ __('Special products at this market') }}</h2>
+                <p class="t-callout t-muted">{{ __('Unusual products contributors saw here in the last :days days.', ['days' => \App\Models\SpecialProduct::MARKET_PAGE_DAYS]) }}</p>
+                @include('special-products._cards')
+            </section>
+        @endif
 
         @if ($distance)
             @include('markets._attribution')

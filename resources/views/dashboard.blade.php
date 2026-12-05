@@ -175,6 +175,8 @@
                     <div class="cluster">
                         <x-ui.button size="md" icon="plus" :href="route('contributor.prices.create')">{{ __('Record a price') }}</x-ui.button>
                         <x-ui.button size="md" variant="secondary" icon="list" :href="route('contributor.prices.index')">{{ __('My market prices') }}</x-ui.button>
+                        {{-- Special products (issue #71): unusual products that become breaking news. --}}
+                        <x-ui.button size="md" variant="secondary" icon="star" :href="route('contributor.special-products.index')">{{ __('My special products') }}</x-ui.button>
                     </div>
                 </x-ui.card>
             @endif
