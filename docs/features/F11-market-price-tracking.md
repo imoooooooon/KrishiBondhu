@@ -21,6 +21,7 @@ so price history is never lost.
 | 2 | Sessions of the day, tomorrow's estimate, all farm products with their units | same routes | Built |
 | 3 | Public page: today, yesterday, change, tomorrow's estimate, last update, filters, recent entries | `market-prices.index` | Built |
 | 4 | Correct (logged) or withdraw (kept, hidden) own entries within 7 days; dashboard card | `contributor.prices.edit/update/destroy` (destroy is new) | Built |
+| Addition (issue #71) | **Special products** (unusual products seen at a market, breaking news for 3 days) and the landing page "আজ বাজারে" slider built from F11 prices: see §8 | `contributor.special-products.*`, `special-products.show/photo`; `home` | Built |
 
 Not F11: comparison across markets (F13, `market-prices.compare`), trends and charts over a time period (F14,
 `market-prices.trends`), maps, coordinates and distance (F12, `markets.*`, built on 2026-12-05: see
@@ -149,3 +150,84 @@ Not F11: comparison across markets (F13, `market-prices.compare`), trends and ch
   11 more tests (74 F11 tests).
 - **Manual checks** (2026-11-14): Jarif checked the contributor pages, the dashboard card, corrections, withdrawals
   and the public page in light and dark, English and Bangla, and at phone width: all working.
+
+## 8. Special products and "আজ বাজারে" (issue #71, 2026-12-06)
+
+An addition to F11 that Jarif asked for, so visitors see what is new and surprising at the markets (and so the faculty
+demo can show "hot" market news). Issue [#71](https://github.com/imoooooooon/KrishiBondhu/issues/71), Sprint 3.
+
+### 8.1 Decisions (agreed with Jarif)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| S1 | A **special product** is something unusual a market price contributor saw at a market (a 30 kg hilsa at Mawa Ghat, camel meat at ৳5,000 a kg): a headline they write (Bangla or English), what it is, the price per unit (kg, piece, litre or dozen), the market, the day, an optional story and an **optional photo**. It may be linked to an F11 product, so its page shows the usual price there. | Jarif: real market news, from the database, not invented. |
+| S2 | It is **breaking news for 3 days**, counting the day it was seen (today and the 2 days before), then keeps its own page without the badge. | Jarif chose 3 days. |
+| S3 | Only market price contributors record them, seen **today or yesterday** (Dhaka), at most **10 a day** each; correct or withdraw for **7 days**, like prices. The market and day cannot be corrected (withdraw and record again). | Same trust rules as F11 prices; news must be fresh. |
+| S4 | Up to **৳10 crore** per unit (exact DECIMAL(12,2)). | A famous Eid bull sold per piece costs tens of lakhs. |
+| S5 | The contributor's name is never shown publicly. | As for F11 prices. |
+| S6 | **Mawa Ghat** (মাওয়া ঘাট, Louhajang, Munshiganj, 23.477900, 90.253710, checked on OpenStreetMap) added as a 9th market. | Jarif: the hilsa ghat on the Padma. |
+| S7 | The landing page opens with a **"আজ বাজারে" (Today in the markets) slider**: breaking special products first, then today's highlights built from real data (§8.3). With no data it is hidden and the page is unchanged. | Jarif asked for a fun, real-data news slider instead of a feature slider. |
+| S8 | **No stock photos.** A slide or card without a contributor's photo shows a tinted placeholder with an icon. Autoplay moves every 6 seconds through the slides **once** and stops; Pause/Play, arrows, dots, keys and swipe; off for reduced motion and low-data mode; works without JavaScript (scroll-snap). | Design system §6 and §7 (no stock images, no looping animation). |
+| S9 | Breaking special products are also shown on the market prices page (only the chosen market's when filtered), the crop marketplace, and each market's page (last 30 days); contributors reach theirs from the dashboard and My market prices. | Jarif: shown to all users where they look at markets. |
+
+### 8.2 Rules
+
+- Price: a plain number, more than 0 and at most 100,000,000, at most 2 decimals; Bangla digits accepted; compared
+  exactly (brick/math). Headline 5–80 characters, product 2–60, story up to 300.
+- Same form sent twice (`submission_token`) records one special product; a resent form does not count towards the
+  daily limit. 10 forms a minute per account.
+- Corrections lock the row and compare `version`: a change from an old tab is refused with a 409 page. Saving without
+  a change is refused.
+- Photo: JPG or PNG up to 5 MB and 6000 px a side, re-encoded by F1's `CropListingPhotoService` (metadata removed),
+  stored privately in `special-product-photos/`, sent by `special-products.photo` (`no-store`). A new photo replaces
+  the old one after the save commits; a failed or stale save deletes its own upload.
+- Withdraw: soft delete with a reason (CHECK), kept in the database; the page, photo and every card disappear.
+- The usual price on its page: the latest **actual retail** F11 price of the linked product at that market in the last
+  30 days.
+
+### 8.3 "আজ বাজারে" highlights (`HomeHighlightsService`)
+
+Only today's (Dhaka) **actual retail** prices count; estimates and withdrawn entries never count as prices. Each item
+appears only when its data exists, and links to the page behind it.
+
+| Item | Rule | Link |
+| --- | --- | --- |
+| King | Highest price **per kg** today (litres and dozens are not compared with kg) | That product at that market |
+| Cheapest | The product priced at the most markets today (at least 2; a tie goes to the first in the product list) and its cheapest market | That product at every market |
+| Biggest change | Largest rise or fall since yesterday at the same market, at least **5%** (the same exact change as the price page) | That product at that market |
+| Tomorrow's guess | The latest retail estimate for tomorrow, badged "Tomorrow's estimate" | That product at that market |
+| Crop lots | Lots published today on the marketplace, otherwise all lots for sale | `marketplace.index` |
+| Farm jobs | Open jobs whose work date has not passed | `jobs.index` |
+
+### 8.4 Database
+
+| Change | Detail |
+| --- | --- |
+| Migration `2026_12_06_400000_add_mawa_ghat_to_markets` | Inserts Mawa Ghat with its coordinates (skipped if it exists). `down()` fails on purpose once prices or special products use it. |
+| Migration `2026_12_06_400001_create_special_products_table` | `market_id`, `contributor_id` (restrict FKs), `title` (80), `product_name` (60), `item_code` (nullable), `unit_price` DECIMAL(12,2), `unit`, `seen_on` DATE, `story` (300), photo paths and size, `submission_token` (unique UUID), `version`, `withdrawal_reason`, `deleted_at`, timestamps. CHECKs: price range, unit list, photo paths both or neither, withdrawn needs a reason. Indexes: (`seen_on`, `deleted_at`), (`contributor_id`, `created_at`). |
+
+### 8.5 Code map
+
+| Layer | Files |
+| --- | --- |
+| Model / factory | `SpecialProduct` (`breaking`, `seenWithin`, `atMarket` scopes; constants for every limit), `SpecialProductFactory` |
+| Policy | `SpecialProductPolicy` |
+| Validation | `app/Http/Requests/SpecialProducts/` (`Store…`, `Update…`, `Withdraw…`) |
+| Business rules | `SpecialProductService` (record, correct, withdraw, photos), `HomeHighlightsService`, `MarketPriceService::todaysPrices()` |
+| Controllers | `Contributor\SpecialProductController`, `SpecialProductController` (page, photo), `HomeController`; `SpecialProductConflictException` (409); one line each in `MarketPriceController`, `MarketLocationController`, `MarketplaceController` |
+| Views | `resources/views/contributor/special-products/`, `resources/views/special-products/` (`show`, `_cards`, `_breaking-strip`, `_news-slider`); includes in `home`, `market-prices/index`, `marketplace/index`, `markets/show`, `dashboard` |
+| Browser | `public/css/special-products.css`, `public/css/home-news.css`, `public/js/home-news.js` |
+| Tests | `tests/Feature/SpecialProducts/` (55 tests) |
+
+### 8.6 Implementation record
+
+- **Slice 1** (2026-12-06, commit `32bdeab`, branch `jarif/home-breaking-news`): Mawa Ghat, special products, the
+  contributor and public pages, the market pages and the dashboard link. Built with Claude Code at Jarif's request
+  (see [ai-usage.md](../ai-usage.md)). The F11 and F12 tests that counted 8 markets now count 9.
+- **Slice 2** (2026-12-06, commit `890e387`): the "আজ বাজারে" slider with the highlights, and the marketplace strip.
+  Jarif asked for the highlights to slide with the breaking news after first testing the slider without them.
+- **Slice 3** (2026-12-06): this section, [IA.md](../IA.md), [srs.md](../srs.md), the F12 spec,
+  [ai-usage.md](../ai-usage.md) and [demo-assets.md](../demo-assets.md).
+- **Manual checks** (2026-12-06): Jarif checked the contributor pages, the public page, the market pages, the
+  marketplace, the dashboard and the slider locally: all working.
+
