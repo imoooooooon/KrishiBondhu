@@ -241,7 +241,7 @@ File: `routes/modules/market-prices.php` · 12 routes
 
 ### 5.6 Health
 
-File: `routes/modules/health.php` · 31 routes
+File: `routes/modules/health.php` · 38 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
@@ -255,7 +255,10 @@ File: `routes/modules/health.php` · 31 routes
 | `GET` | `/guidance/crop-health` | `guidance.crop-health.index` | F16 | Farmer |
 | `POST` | `/guidance/crop-health` | `guidance.crop-health.store` | F16 | Farmer |
 | `GET` | `/guidance/crop-health/create` | `guidance.crop-health.create` | F16 | Farmer |
-| `GET` | `/guidance/crop-health/{record}` | `guidance.crop-health.show` | F16 | Farmer |
+| `GET` | `/guidance/crop-health/{record}` | `guidance.crop-health.show` | F16 | Farmer (owner) |
+| `GET` | `/guidance/crop-health/{record}/photo` | `guidance.crop-health.photo` | F16 | Farmer (owner) |
+| `POST` | `/guidance/crop-health/{record}/retry` | `guidance.crop-health.retry` | F16 | Farmer (owner) |
+| `POST` | `/guidance/crop-health/{record}/treatment` | `guidance.crop-health.treatment` | F16 → F19 | Farmer (owner) |
 | `GET` | `/guidance/soil` | `guidance.soil.index` | F15 | Farmer |
 | `POST` | `/guidance/soil` | `guidance.soil.store` | F15 | Farmer |
 | `GET` | `/guidance/soil/create` | `guidance.soil.create` | F15 | Farmer |
@@ -410,6 +413,7 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-11-14 | Built the F11 routes `market-prices.index` (`MarketPriceController`) and `contributor.prices.index/create/store` (`Contributor\MarketPriceController`); URIs and names unchanged. `/contributor/prices/*` is behind `auth`; the contributor role is checked by `MarketPricePolicy`; 20 new prices per minute per account. `contributor.prices.edit/update` and the **new** `contributor.prices.destroy` (`DELETE /contributor/prices/{price}`, which withdraws an entry: soft delete with a reason, never erased) are built too. `market-prices.compare` (F13), `market-prices.trends` (F14) and `markets.*` (F12) are still planned. | Jarif (with Claude Code) |
 | 2026-11-14 | Built the F15 routes (`guidance.soil.index/create/store/show`) with `SoilGuidanceController`; URIs and names unchanged. **Added `guidance.soil.retry`** (`POST /guidance/soil/{record}/retry`: try a failed request again with the same saved observations) and **`guidance.soil.photo`** (`GET /guidance/soil/{record}/photo`: the soil photo is a private file, owner only). All behind `auth`; the Farmer role and ownership are checked by `SoilGuidanceRecordPolicy` (another farmer gets 404). Each new request and each retry calls the Gemini API, so they are limited per account to 5 new requests and 6 retries per minute. The F16 and F17 guidance routes and the `health.index` hub are unchanged and still planned; farmers reach F15 from a dashboard card. | Mehrab (with Claude Code) |
 | 2026-11-15 | Built `health.index` (`GET /health`, public) as a view route (`Route::view`, `resources/views/health/index.blade.php`): a hub linking to F15 soil guidance, F18 vet directory and F19 treatments, with F16 and F17 shown as "Coming soon" until built. URI and name unchanged. | Mehrab (with Claude Code) |
+| 2026-12-02 | Built the F16 routes (`guidance.crop-health.index/create/store/show`) with `CropHealthController`; URIs and names unchanged; all F16 routes are now behind `auth`, with the Farmer role and ownership checked by `CropHealthRecordPolicy`. **Added `guidance.crop-health.retry`** (`POST /guidance/crop-health/{record}/retry`: try a failed check again with the same saved answers and photo), **`guidance.crop-health.photo`** (`GET /guidance/crop-health/{record}/photo`: the private crop photo, owner only) and **`guidance.crop-health.treatment`** (`POST /guidance/crop-health/{record}/treatment`: opens the F19 treatment form with the crop and the farmer's description filled in; F19 unchanged). Corrected the §5.6 route count to 35. | Sajedul (with Claude Code) |
 | 2026-12-03 | Built the F2 routes (`bulk-requests.index/create/store/show/close`, `bulk-requests.bids.store/accept`) with `BulkRequestController` and `BulkRequestBidController`, behind `auth` and per-account throttles; URIs and names unchanged, no route added or removed. **Access column clarified:** "Buyer" meant the request's owner. Any signed-in account can post a request (IA §2 "any signed-in user can buy"); offers need the Farmer role; `bulk-requests.bids.accept` uses scoped binding, so an offer of another request gives 404. `marketplace.index` now has the F2 search filters. | Emon (with Claude Code) |
 | 2026-12-03 | Built the F8 routes `cattle.family-tree` and `cattle.parents.update` with `LineageController`, moved behind `auth` (they were outside it) with the F6 change throttle on the PUT; URIs and names unchanged, no route added or removed. The F6 profile's "Family tree" link lost its Planned badge automatically. | Emon (with Claude Code) |
 | 2026-12-04 | Built the F3 routes `marketplace.offers.store`, `shop.offers.store` and `negotiations.index/show/counter/accept/reject` with `NegotiationController`, behind `auth` with per-account throttles (10 new offers and 30 replies per minute); URIs and names unchanged. **Added `negotiations.withdraw`** (`POST /negotiations/{negotiation}/withdraw`): the author of the latest proposal takes it back, which closes the negotiation (F3 spec §7). `negotiations.reject` is the "Decline offer" reply. The marketplace and shop product pages post real bulk offers; the F5 cart buttons stay planned. A "Price negotiations" card on the dashboard links to `negotiations.index`. | Emon (with Claude Code) |
