@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Contributor\MarketPriceController;
+use App\Http\Controllers\MarketLocationController;
 use App\Http\Controllers\MarketPriceController as PublicMarketPriceController;
 use App\Http\Controllers\PlannedController;
 use Illuminate\Support\Facades\Route;
@@ -16,10 +17,13 @@ Route::get('/market-prices', [PublicMarketPriceController::class, 'index'])->nam
 Route::get('/market-prices/compare', PlannedController::class)->name('market-prices.compare');
 Route::get('/market-prices/trends', PlannedController::class)->name('market-prices.trends');
 
-// Markets and distance (public) — F12. "map" must stay above {market}.
-Route::get('/markets', PlannedController::class)->name('markets.index');
+// Markets and distance (public) — F12. "map" must stay above {market}. The two pages may call the free OpenStreetMap
+// services (OSRM routes, Nominatim place search), so each visitor gets 30 pages a minute.
+Route::get('/markets', [MarketLocationController::class, 'index'])
+    ->middleware('throttle:30,1,markets-distance')->name('markets.index');
 Route::get('/markets/map', PlannedController::class)->name('markets.map');
-Route::get('/markets/{market}', PlannedController::class)->name('markets.show');
+Route::get('/markets/{market}', [MarketLocationController::class, 'show'])->whereNumber('market')
+    ->middleware('throttle:30,1,markets-distance')->name('markets.show');
 
 // Contributor price entry — F11. Signed in here; the contributor role, ownership and the 7-day correction window are
 // checked by MarketPricePolicy. History is kept: "destroy" withdraws an entry (soft delete with a reason), it never

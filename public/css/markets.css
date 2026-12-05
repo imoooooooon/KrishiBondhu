@@ -1,0 +1,7 @@
+/* F12: market locations and distances (markets.index, markets.show). Tokens only: see public/css/tokens.css. */
+html:not(.js) .js-only { display: none !important; }
+
+.markets-distance { display: grid; justify-items: end; text-align: end; color: var(--fg); }
+.markets-inline-icon { display: flex; align-items: center; gap: var(--space-2); }
+.markets-inline-icon svg { flex: none; }
+.markets-departure { --grid-min: 180px; }

@@ -16,11 +16,13 @@
     <div class="container">
         <x-ui.page-header :title="__('Market prices')"
             :subtitle="__('Local prices entered by market price contributors: today, yesterday and an estimate for tomorrow. Vegetable and fish prices can change during the day.')">
-            @if ($isContributor)
-                <x-slot:actions>
+            <x-slot:actions>
+                {{-- F12: how far each market is from the visitor. --}}
+                <x-ui.button size="md" variant="secondary" icon="map-pin" :href="route('markets.index')">{{ __('Nearby markets') }}</x-ui.button>
+                @if ($isContributor)
                     <x-ui.button size="md" icon="plus" :href="route('contributor.prices.create')">{{ __('Record a price') }}</x-ui.button>
-                </x-slot:actions>
-            @endif
+                @endif
+            </x-slot:actions>
         </x-ui.page-header>
 
         <nav class="cluster mb-4" aria-label="{{ __('Product groups') }}">
