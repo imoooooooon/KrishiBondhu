@@ -293,10 +293,10 @@ File: `routes/modules/jobs.php` · 34 routes
 | `GET` | `/bookings` | `bookings.index` | F21 | Auth (farmer, applicant or booked worker) |
 | `GET` | `/bookings/{booking}` | `bookings.show` | F21 | Auth (farmer, applicant or booked worker) |
 | `POST` | `/bookings/{booking}/cancel` | `bookings.cancel` | F21 | Planned: cancelling a confirmed booking is outside F21's agreed scope |
-| `GET` | `/complaints` | `complaints.index` | F22 | Farmer or agricultural worker |
-| `POST` | `/complaints` | `complaints.store` | F22 | Farmer or agricultural worker |
-| `GET` | `/complaints/create` | `complaints.create` | F22 | Farmer or agricultural worker |
-| `GET` | `/complaints/{complaint}` | `complaints.show` | F22 | Farmer or agricultural worker |
+| `GET` | `/complaints` | `complaints.index` | F22 | Auth (only one's own complaints) |
+| `POST` | `/complaints` | `complaints.store` | F22 | Auth (the job's farmer, an applicant or roster worker of the job, or a party to the booking; 10 per minute) |
+| `GET` | `/complaints/create` | `complaints.create` | F22 | Auth (same rule as `complaints.store`; `?job=` or `?booking=`) |
+| `GET` | `/complaints/{complaint}` | `complaints.show` | F22 | Auth (the complainant only; others 404) |
 | `GET` | `/farmer/jobs` | `farmer.jobs.index` | F20 | Farmer |
 | `POST` | `/farmer/jobs` | `farmer.jobs.store` | F20 | Farmer |
 | `GET` | `/farmer/jobs/create` | `farmer.jobs.create` | F20 | Farmer |
@@ -354,9 +354,9 @@ File: `routes/modules/admin.php` · 16 routes
 | --- | --- | --- | --- | --- |
 | `GET` | `/admin` | `admin.dashboard` | Administration (SRS §2.2) | Administrator |
 | `GET` | `/admin/activity` | `admin.activity` | Administration (SRS §2.2) | Administrator |
-| `GET` | `/admin/complaints` | `admin.complaints.index` | F22 | Administrator |
-| `GET` | `/admin/complaints/{complaint}` | `admin.complaints.show` | F22 | Administrator |
-| `PATCH` | `/admin/complaints/{complaint}` | `admin.complaints.update` | F22 | Administrator |
+| `GET` | `/admin/complaints` | `admin.complaints.index` | F22 | Administrator (complaints they are involved in are left out) |
+| `GET` | `/admin/complaints/{complaint}` | `admin.complaints.show` | F22 | Administrator not involved in the complaint or its job |
+| `PATCH` | `/admin/complaints/{complaint}` | `admin.complaints.update` | F22 | Administrator not involved in the complaint or its job |
 | `GET` | `/admin/listings` | `admin.listings.index` | Administration (SRS §2.2) | Administrator |
 | `PATCH` | `/admin/listings/{listing}` | `admin.listings.update` | Administration (SRS §2.2) | Administrator |
 | `GET` | `/admin/markets` | `admin.markets.index` | Supports F11, F12 | Administrator |
@@ -422,3 +422,4 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-12-04 | Built the F17 routes `guidance.animal-health.index/create/store/show` with `AnimalHealthController`; URIs and names unchanged. **Added `guidance.animal-health.retry`** (`POST …/{record}/retry`: try a failed check again with the same saved answers, 6 per minute), **`guidance.animal-health.treatment`** (`POST …/{record}/treatment`: opens the existing F19 form `treatments.create` with the animal name and the farmer's own description filled in; saves nothing) and **`guidance.animal-health.photo`** (`GET …/{record}/photo`: the animal photo is a private file, owner only). `store` is limited to 5 per minute. All behind `auth`; the Farmer role and ownership are checked by `AnimalHealthRecordPolicy` (another farmer gets 404). These routes sit next to F16's in `routes/modules/health.php`, so expect a text conflict with F16 PR #47 (keep both blocks). | Sajedul (with Claude Code) |
 | 2026-12-05 | Built the F21 routes `jobs.applications.store`, `farmer.jobs.applications.index/update`, `farmer.jobs.bookings.store`, `worker.applications.index/update`, `worker.groups.*` and `bookings.index/show` (`JobApplicationController`, `WorkerGroupController`, `BookingController`), all behind `auth`; URIs and names unchanged. **Added** `farmer.jobs.applications.show` and `worker.applications.show` (one application with its negotiation history), and `worker.groups.members.store`, `worker.groups.members.destroy` and `worker.groups.membership.update` (invite, remove or leave, accept an invitation). Applying and inviting are throttled (10 per minute). The two `{job}/applications/{application}` routes and the member delete use scoped bindings (an id from another job or group is 404). `bookings.cancel` **stays planned**: cancelling is outside F21's agreed scope. | Mehrab (with Claude Code) |
 | 2026-12-05 | Built the F12 routes `markets.index`, `markets.map` and `markets.show` with `MarketLocationController`; URIs and names unchanged, no route added or removed. `markets.show` now only matches numeric ids. All three are public, 30 pages a minute per visitor (`throttle:30,1,markets-distance`). Links: Market prices → Nearby markets, and between the list and the map (no home page or header link, Jarif's decision). | Jarif (with Claude Code) |
+| 2026-12-05 | Built the F22 routes `complaints.index/create/store/show` (`ComplaintController`) and `admin.complaints.index/show/update` (`Admin\ComplaintController`), all behind `auth`; URIs and names unchanged, no route added or removed. `complaints.store` is limited to 10 per minute. These are the first built `/admin` routes; the rest of the administration area stays planned. Links: "Report a problem" on the job page (its farmer), application pages and booking pages; "My complaints" on the jobs page; an administrator card on the dashboard. | Mehrab (with Claude Code) |
