@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
  * Spec: docs/features/F12-market-location-distance.md.
  * - search(): a typed place ("Shibganj, Bogura", "মহাস্থান") to coordinates, limited to Bangladesh.
  * - nameOf(): a position from "Use my location" to the name of its area ("Gulshan, Dhaka"), for the place box.
+ * - locate(): both together, for a location form (F12's market pages and F13's price comparison).
  *
  * Nominatim's usage policy is followed here:
  * - at most 1 request per second for the whole website (a shared rate limiter);
@@ -32,6 +33,40 @@ class PlaceSearchService
 
     /** Nominatim's detail level for nameOf(): 14 is a neighbourhood or suburb. */
     private const AREA_ZOOM = 14;
+
+    /**
+     * Where the visitor is, for a location form (F12's market pages, F13's comparison): the coordinates from the URL,
+     * or the result of searching the typed place. A search with several results asks the visitor to choose one; with
+     * one result it is used straight away. placeName is what the place box shows: the found place, the chosen place,
+     * or (with $nameTheArea) the name of the area around a position sent by "Use my location".
+     *
+     * @param  array{0: float, 1: float}|null  $coordinates
+     * @return array{coordinates: array{0: float, 1: float}|null, placeName: string|null, query: string|null, choices: list<array<string, mixed>>|null, searchFailed: bool}
+     */
+    public function locate(?string $query, ?array $coordinates, ?string $placeName, bool $nameTheArea = false): array
+    {
+        $result = ['coordinates' => $coordinates, 'placeName' => $placeName, 'query' => $query, 'choices' => null, 'searchFailed' => false];
+
+        if ($query === null) {
+            if ($nameTheArea && $coordinates !== null && $placeName === null) {
+                $result['placeName'] = $this->nameOf(...$coordinates) ?? __('your current location');
+            }
+
+            return $result;
+        }
+
+        $found = $this->search($query);
+        if ($found === null) {
+            $result['searchFailed'] = true;
+        } elseif (count($found) === 1) {
+            $result['coordinates'] = [$found[0]['latitude'], $found[0]['longitude']];
+            $result['placeName'] = $found[0]['label'];
+        } else {
+            $result['choices'] = $found; // none, or several to choose from
+        }
+
+        return $result;
+    }
 
     /**
      * The places found (maybe none), or null when the search service is unavailable or busy.

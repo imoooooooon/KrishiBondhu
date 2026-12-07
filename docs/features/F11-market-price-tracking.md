@@ -23,11 +23,12 @@ so price history is never lost.
 | 4 | Correct (logged) or withdraw (kept, hidden) own entries within 7 days; dashboard card | `contributor.prices.edit/update/destroy` (destroy is new) | Built |
 | Addition (issue #71) | **Special products** (unusual products seen at a market, breaking news for 3 days) and the landing page "আজ বাজারে" slider built from F11 prices: see §8 | `contributor.special-products.*`, `special-products.show/photo`; `home` | Built |
 
-Not F11: comparison across markets (F13, `market-prices.compare`), trends and charts over a time period (F14,
+Not F11: comparison across markets (F13, `market-prices.compare`, built on 2026-12-08: see
+[F13-market-price-comparison.md](F13-market-price-comparison.md)), trends and charts over a time period (F14,
 `market-prices.trends`), maps, coordinates and distance (F12, `markets.*`, built on 2026-12-05: see
 [F12-market-location-distance.md](F12-market-location-distance.md)), and market administration
-(`admin.markets.*`). The F13, F14 and admin routes stay on `PlannedController`. Jarif will build F12 and F13 next, including the
-"which market pays the most after transport" calculation for sellers; that is not part of F11.
+(`admin.markets.*`). The F14 and admin routes stay on `PlannedController`. The "which market pays the most after
+transport" calculation is F13's, not part of F11.
 
 ## 2. Decisions (agreed with Jarif, 2026-11-14)
 

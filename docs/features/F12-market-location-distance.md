@@ -96,7 +96,7 @@ No new table. What a market trades is read from `market_prices` (one query).
 | --- | --- |
 | Routes | `routes/modules/market-prices.php` (`markets.index`, `markets.map`, `markets.show`) |
 | Controller | `app/Http/Controllers/MarketLocationController.php` |
-| Request | `app/Http/Requests/Markets/NearbyMarketsRequest.php` |
+| Request | `app/Http/Requests/Markets/NearbyMarketsRequest.php`; the location rules in `ChoosesLocation.php` (shared with F13) |
 | Distances, traffic | `app/Services/MarketDistanceService.php` |
 | Place search, area names | `app/Services/PlaceSearchService.php` |
 | What markets trade | `MarketPriceService::groupsByMarket()` (F11's service) |
@@ -112,6 +112,9 @@ No new table. What a market trades is read from `market_prices` (one query).
   `by_road`, `km`, `clear_minutes`, `traffic_minutes` (null when `by_road` is false) and `period`.
 - A straight-line distance (`by_road` false) is not a road distance: say so if it is used for a transport cost.
 - Use `MarketPriceService::groupsByMarket()` for what a market trades; F11 §6 still applies to prices.
+- F13 (built 2026-12-08) shares the location fields (`ChoosesLocation`) and the place lookup
+  (`PlaceSearchService::locate()`) with F12: a change to either changes both features. See
+  [F13-market-price-comparison.md](F13-market-price-comparison.md).
 
 ## 7. Limits
 
