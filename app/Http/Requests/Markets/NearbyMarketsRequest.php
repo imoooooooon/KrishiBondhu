@@ -7,7 +7,6 @@ use App\Models\MarketPrice;
 use App\Services\MarketDistanceService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -24,7 +23,7 @@ use Illuminate\Validation\Rule;
  */
 class NearbyMarketsRequest extends FormRequest
 {
-    use NormalisesBanglaDigits;
+    use ChoosesLocation, NormalisesBanglaDigits;
 
     /** A box around Bangladesh: south, north, west, east. */
     public const BANGLADESH = ['south' => 20.5, 'north' => 26.7, 'west' => 87.9, 'east' => 92.8];
@@ -39,13 +38,7 @@ class NearbyMarketsRequest extends FormRequest
 
     public function rules(): array
     {
-        $box = self::BANGLADESH;
-
-        return [
-            'lat' => ['nullable', 'required_with:lng', 'numeric', 'between:'.$box['south'].','.$box['north']],
-            'lng' => ['nullable', 'required_with:lat', 'numeric', 'between:'.$box['west'].','.$box['east']],
-            'q' => ['nullable', 'string', 'max:120'], // as long as a place name, which the box may show
-            'place' => ['nullable', 'string', 'max:120'],
+        return $this->locationRules() + [
             'day' => ['nullable', Rule::in(['today', 'tomorrow'])],
             'time' => ['nullable', 'date_format:H:i'],
             'sort' => ['nullable', Rule::in(MarketDistanceService::SORTS)],
@@ -55,50 +48,17 @@ class NearbyMarketsRequest extends FormRequest
 
     public function messages(): array
     {
-        return [
-            'lat.between' => __('This location is outside Bangladesh. Markets can only be found from places in Bangladesh.'),
-            'lng.between' => __('This location is outside Bangladesh. Markets can only be found from places in Bangladesh.'),
-        ];
+        return $this->locationMessages();
     }
 
     public function attributes(): array
     {
-        return [
-            'lat' => __('latitude'),
-            'lng' => __('longitude'),
-            'q' => __('place'),
-            'place' => __('place name'),
+        return $this->locationAttributes() + [
             'day' => __('day'),
             'time' => __('departure time'),
             'sort' => __('order'),
             'group' => __('product group'),
         ];
-    }
-
-    /** The typed place to search for, or null: empty, or still the name of the location in use. */
-    public function placeQuery(): ?string
-    {
-        $query = Str::squish((string) $this->validated('q'));
-        $unchanged = $this->validated('lat') !== null && $query === Str::squish((string) $this->validated('place'));
-
-        return $query === '' || $unchanged ? null : $query;
-    }
-
-    /** @return array{0: float, 1: float}|null [latitude, longitude], when a typed place is not waiting to be searched */
-    public function coordinates(): ?array
-    {
-        if ($this->placeQuery() !== null || $this->validated('lat') === null) {
-            return null;
-        }
-
-        return [(float) $this->validated('lat'), (float) $this->validated('lng')];
-    }
-
-    public function placeName(): ?string
-    {
-        $name = Str::squish((string) $this->validated('place'));
-
-        return $name === '' ? null : $name;
     }
 
     public function departure(): CarbonImmutable

@@ -12,3 +12,6 @@ html:not(.js) .js-only { display: none !important; }
 /* The visitor's pin. CSS wins over the colours Leaflet writes on the SVG circle. */
 .markets-map__you { stroke: var(--surface); stroke-width: 3px; fill: var(--accent); fill-opacity: 1; }
 .markets-map__popup { display: grid; gap: var(--space-1); }
+
+/* F13 price comparison: "Compare" lands on the results (#results), clear of the sticky site header. */
+.compare-results { scroll-margin-top: calc(var(--header-height) + var(--space-4)); }

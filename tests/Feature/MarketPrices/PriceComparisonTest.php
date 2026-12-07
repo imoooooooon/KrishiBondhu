@@ -238,6 +238,111 @@ class PriceComparisonTest extends TestCase
         $this->get(route('market-prices.trends'))->assertOk()->assertSee('market-prices.trends');
     }
 
+    /** Slice 2: Highest / Lowest marks and the exact gap from the best price */
+    public function test_selling_marks_highest_and_lowest_and_shows_each_gap_from_the_best_price(): void
+    {
+        $this->price('Shyambazar', 'potato', '31.50');
+        $this->price('Kawran Bazar', 'potato', '28.00');
+        $this->price('Mohasthan Hat', 'potato', '22.00');
+
+        // 31.50 is best; 3.50 / 31.50 = 11.11% and 9.50 / 31.50 = 30.16%, one decimal, half up.
+        $this->compare(['item' => 'potato', 'mode' => 'sell'])->assertOk()
+            ->assertSee('Compared with the best')
+            ->assertSeeInOrder(['Shyambazar', '31.50', 'Highest', 'Best price',
+                'Kawran Bazar', '28.00', '৳ 3.50 less (11.1%)',
+                'Mohasthan Hat', '22.00', 'Lowest', '৳ 9.50 less (30.2%)']);
+    }
+
+    public function test_buying_measures_the_gap_from_the_cheapest_price(): void
+    {
+        $this->price('Jatrabari', 'potato', '26.00', ['price_type' => 'retail']);
+        $this->price('Kawran Bazar', 'potato', '30.00', ['price_type' => 'retail']);
+        $this->price('Shyambazar', 'potato', '39.00', ['price_type' => 'retail']);
+
+        $this->compare(['item' => 'potato', 'mode' => 'buy'])->assertOk()
+            ->assertSeeInOrder(['Jatrabari', '26.00', 'Lowest', 'Best price',
+                'Kawran Bazar', '30.00', '৳ 4.00 more (15.4%)',
+                'Shyambazar', '39.00', 'Highest', '৳ 13.00 more (50.0%)']);
+    }
+
+    public function test_the_gap_is_exact_decimal_arithmetic_rounded_half_up(): void
+    {
+        $this->price('Kawran Bazar', 'rice_fine', '40.00');
+        $this->price('Jatrabari', 'rice_fine', '39.98'); // 0.02 / 40 = 0.05% exactly: half up gives 0.1
+
+        $this->compare(['item' => 'rice_fine', 'mode' => 'sell'])->assertOk()->assertSee('৳ 0.02 less (0.1%)');
+    }
+
+    public function test_equal_prices_are_all_best_and_are_not_marked_highest_or_lowest(): void
+    {
+        $this->price('Kawran Bazar', 'potato', '28.00');
+        $this->price('Jatrabari', 'potato', '28.00');
+
+        $page = $this->compare(['item' => 'potato'])->assertOk();
+        $this->assertSame(2, substr_count($page->getContent(), 'Best price'));
+        $page->assertDontSee('Highest')->assertDontSee('Lowest');
+
+        // A tie at the top: both get the mark.
+        $this->price('Mohasthan Hat', 'potato', '20.00');
+        $page = $this->compare(['item' => 'potato'])->assertOk();
+        $this->assertSame(2, substr_count($page->getContent(), 'Highest'));
+        $this->assertSame(1, substr_count($page->getContent(), 'Lowest'));
+    }
+
+    public function test_older_unranked_prices_are_not_compared(): void
+    {
+        $this->price('Kawran Bazar', 'potato', '30.00');
+        $this->price('Jatrabari', 'potato', '20.00', ['price_date' => $this->daysFromToday(-10)]);
+
+        $this->compare(['item' => 'potato'])->assertOk()
+            ->assertSee('Markets with an older price (not ranked)')->assertSee('Best price')
+            ->assertDontSee('less (')->assertDontSee('Lowest');
+    }
+
+    public function test_each_market_links_to_its_page_and_to_this_products_price_history_there(): void
+    {
+        $kawran = $this->market('Kawran Bazar');
+        $jatrabari = $this->market('Jatrabari');
+        $this->price('Kawran Bazar', 'potato', '30.00');
+        $this->price('Jatrabari', 'potato', '25.00', ['price_date' => $this->daysFromToday(-10)]); // older list too
+
+        $this->compare(['item' => 'potato'])->assertOk()
+            ->assertSee(route('markets.show', $kawran))
+            ->assertSee(route('market-prices.index', ['item' => 'potato', 'market' => $kawran->id, 'type' => 'wholesale']))
+            ->assertSee(route('markets.show', $jatrabari))
+            ->assertSee(route('market-prices.index', ['item' => 'potato', 'market' => $jatrabari->id, 'type' => 'wholesale']))
+            ->assertSee('Price history here');
+    }
+
+    public function test_the_price_board_links_to_the_comparison(): void
+    {
+        $this->price('Kawran Bazar', 'potato', '30.00', ['price_type' => 'retail']);
+        $this->price('Kawran Bazar', 'onion', '55.00');
+
+        $this->get(route('market-prices.index'))->assertOk()
+            ->assertSee('Compare markets')
+            ->assertSee('href="'.route('market-prices.compare').'"', false)
+            // Retail rows open the buyer's view, wholesale rows the seller's.
+            ->assertSee(route('market-prices.compare', ['item' => 'potato', 'mode' => 'buy', 'type' => 'retail']))
+            ->assertSee(route('market-prices.compare', ['item' => 'onion', 'mode' => 'sell', 'type' => 'wholesale']))
+            ->assertDontSee('Comparing markets and price trends will come later.');
+
+        // With a product chosen, the header button compares that product.
+        $this->get(route('market-prices.index', ['item' => 'onion']))->assertOk()
+            ->assertSee(route('market-prices.compare', ['item' => 'onion']));
+    }
+
+    public function test_the_gap_and_links_are_in_bangla_for_bangla_visitors(): void
+    {
+        $this->price('Shyambazar', 'potato', '31.50');
+        $this->price('Kawran Bazar', 'potato', '28.00');
+
+        $this->withSession(['locale' => 'bn'])->compare(['item' => 'potato'])->assertOk()
+            ->assertSee('সেরা দাম')->assertSee('সবচেয়ে বেশি')->assertSee('সবচেয়ে কম')->assertSee('৳ ৩.৫০ কম (১১.১%)')
+            ->assertSee('এই বাজারে দামের ইতিহাস');
+        $this->withSession(['locale' => 'bn'])->get(route('market-prices.index'))->assertOk()->assertSee('বাজার তুলনা করুন');
+    }
+
     private function countQueries(callable $request): int
     {
         DB::flushQueryLog();

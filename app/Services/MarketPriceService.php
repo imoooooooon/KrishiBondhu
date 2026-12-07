@@ -42,6 +42,25 @@ class MarketPriceService
     public const COMPARISON_RECENT_DAYS = 7;
 
     /**
+     * F13 "after transport" defaults, used until the visitor changes them: the quantity in the product's unit
+     * (wholesale 100, retail 10), the goods rate (Taka per tonne per km, wholesale only) and the person's own travel
+     * cost (Taka per km). Retail is for at most 20 units: more than that has no retail transport figures.
+     */
+    public const COMPARISON_DEFAULT_QUANTITY = '100';
+
+    public const COMPARISON_DEFAULT_RETAIL_QUANTITY = '10';
+
+    public const COMPARISON_RETAIL_MAX_QUANTITY = '20';
+
+    public const COMPARISON_DEFAULT_RATE = '500';
+
+    public const COMPARISON_DEFAULT_TRAVEL = '40';
+
+    public const COMPARISON_MAX_QUANTITY = '1000000';
+
+    public const COMPARISON_MAX_RATE = '10000';
+
+    /**
      * "Latest first" within one day: evening, then afternoon, then morning (whole-day prices have no rival sessions).
      * Used inside SQL ORDER BY, so it is a fixed expression, never built from user input.
      */
@@ -139,7 +158,9 @@ class MarketPriceService
      *    works; the page shows how old each price is.
      * Ties are ordered by market name, then market id, so the order never changes between visits.
      *
-     * @return array{ranked: \Illuminate\Support\Collection<int, MarketPrice>, older: \Illuminate\Support\Collection<int, MarketPrice>, recent: bool}
+     * "gaps" holds, for each ranked price, its gap from the best price and its Highest/Lowest mark (comparisonGaps).
+     *
+     * @return array{ranked: \Illuminate\Support\Collection<int, MarketPrice>, older: \Illuminate\Support\Collection<int, MarketPrice>, recent: bool, gaps: list<array{amount: string, percent: string, best: bool, highest: bool, lowest: bool}>}
      */
     public function comparison(string $itemCode, string $priceType, string $mode): array
     {
@@ -162,13 +183,126 @@ class MarketPriceService
                 ?: $a->market_id <=> $b->market_id;
         };
 
+        $ranked = ($hasRecent ? $recent : $latest)->sort($byPrice)->values();
+
         return [
-            'ranked' => ($hasRecent ? $recent : $latest)->sort($byPrice)->values(),
+            'ranked' => $ranked,
             'older' => $hasRecent
                 ? $older->sort(fn (MarketPrice $a, MarketPrice $b) => $b->price_date <=> $a->price_date ?: strcmp($a->market->name, $b->market->name))->values()
                 : collect(),
             'recent' => $hasRecent,
-        ];
+        ] + $this->comparisonGaps($ranked, $mode);
+    }
+
+    /**
+     * For each ranked price, in ranked order: how far it is from the best one (the highest when selling, the lowest
+     * when buying) in Taka (2 decimals) and as a percent of the best price (1 decimal, rounded half up), whether it is
+     * the best, and whether it is the highest or lowest. Highest/lowest are only marked when the prices differ.
+     * Exact (brick/math), never floats. Older, unranked prices are not compared, so they get no gap.
+     *
+     * @param  \Illuminate\Support\Collection<int, MarketPrice>  $ranked
+     * @return array{gaps: list<array{amount: string, percent: string, best: bool, highest: bool, lowest: bool}>}
+     */
+    private function comparisonGaps(\Illuminate\Support\Collection $ranked, string $mode): array
+    {
+        if ($ranked->isEmpty()) {
+            return ['gaps' => []];
+        }
+
+        $prices = $ranked->map(fn (MarketPrice $price) => BigDecimal::of((string) $price->unit_price))->all();
+        $highest = BigDecimal::max(...$prices);
+        $lowest = BigDecimal::min(...$prices);
+        $best = $mode === 'buy' ? $lowest : $highest;
+        $differ = ! $highest->isEqualTo($lowest);
+
+        return ['gaps' => array_map(function (BigDecimal $price) use ($best, $highest, $lowest, $differ) {
+            $gap = $price->minus($best)->abs();
+
+            return [
+                'amount' => (string) $gap->toScale(2),
+                'percent' => (string) $gap->multipliedBy(100)->dividedBy($best, 1, RoundingMode::HalfUp),
+                'best' => $gap->isZero(),
+                'highest' => $differ && $price->isEqualTo($highest),
+                'lowest' => $differ && $price->isEqualTo($lowest),
+            ];
+        }, $prices)];
+    }
+
+    /** Retail transport is for small amounts: more than 20 units (kg, litre or dozen) must be compared as wholesale. */
+    public static function exceedsRetailLimit(string $priceType, string $quantity): bool
+    {
+        return $priceType === 'retail' && BigDecimal::of($quantity)->isGreaterThan(self::COMPARISON_RETAIL_MAX_QUANTITY);
+    }
+
+    /**
+     * F13 "after transport": what each ranked market is worth once transport is paid for. km is the road distance
+     * shown (rounded to 0.1 km). Each part is rounded half up to paisa, so the parts shown add up to the total.
+     *  - Wholesale: the goods one way (quantity as tonnes × km × Taka per tonne per km; litres and dozens count as kg)
+     *    plus the person's own trip one way (km × Taka per km): selling, the goods go and the person comes back alone;
+     *    buying, the person goes alone and the goods come back.
+     *  - Retail: only the person's own trip, there and back (2 × km × Taka per km).
+     *  - Selling: total = price × quantity − transport (negative = a loss). Buying: total = price × quantity + transport.
+     * "order" lists the rows most profitable first: the highest total when selling, the lowest when buying; ties go to
+     * the shorter journey, then the market name; markets without a location (no route, no figures) come last, in
+     * price order. "best" marks the first one, only when at least two markets can be compared.
+     * Journey time is shown, never turned into money. Exact (brick/math), never floats.
+     *
+     * @param  \Illuminate\Support\Collection<int, MarketPrice>  $ranked  comparison()['ranked']
+     * @param  array<int, array<string, mixed>>  $routes  market id => MarketDistanceService row (km, traffic_minutes, by_road)
+     * @return array{rows: list<array{km: ?string, minutes: ?int, by_road: bool, goods_cost: ?string, travel_cost: ?string, transport: ?string, total: ?string, loss: bool, best: bool}>, order: list<int>}
+     */
+    public function afterTransport(\Illuminate\Support\Collection $ranked, array $routes, string $quantity, string $goodsRate,
+        string $travelRate, string $mode, string $priceType): array
+    {
+        $quantity = BigDecimal::of($quantity);
+        $wholesale = $priceType === 'wholesale';
+
+        $rows = $ranked->map(function (MarketPrice $price) use ($routes, $quantity, $goodsRate, $travelRate, $mode, $wholesale) {
+            $route = $routes[$price->market_id] ?? null;
+            if ($route === null) {
+                return ['km' => null, 'minutes' => null, 'by_road' => false, 'goods_cost' => null, 'travel_cost' => null,
+                    'transport' => null, 'total' => null, 'loss' => false, 'best' => false];
+            }
+
+            $km = BigDecimal::of(number_format((float) $route['km'], 1, '.', ''));
+            $goodsCost = $wholesale
+                ? $quantity->multipliedBy($km)->multipliedBy($goodsRate)->dividedBy(1000, 2, RoundingMode::HalfUp)
+                : BigDecimal::zero()->toScale(2);
+            $travelCost = $km->multipliedBy($wholesale ? 1 : 2)->multipliedBy($travelRate)->toScale(2, RoundingMode::HalfUp);
+            $transport = $goodsCost->plus($travelCost);
+            $goods = BigDecimal::of((string) $price->unit_price)->multipliedBy($quantity)->toScale(2, RoundingMode::HalfUp);
+            $total = $mode === 'buy' ? $goods->plus($transport) : $goods->minus($transport);
+
+            return [
+                'km' => (string) $km,
+                'minutes' => $route['traffic_minutes'],
+                'by_road' => (bool) $route['by_road'],
+                'goods_cost' => (string) $goodsCost,
+                'travel_cost' => (string) $travelCost,
+                'transport' => (string) $transport,
+                'total' => (string) $total,
+                'loss' => $total->isNegative(),
+                'best' => false,
+            ];
+        })->all();
+
+        $names = $ranked->map(fn (MarketPrice $price) => $price->market->name)->all();
+        $withFigures = array_keys(array_filter($rows, fn (array $row) => $row['total'] !== null));
+        $without = array_keys(array_filter($rows, fn (array $row) => $row['total'] === null));
+
+        usort($withFigures, function (int $a, int $b) use ($rows, $names, $mode) {
+            $order = BigDecimal::of($rows[$a]['total'])->compareTo($rows[$b]['total']);
+
+            return ($mode === 'buy' ? $order : -$order)
+                ?: ($rows[$a]['minutes'] ?? PHP_INT_MAX) <=> ($rows[$b]['minutes'] ?? PHP_INT_MAX)
+                ?: strcmp($names[$a], $names[$b]);
+        });
+
+        if (count($withFigures) >= 2) {
+            $rows[$withFigures[0]]['best'] = true;
+        }
+
+        return ['rows' => $rows, 'order' => array_merge($withFigures, $without)];
     }
 
     /**

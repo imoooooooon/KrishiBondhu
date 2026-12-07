@@ -119,43 +119,10 @@ class MarketLocationController extends Controller
         return Market::query()->when($onlyIds !== null, fn (Builder $query) => $query->whereIn('id', $onlyIds));
     }
 
-    /**
-     * Where the visitor is: coordinates from the URL, or the result of searching the typed place.
-     * A search with several results asks the visitor to choose one; with one result it is used straight away.
-     * placeName is what the place box shows: the found place, the chosen place, or the area around the position.
-     *
-     * @return array{coordinates: array{0: float, 1: float}|null, placeName: string|null, query: string|null, choices: list<array<string, mixed>>|null, searchFailed: bool}
-     */
+    /** Where the visitor is (see PlaceSearchService::locate). */
     private function location(NearbyMarketsRequest $request, bool $nameTheArea = false): array
     {
-        $result = [
-            'coordinates' => $request->coordinates(),
-            'placeName' => $request->placeName(),
-            'query' => $request->placeQuery(),
-            'choices' => null,
-            'searchFailed' => false,
-        ];
-
-        if ($result['query'] === null) {
-            // "Use my location" sends only the position: name the area, so the place box (index only) can show it.
-            if ($nameTheArea && $result['coordinates'] !== null && $result['placeName'] === null) {
-                $result['placeName'] = $this->places->nameOf(...$result['coordinates']) ?? __('your current location');
-            }
-
-            return $result;
-        }
-
-        $found = $this->places->search($result['query']);
-        if ($found === null) {
-            $result['searchFailed'] = true;
-        } elseif (count($found) === 1) {
-            $result['coordinates'] = [$found[0]['latitude'], $found[0]['longitude']];
-            $result['placeName'] = $found[0]['label'];
-        } else {
-            $result['choices'] = $found; // none, or several to choose from
-        }
-
-        return $result;
+        return $this->places->locate($request->placeQuery(), $request->coordinates(), $request->placeName(), $nameTheArea);
     }
 
     /**
