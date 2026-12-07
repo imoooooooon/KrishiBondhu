@@ -258,6 +258,18 @@ class PriceComparisonTransportTest extends TestCase
             ->assertSee('This location is outside Bangladesh.');
     }
 
+    public function test_each_visitor_gets_30_comparisons_a_minute_counted_apart_from_the_market_pages(): void
+    {
+        $this->fakeServices();
+
+        for ($i = 0; $i < 30; $i++) {
+            $this->get(route('market-prices.compare'))->assertOk();
+        }
+
+        $this->get(route('market-prices.compare'))->assertTooManyRequests();
+        $this->get(route('markets.map'))->assertOk(); // F12's pages have their own allowance
+    }
+
     public function test_the_transport_columns_are_in_bangla_for_bangla_visitors(): void
     {
         $this->fakeServices(['Kawran Bazar' => [10.0, 20], 'Jatrabari' => [15.0, 30]]);

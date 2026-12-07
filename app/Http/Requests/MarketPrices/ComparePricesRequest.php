@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
  *   buying to retail (a household). Either can be chosen with either mode; the two are never mixed.
  * - The visitor's location (F12's fields, ChoosesLocation): lat + lng, or a typed place q. Optional.
  * - For the "after transport" column (MarketPriceService::afterTransport): quantity in the product's unit (default
- *   100 for wholesale, 10 for retail), rate = goods transport in Taka per tonne per km (default 30, wholesale only)
+ *   100 for wholesale, 10 for retail), rate = goods transport in Taka per tonne per km (default 500, wholesale only)
  *   and travel = the person's own travel cost in Taka per km (default 40). Optional. Bangla digits are accepted.
  * A wrong value (typed into the URL) sends the visitor back to the empty comparison page with the error shown.
  */
@@ -93,7 +93,7 @@ class ComparePricesRequest extends FormRequest
         return $quantity === null ? null : (string) $quantity;
     }
 
-    /** Goods transport in Taka per tonne per km (default 30). Used for wholesale only. */
+    /** Goods transport in Taka per tonne per km (default 500). Used for wholesale only. */
     public function rate(): string
     {
         return (string) ($this->validated('rate') ?? MarketPriceService::COMPARISON_DEFAULT_RATE);
