@@ -35,6 +35,12 @@ class MarketPriceService
     /** F12: "what a market trades" looks at actual prices from today and the 29 days before (30 days). */
     public const TRADE_DAYS = 30;
 
+    /** F13: "sell" ranks the highest price first, "buy" the cheapest first. */
+    public const COMPARISON_MODES = ['sell', 'buy'];
+
+    /** F13: latest prices from the last 7 days (today and the 6 days before, Dhaka) are compared as current. */
+    public const COMPARISON_RECENT_DAYS = 7;
+
     /**
      * "Latest first" within one day: evening, then afternoon, then morning (whole-day prices have no rival sessions).
      * Used inside SQL ORDER BY, so it is a fixed expression, never built from user input.
@@ -118,6 +124,51 @@ class MarketPriceService
                 'direction' => $direction,
             ];
         });
+    }
+
+    /**
+     * F13: one product's latest ACTUAL price at each market, for one price type (retail and wholesale are never
+     * mixed), ranked for selling (highest first) or buying (cheapest first). Read-only; two queries (the prices and
+     * their markets), however many markets there are.
+     *
+     * "Latest" is F11's rule (latestPerKey): newest price_date, then the latest session, then the highest id.
+     * Estimates and withdrawn entries never count.
+     *  - If any market's latest price is from the last COMPARISON_RECENT_DAYS days, only those are ranked ("recent"
+     *    is true); markets whose latest price is older are returned separately, newest first, not ranked.
+     *  - If none is that recent, every market's latest price is ranked ("recent" is false), so the comparison still
+     *    works; the page shows how old each price is.
+     * Ties are ordered by market name, then market id, so the order never changes between visits.
+     *
+     * @return array{ranked: \Illuminate\Support\Collection<int, MarketPrice>, older: \Illuminate\Support\Collection<int, MarketPrice>, recent: bool}
+     */
+    public function comparison(string $itemCode, string $priceType, string $mode): array
+    {
+        $latest = MarketPrice::query()
+            ->fromSub($this->latestPerKey(['item' => $itemCode, 'type' => $priceType], estimate: false), 'market_prices')
+            ->where('rn', 1)
+            ->with('market')
+            ->get()
+            ->toBase();
+
+        $since = Carbon::parse(MarketPrice::today())->subDays(self::COMPARISON_RECENT_DAYS - 1)->toDateString();
+        [$recent, $older] = $latest->partition(fn (MarketPrice $price) => $price->price_date->toDateString() >= $since);
+        $hasRecent = $recent->isNotEmpty();
+
+        $byPrice = function (MarketPrice $a, MarketPrice $b) use ($mode) {
+            $order = BigDecimal::of((string) $a->unit_price)->compareTo((string) $b->unit_price);
+
+            return ($mode === 'buy' ? $order : -$order)
+                ?: strcmp($a->market->name, $b->market->name)
+                ?: $a->market_id <=> $b->market_id;
+        };
+
+        return [
+            'ranked' => ($hasRecent ? $recent : $latest)->sort($byPrice)->values(),
+            'older' => $hasRecent
+                ? $older->sort(fn (MarketPrice $a, MarketPrice $b) => $b->price_date <=> $a->price_date ?: strcmp($a->market->name, $b->market->name))->values()
+                : collect(),
+            'recent' => $hasRecent,
+        ];
     }
 
     /**

@@ -5,6 +5,7 @@ use App\Http\Controllers\Contributor\SpecialProductController as ContributorSpec
 use App\Http\Controllers\MarketLocationController;
 use App\Http\Controllers\MarketPriceController as PublicMarketPriceController;
 use App\Http\Controllers\PlannedController;
+use App\Http\Controllers\PriceComparisonController;
 use App\Http\Controllers\SpecialProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 // Price tracking, comparison and trends (public) — F11, F13, F14
 Route::get('/market-prices', [PublicMarketPriceController::class, 'index'])->name('market-prices.index');
-Route::get('/market-prices/compare', PlannedController::class)->name('market-prices.compare');
+Route::get('/market-prices/compare', [PriceComparisonController::class, 'index'])->name('market-prices.compare');
 Route::get('/market-prices/trends', PlannedController::class)->name('market-prices.trends');
 
 // Markets and distance (public) — F12. "map" must stay above {market}. The list and market pages may call the free
