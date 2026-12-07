@@ -203,12 +203,10 @@ class PublicMarketPricesTest extends TestCase
             ->assertSee('+২.৫০');
     }
 
-    public function test_compare_and_trends_pages_stay_planned(): void
+    public function test_the_trends_page_stays_planned(): void
     {
-        // markets.* are built by F12 (tests/Feature/Markets).
-        foreach (['market-prices.compare', 'market-prices.trends'] as $name) {
-            $this->get(route($name))->assertOk()->assertSee($name);
-        }
+        // markets.* are built by F12 (tests/Feature/Markets) and market-prices.compare by F13 (PriceComparisonTest).
+        $this->get(route('market-prices.trends'))->assertOk()->assertSee('market-prices.trends');
     }
 
     private function countQueries(callable $request): int
