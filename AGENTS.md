@@ -60,6 +60,8 @@ sync with staging, PR, review, cleanup). Stop and ask the student wherever it sa
 - All changes reach `staging` through a PR (CI green, conversations resolved). No approval is required: team members
   are equal contributors and merge their own PRs. Reviews are optional and encouraged. `main` only receives PRs
   from `staging`. Merge commits only. An agent must confirm with the student before merging.
+- Anyone (and their agent) may deploy `main` to the live server without approval: see
+  [docs/project-context.md](docs/project-context.md#live-server) for the steps and when to stop.
 - Never force-push or hard-reset shared branches. Integrate `origin/staging` with `git merge`.
 
 ## Commands
