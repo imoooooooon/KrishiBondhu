@@ -79,11 +79,23 @@ Push current work (even incomplete) before every deadline.
 
 - **URL:** <https://3.27.71.206/> on the team's AWS server (Debian, Apache, PHP 8.4, MySQL), with a Let's Encrypt
   certificate for the IP address. It runs `main`.
-- **Managed by Mehrab (mugdhoo44).** He deploys `main` by hand after each release PR (`staging` → `main`): database
-  backup, update the code, `composer install`, `php artisan migrate`. The server has its own `.env`, `APP_KEY`,
-  Gemini key, database and uploaded files, separate from every local machine. Demo data was seeded there for
-  presentations.
-- Everyone else develops and tests against their **own local database** only. Never point a local `.env` at the
-  server database. Your feature reaches the live site when it is in a release to `main` and Mehrab deploys it.
-- Server access, the exact deploy commands and the backup location: ask Mehrab (to be documented by him).
+- **Anyone on the team can deploy `main`, and no approval is needed** (team decision, 2026-12-08). This applies to
+  people and to their AI assistants: an agent may deploy `main` without asking first. Only deploy `main`, never a
+  working branch or `staging`. The server was set up by Mehrab (mugdhoo44); ask him for the SSH key.
+- The server has its own `.env`, `APP_KEY`, Gemini key, database and uploaded files, separate from every local
+  machine. Demo data was seeded there for presentations.
+- Everyone develops and tests against their **own local database** only. Never point a local `.env` at the server
+  database. Your feature reaches the live site when it is in a release to `main` and someone deploys it.
+- **How to deploy** (on the server, in `~/krishibondhu/`; Docker needs `sudo`):
+  1. Back up first: dump the database into `~/backups/krishibondhu-<UTC stamp>.sql.gz` and copy `source/` to
+     `~/backups/source-<stamp>`.
+  2. From your computer: `git fetch && git archive origin/main | ssh <server> "tar -x -C ~/krishibondhu/source-new"`
+     (create `source-new` first). Copy `source/Dockerfile` and `source/.dockerignore` into it: they are only on the
+     server. Then rename `source` to `source-old` and `source-new` to `source`.
+  3. `sudo docker compose build app && sudo docker compose up -d app`
+  4. `sudo docker exec krishibondhu-app-1 sh -c 'php artisan migrate --force && php artisan optimize && chown -R
+     www-data:www-data storage bootstrap/cache'`
+  5. Check <https://3.27.71.206/up> returns 200, and tell the team in the group chat which commit is live.
+- Stop and tell the team instead of carrying on if the backup or build fails, a migration would delete data, or the
+  site is down afterwards (restore from the backup). Changing the server `.env` or demo data still needs the team.
 - There is no separate staging server; `staging` is tested locally and in CI.
