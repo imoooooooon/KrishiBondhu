@@ -75,8 +75,9 @@ A wrong value sends the visitor back to the empty comparison page with the error
 
 - The km used is the distance shown (rounded to 0.1 km), so the visitor can check the sum.
 - Each part (goods, trip, goods value) is rounded half up to paisa, so the parts shown add up to the total.
-- One routing request for all the ranked markets (F12's `MarketDistanceService::nearby()` with their ids), leaving
-  now. Older, unranked markets are not routed.
+- Every ranked market is routed by road (F12's `MarketDistanceService::nearby()` with their ids and `routeAll`),
+  25 markets per OSRM request, leaving now, so the ranking never mixes road and straight-line distances. Older,
+  unranked markets are not routed.
 - When OSRM is unavailable, the straight-line distance is used and the page says so (F12 D7).
 
 Example (defaults, 100 kg wholesale potatoes, selling): Kawran Bazar pays ৳30/kg and is 10 km away:
@@ -102,7 +103,7 @@ No change. F13 reads `market_prices` and `markets`.
 | Model | `MarketPrice::daysOld()`, `ageLabel()` |
 | View | `resources/views/market-prices/compare.blade.php`; "Compare markets" links in `market-prices/index.blade.php` |
 | Browser | `public/js/price-compare.js` (current location, map pin), `public/css/markets.css`, `public/vendor/leaflet/` |
-| Tests | `tests/Feature/MarketPrices/PriceComparisonTest.php` (23) and `PriceComparisonTransportTest.php` (18); OSRM and Nominatim are always faked |
+| Tests | `tests/Feature/MarketPrices/PriceComparisonTest.php` (23) and `PriceComparisonTransportTest.php` (19); OSRM and Nominatim are always faked |
 
 ## 6. Limits
 
@@ -123,3 +124,5 @@ No change. F13 reads `market_prices` and `markets`.
   your own trip added, the retail limit, most profitable first, landing on the results, then the ৳500 default.
 - **Slice 3** (2026-12-08): the request limit (D16), this spec, [srs.md](../srs.md), [IA.md](../IA.md),
   [third-party.md](../third-party.md) and [ai-usage.md](../ai-usage.md).
+- **Issue #78** (2026-12-08): with 49 markets, every ranked market is routed by road, 25 per OSRM request (one more
+  test).
