@@ -285,7 +285,6 @@ duplicate keys. The two features do not share code except the unchanged `GeminiC
 - The Bangla text needs review by a fluent Bangla reader, and the urgency rules, the AI instructions and the fixed
   warnings need review by a veterinary professional. **Neither has happened yet.**
 - The Gemini API use needs the same faculty confirmation as F15 (see [third-party.md](../third-party.md)). **Not yet given.**
-- SRS ownership and completion status have not been changed here.
 
 ## 21. Live verification (4 December 2026, local development)
 
