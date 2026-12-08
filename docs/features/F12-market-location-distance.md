@@ -59,6 +59,9 @@ Not F12: comparing prices across markets and the "which market pays most after t
 - Markets with a location are ordered by straight-line distance (haversine); the nearest **25** are sent to OSRM in
   **one** request (`/table/v1/driving`, the visitor as the only source). Results are cached for a day per rounded
   location and market list.
+- With 49 markets, the list's markets beyond the nearest 25 show a labelled straight-line distance and no time.
+- `nearby(..., routeAll: true)` routes every listed market instead, 25 per OSRM request (F13 uses this so its ranking
+  never mixes road and straight-line distances). If any of those requests fails, every row is straight-line.
 - Order: "Nearest by road" (default) by road km; "Shortest journey" by journey time.
 - Minutes are rounded up, after removing floating-point noise (30 min × 1.1 is 33 min, not 34).
 - `toMarket()` routes only one market for its page.
@@ -87,6 +90,7 @@ at most 110 characters. Results in the page language first.
 | CHECK `markets_coordinates_check` | Both null, or both set within ±90 / ±180. |
 | Coordinates of the 8 initial markets | Checked on OpenStreetMap (Nominatim) on 2026-12-05. Baneshwar Hat is the OSM marketplace; the others are the bazar or area point. |
 | Mawa Ghat, the 9th market (issue #71) | Added with its coordinates by `2026_12_06_400000_add_mawa_ghat_to_markets` (checked on OpenStreetMap on 2026-12-06). |
+| 40 markets across the country, 5 per division (issue #78) | Added by `2026_12_08_400000_add_markets_across_bangladesh` with coordinates checked on OpenStreetMap on 2026-12-08: the marketplace where OSM has it, otherwise the town or area point. Barinagar Bazar is recorded as Jashore Sadar, Jashore (OSM's upazila and district disagree there); Kuakata Fish Market stands for the Alipur and Mohipur landings. 49 markets in total. Running the migration again adds nothing; `down()` keeps any market with prices or special products. |
 
 No new table. What a market trades is read from `market_prices` (one query).
 
@@ -104,7 +108,7 @@ No new table. What a market trades is read from `market_prices` (one query).
 | Views | `resources/views/markets/` (`index`, `map`, `show`, `_distance`, `_attribution`, `_no-trading-markets`) |
 | Browser | `public/js/markets.js` ("Use my location"), `public/js/markets-map.js`, `public/css/markets.css`, `public/vendor/leaflet/` |
 | Settings | `config/services.php` (`osrm`, `nominatim`; `OSRM_BASE_URL`, `NOMINATIM_BASE_URL`, `NOMINATIM_USER_AGENT`, timeouts) |
-| Tests | `tests/Feature/Markets/` (71 tests; OSRM and Nominatim are always faked) |
+| Tests | `tests/Feature/Markets/` (OSRM and Nominatim are always faked) |
 
 ## 6. For F13
 
@@ -136,3 +140,5 @@ No new table. What a market trades is read from `market_prices` (one query).
   (F11 spec §8), and Mawa Ghat is a 9th market. The F12 tests that counted 8 markets now count 9.
 - **Slice 3** (2026-12-05): this spec, [third-party.md](../third-party.md), [IA.md](../IA.md),
   [srs.md](../srs.md) and [ai-usage.md](../ai-usage.md).
+- **Issue #78** (2026-12-08): 40 markets across all 8 divisions, and `routeAll` for F13. The tests that counted 9
+  markets now count 49; the list's single OSRM request is checked to hold only the nearest 25.
