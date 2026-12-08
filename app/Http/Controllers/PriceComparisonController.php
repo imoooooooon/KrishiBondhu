@@ -55,7 +55,8 @@ class PriceComparisonController extends Controller
 
     /**
      * Distances, journey times (leaving now) and the after-transport figures for the ranked markets, or null without
-     * a location, without ranked prices, or for retail above the limit. One routing request for all the ranked markets.
+     * a location, without ranked prices, or for retail above the limit. Every ranked market is routed by road (25 per
+     * routing request), so the ranking never mixes road and straight-line distances.
      *
      * @param  array{0: float, 1: float}|null  $coordinates
      * @return array{rows: list<array<string, mixed>>, order: list<int>, by_road: bool, period: string}|null
@@ -68,7 +69,7 @@ class PriceComparisonController extends Controller
         }
 
         $nearby = $this->distances->nearby($coordinates[0], $coordinates[1], CarbonImmutable::now(MarketPrice::TIMEZONE), 'distance',
-            $comparison['ranked']->pluck('market_id')->unique()->values()->all());
+            $comparison['ranked']->pluck('market_id')->unique()->values()->all(), routeAll: true);
         $routes = $nearby['rows']->keyBy(fn (array $row) => $row['market']->id)->all();
 
         return $this->prices->afterTransport($comparison['ranked'], $routes, $request->quantity(), $request->rate(),

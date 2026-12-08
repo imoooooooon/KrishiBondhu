@@ -34,7 +34,7 @@ transport" calculation is F13's, not part of F11.
 
 | # | Decision | Why |
 | --- | --- | --- |
-| D1 | A minimal shared `markets` table (name, Bangla name, upazila, district). The initial 8 markets are inserted by the migration, like the roles. | No admin account can exist yet, so `/admin/markets` cannot create markets. F12 adds coordinates in its own migration; admins manage markets later. |
+| D1 | A minimal shared `markets` table (name, Bangla name, upazila, district). The initial 8 markets are inserted by the migration, like the roles; Mawa Ghat (issue #71) and 40 markets across all 8 divisions (issue #78, 49 in total) were added by later migrations. | No admin account can exist yet, so `/admin/markets` cannot create markets. F12 adds coordinates in its own migration; admins manage markets later. |
 | D2 | Products are a fixed list on `MarketPrice::ITEMS` (code → group and unit) with English and Bangla names. | Free text would split one product into many ("Potato", "potato", "আলু"), breaking the latest price and F13/F14. Adding a product is a code change plus a migration for the CHECK; a test checks the two lists match. |
 | D3 | A correction is allowed on your own entry within 7 days, changes only the price and the note, needs a reason, and logs the old values. | The SRS keeps previous entries: no value that was ever public disappears. |
 | D11 | **"Delete" = withdraw** (chosen by Jarif): the entry disappears from every page but stays in the database (soft delete) with a required reason; own entries within 7 days only. Withdrawing frees the slot so the right price can be recorded. New route `contributor.prices.destroy`. | Contributors must be able to remove a wrong entry, but the SRS keeps price history, so nothing is erased. |
