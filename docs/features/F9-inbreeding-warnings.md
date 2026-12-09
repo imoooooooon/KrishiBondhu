@@ -288,8 +288,8 @@ Independently review your diff and fix material issues. Update living docs, AI d
 
 ## 24. Implementation record
 
-**Status: partially implemented on branch `emon/f9-inbreeding-warnings` (issue #57), 2026-12-05, built with Claude Code
-at Emon's request (see [ai-usage.md](../ai-usage.md)). In review for `staging`.** The farmer's check and the recording
+**Status: partially implemented (issue #57), 2026-12-05, built with Claude Code at Emon's request (see
+[ai-usage.md](../ai-usage.md)). Merged into `staging` by PR #58.** The farmer's check and the recording
 contract are built and tested. **F9 does not yet meet the pre-recording requirement end to end, because F7 is not
 built** (§4): no service form exists to call the check, and there are no agent shares. That remaining hook is listed in
 §24.6, with its owner.
