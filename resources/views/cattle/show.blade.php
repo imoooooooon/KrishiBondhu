@@ -132,7 +132,9 @@
             <h2 class="t-title-2" id="connected-title">{{ __('More for this animal') }}</h2>
             <div class="list-group">
                 @foreach ($connected as $link)
-                    <x-ui.list-row :icon="$link['icon']" :title="$link['label']" :subtitle="$link['description']" :href="$link['url']">
+                    {{-- The breeding check (F9) is a form: it opens as a popup on wide screens (design-system §5.2). --}}
+                    <x-ui.list-row :icon="$link['icon']" :title="$link['label']" :subtitle="$link['description']" :href="$link['url']"
+                        :data-popup="str_contains($link['url'], '/breeding-check') ? 'sheet' : null">
                         @if ($link['planned'])<x-ui.badge tone="info" icon="clock">{{ __('Planned') }}</x-ui.badge>@endif
                     </x-ui.list-row>
                 @endforeach

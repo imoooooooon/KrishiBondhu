@@ -11,9 +11,9 @@ faculty review. Moving them would break autoloading, artisan generators and ever
 | --- | --- | --- | --- |
 | **Frontend** | View | `resources/views/` | Blade pages, grouped by area: `marketplace/`, `cattle/`, `health/` … |
 | | | `resources/views/components/ui/` | Shared design-system components (`<x-ui.*>`) |
-| | | `resources/views/components/layouts/`, `partials/` | Page shell, header, footer |
+| | | `resources/views/components/layouts/`, `partials/` | Page shell: public header and footer for visitors, app shell (sidebar, top bar) when signed in, embedded inside a popup (design-system.md §5.1) |
 | | | `public/css/` | `tokens.css`, `app.css` (design system); feature CSS only if needed |
-| | | `public/js/` | `app.js` (shell); feature scripts loaded per page |
+| | | `public/js/` | `app.js` (shell, sidebar, popup forms); feature scripts loaded per page |
 | | | `public/fonts/`, `public/favicon.svg` | Self-hosted fonts, icon |
 | | | `lang/` | Bangla translations: `bn.json` for UI text, `bn/validation.php` and `bn/auth.php` for messages |
 | **Backend** | Controller | `app/Http/Controllers/` | One controller per resource/workflow, e.g. `Farmer/CropListingController.php` |
