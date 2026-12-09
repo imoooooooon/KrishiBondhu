@@ -208,6 +208,38 @@
                     </div>
                 </div>
 
+                <div>
+                    <h3 class="t-title-3 mb-4">Metric cards (dashboards)</h3>
+                    <div class="grid" style="--grid-min: 260px;">
+                        <x-ui.metric-card icon="hand-coins" tone="accent" :value="2" label="Negotiations waiting for you" caption="2 negotiations are waiting for your answer." href="#components" />
+                        <x-ui.metric-card icon="package" tone="harvest" :value="0" label="New crop orders" caption="No new orders." href="#components" />
+                        <x-ui.metric-card icon="message-square-warning" :value="5" label="Job complaints" caption="Shown without a link when there is nowhere to act." />
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="t-title-3 mb-2">Popup forms</h3>
+                    <p class="t-callout t-muted mb-4 max-prose">Signed in, on screens 850 px and wider, links to create and edit pages open over the page:
+                        a centred modal for short forms, a side sheet for long ones (more than 6 fields or a photo). The form page itself loads inside,
+                        so its validation and scripts work unchanged. Below: the frame, shown in place.</p>
+                    <div class="popup popup--modal popup-preview">
+                        <div class="popup__panel">
+                            <div class="popup__header">
+                                <div class="popup__heading">
+                                    <p class="popup__title">Create a group</p>
+                                    <p class="popup__subtitle">You will be the group leader.</p>
+                                </div>
+                                <span class="icon-btn icon-btn--plain"><x-ui.icon name="external-link" size="18" /></span>
+                                <span class="icon-btn icon-btn--plain"><x-ui.icon name="x" /></span>
+                            </div>
+                            <div class="stack popup-preview__body">
+                                <x-ui.field name="ds_group_name" label="Group name" hint="A name farmers will see, like: Rahim's harvest team" />
+                                <div><x-ui.button icon="plus">Create group</x-ui.button></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="grid" style="--grid-min: 280px;">
                     <x-ui.media-card href="#components" title="Aman rice (BR-11), 500 kg" badge="Available" badge-tone="success" icon="wheat">
                         <x-slot:meta><span>Rajshahi</span><span>Harvested 2 Nov</span><span>Grade A</span></x-slot:meta>

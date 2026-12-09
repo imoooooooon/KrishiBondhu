@@ -32,10 +32,17 @@
 
 ## 3. Navigation
 
-**Primary navigation (header):** Marketplace · Market prices · Farm supplies · Cattle · Health · Farm jobs.
+**Visitors (public header):** Marketplace · Market prices · Farm supplies · Cattle · Health · Farm jobs.
 **Header actions:** language (EN / বাং), theme, cart, notifications (signed in), Log in / Join or Dashboard.
 **Footer:** Buy and sell · Farm care · Project links.
-**Dashboard (`/dashboard`):** role-aware home after sign-in. It shows a card per role the user holds, linking into that role's workspace.
+**Signed in (app shell sidebar, every page except the landing page):** Dashboard · one group per role held (My farm ·
+Sell farm supplies · Price recording · Veterinary practice · My work · Administration) · Buy and sell · Markets ·
+Farm care · Farm jobs. **Top bar:** marketplace search, language, theme, cart, notifications. Details and the item list:
+[design-system.md §5.1](design-system.md) and `resources/views/partials/app-sidebar.blade.php`.
+**Dashboard (`/dashboard`):** role-aware home after sign-in: what needs attention (negotiations, new orders, complaints),
+then a workspace module per area the user can use, with quick actions.
+**Forms:** create and edit pages open as popups over the current page on wide screens (design-system.md §5.2). Their
+URLs and route names are unchanged and still open as full pages.
 
 ```mermaid
 flowchart LR
@@ -433,3 +440,4 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-12-05 | Built the F22 routes `complaints.index/create/store/show` (`ComplaintController`) and `admin.complaints.index/show/update` (`Admin\ComplaintController`), all behind `auth`; URIs and names unchanged, no route added or removed. `complaints.store` is limited to 10 per minute. These are the first built `/admin` routes; the rest of the administration area stays planned. Links: "Report a problem" on the job page (its farmer), application pages and booking pages; "My complaints" on the jobs page; an administrator card on the dashboard. | Mehrab (with Claude Code) |
 | 2026-12-06 | Issue #71 (Jarif): **added 8 routes** for special products, an addition to F11: `contributor.special-products.index/create/store/edit/update/destroy` (`Contributor\SpecialProductController`, behind `auth`, role and ownership checked by `SpecialProductPolicy`; 10 new per minute and per day, 30 changes per minute; `destroy` withdraws) and the public `special-products.show` and `special-products.photo` (`SpecialProductController`). `home` now uses `HomeController` instead of `Route::view` (URI and name unchanged) to show the "আজ বাজারে" news slider. Links: dashboard contributor card and My market prices → My special products; breaking special products appear on `home`, `market-prices.index`, `marketplace.index` and `markets.show`. | Jarif (with Claude Code) |
 | 2026-12-08 | Built the F13 route `market-prices.compare` with `PriceComparisonController`; URI and name unchanged, no route added or removed. Public, 30 pages a minute per visitor in its own allowance (`throttle:30,1,market-price-compare`), because it may call OSRM and Nominatim like F12. Links: a "Compare markets" button and a link on each row of `market-prices.index`; from each comparison row to `markets.show` and to that market's prices on `market-prices.index`. Forms and buttons on the page end in `#results`. | Jarif (with Claude Code) |
+| 2026-12-09 | Signed-in navigation moved from the header into an app shell sidebar grouped by role (§3), and create/edit pages open as popups on wide screens. UI only: no route added, removed or renamed; every URI still opens as a full page. | Emon (with Claude Code) |

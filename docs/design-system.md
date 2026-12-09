@@ -111,7 +111,7 @@ Use Blade components. Each file in `resources/views/components/ui/` documents it
 
 | Component | Purpose |
 | --- | --- |
-| `<x-layouts.app title narrow>` | Page shell: skip link, header, main, footer, theme/JS. Every page uses it. |
+| `<x-layouts.app title narrow>` | Page shell: skip link, header or sidebar, main, footer, theme/JS. Every page uses it. Public, app shell or embedded (§5.1) |
 | `<x-ui.page-header>` | Breadcrumbs, the h1, a subtitle, actions |
 | `<x-ui.section-heading>` | Eyebrow + display title + copy for website sections |
 | `<x-ui.button>` | primary, accent, secondary, tertiary, danger · lg/md/sm · `href` makes a link · icons |
@@ -124,6 +124,7 @@ Use Blade components. Each file in `resources/views/components/ui/` documents it
 | `<x-ui.field>`, `<x-ui.select>`, `<x-ui.textarea>`, `<x-ui.checkbox>` | Labelled inputs with hints and errors from `$errors`/`old()` |
 | `fieldset.fieldset` + `legend.field__label`, `.check-grid` | One label for a group of checkboxes or radios; `.check-grid` lays them out in columns that wrap |
 | `<x-ui.stat>` | Figure + label + change (with sign and icon) |
+| `<x-ui.metric-card>` | Dashboard figure that needs attention: icon, number, label, caption, link. Tones accent / harvest / earth; zero is shown quietly |
 | `<x-ui.list-row>` inside `.list-group` | Rows with icon, title, subtitle, trailing content |
 | `<x-ui.empty-state>` | Icon, title, one line, one action |
 | `<x-ui.price>` | Taka formatting (lakh grouping, Bangla digits) |
@@ -138,6 +139,52 @@ Rules:
 - Pages put their content in `.container` (or use `narrow`). Use `.stack`, `.cluster`, `.grid`, `.grid-2` for layout before writing new CSS.
 - New component? Add it to `components/ui/`, its CSS to `app.css` (component section), a sample to `/design-system`, and a row here.
 - Feature-specific CSS or JS is allowed only when a component cannot express it. Keep it in `public/css/` or `public/js/` with the feature name, loaded on its pages only.
+
+### 5.1 App shell (signed-in pages)
+
+`<x-layouts.app>` chooses one of three presentations of the same page. Views never choose; they only fill the slot.
+
+| Presentation | When | Parts |
+| --- | --- | --- |
+| Public | Visitors, and the landing page (`home`) for everyone | Header with the six areas (IA.md §3), footer |
+| App shell | Signed in, every other page | Sidebar, top bar, content, one-line footer |
+| Embedded | The page is loaded inside a popup (§5.2) | Only the page content, on `--surface` |
+
+- **Sidebar** (`partials/app-sidebar`, 272 px, `--card` tone, no border): Dashboard, then one group per role the person holds
+  (My farm, Sell farm supplies, Price recording, Veterinary practice, My work, Administration), then the shared areas
+  (Buy and sell, Markets, Farm care, Farm jobs). Groups are `<details>`: they fold without JavaScript and remember being
+  folded (per browser). The current page is `aria-current="page"` with the `--accent-bg` selected state. The person and
+  Log out sit at the bottom. Below 1050 px it becomes a drawer opened from the top bar.
+- **Top bar** (`partials/app-topbar`): marketplace search, language, theme, cart, notifications. Sticky, translucent canvas.
+- Link only built routes, and role workspaces only for that role. Labels reuse each page's own title.
+- The footer keeps the Lipighor webfont credit (§3).
+
+### 5.2 Popup forms
+
+On screens 850 px and wider, signed in, a link to a create or edit page (path ending in `/create` or `/edit`) opens over
+the page instead of leaving it. Without JavaScript, on phones, or if anything fails, the same link opens the full page.
+
+| Kind | Used for | Look |
+| --- | --- | --- |
+| Modal | Short forms: up to 6 fields, no file upload | Centred, 640 px, `--radius-card`, height follows the form |
+| Side sheet | Long forms: more than 6 fields, or a photo | From the right, 760 px, full height, sticky form buttons |
+
+- The popup loads the real form page in an iframe in the embedded layout, so validation messages, `old()` values, the
+  page's own scripts and its messages work unchanged. No controller knows about popups.
+- Forms inside are sent with `fetch` (header `X-KB-Embed: 1`). Errors or a result (for example the F9 breeding check)
+  stay in the popup; success closes it and opens the page the server redirected to, carrying its "saved" message.
+  The browser history gets no extra entries.
+- The header shows the page's h1 and first line (kept for screen readers inside), "Open as a full page" and Close.
+  Esc, Close, a click on the dimmed page, or a form's own "Cancel" link close it, and focus returns to the link.
+- A link can ask for a kind with `data-popup="modal"` / `"sheet"`, opt a form page in with `data-popup` (the breeding
+  check), or opt out with `data-popup="off"`.
+
+### 5.3 Dashboard
+
+`dashboard.blade.php` + `public/css/dashboard.css`, using only what `DashboardController` passes (no queries in the view):
+greeting and date → **Needs your attention** (metric cards: negotiations, new orders, complaints, per role) →
+**Your workspaces** (one module per area: description, links as rows, one action) beside **Quick actions** (brand card;
+the first action is the region's one sprout highlight) and the account.
 
 ## 6. Icons and imagery
 
@@ -161,7 +208,9 @@ Rules:
 | `--duration-slow` | 280 ms | Sheets, menus |
 | `--duration-reveal` | 650 ms, `--ease-emphasized` | Once-only section reveal (`data-reveal`) |
 
-No looping animation, scroll-jacking or parallax. `prefers-reduced-motion` and low-data mode remove motion.
+No looping animation, scroll-jacking or parallax. The one exception is a loading indicator (`.spinner`), shown only while
+something loads (popups). `prefers-reduced-motion` and low-data mode remove motion. Popups rise (modal) or slide from the
+right (sheet) over `--duration-slow`.
 
 ## 8. Dark theme
 
@@ -196,6 +245,7 @@ themes on `/design-system` before merging UI work.
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2026-12-09 | v1.4: app shell for signed-in pages (sidebar + top bar, §5.1), popup forms (modal and side sheet, §5.2), SaaS dashboard (§5.3), `<x-ui.metric-card>`, tokens `--sidebar-width`, `--popup-modal-width`, `--popup-sheet-width`, `--shadow-popup`. UI only: no route, controller, request or schema changed. Agreed with the team. | Emon (with Claude Code) |
 | 2026-11-13 | v1.3: all image frames are 16:9 (`--media-ratio` token); was 16:10 on media cards and free height on full-size photos. | Emon (with Claude Code) |
 | 2026-11-13 | v1.2: `.fieldset` and `.check-grid` for grouped checkboxes (sign-up roles). | Emon (with Claude Code) |
 | 2026-11-12 | v1.1: Bangla font Li Ador Noirrit (committed with Lipighor permission, Noto fallback, footer credit); basic landing page. | Emon (with Claude Code) |
