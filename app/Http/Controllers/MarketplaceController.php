@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CropListings\SearchCropsRequest;
 use App\Models\CropListing;
 use App\Models\PriceOffer;
+use App\Models\SpecialProduct;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
@@ -50,7 +51,10 @@ class MarketplaceController extends Controller
             ->paginate(CropListing::PER_PAGE)
             ->withQueryString();
 
-        return view('marketplace.index', ['listings' => $listings, 'filters' => $filters, 'invalidFilters' => false]);
+        return view('marketplace.index', ['listings' => $listings, 'filters' => $filters, 'invalidFilters' => false,
+            // Breaking special products from markets (issue #71, Jarif), shown above the listings.
+            'specials' => SpecialProduct::breaking()->with('market')->limit(SpecialProduct::SHOWN_LIMIT)->get(),
+        ]);
     }
 
     /**

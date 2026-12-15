@@ -11,6 +11,7 @@
         <x-ui.page-header :title="__('My market prices')" :subtitle="__('Prices you recorded. They are kept as history and are never deleted.')">
             <x-slot:breadcrumbs><a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a></x-slot:breadcrumbs>
             <x-slot:actions>
+                <x-ui.button size="md" variant="secondary" icon="star" :href="route('contributor.special-products.index')">{{ __('My special products') }}</x-ui.button>
                 <x-ui.button size="md" icon="plus" :href="route('contributor.prices.create')">{{ __('Record a price') }}</x-ui.button>
             </x-slot:actions>
         </x-ui.page-header>

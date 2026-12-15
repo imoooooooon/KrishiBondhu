@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\FarmJobController;
 use App\Http\Controllers\JobApplicationController;
 use App\Http\Controllers\PlannedController;
@@ -62,5 +63,12 @@ Route::middleware('auth')->group(function () {
 // Cancelling a confirmed booking is outside F21's agreed scope (docs/features/F21-worker-booking.md §3): still planned.
 Route::post('/bookings/{booking}/cancel', PlannedController::class)->name('bookings.cancel');
 
-// Job complaints (users) — F22. Admin handling is in admin.php.
-Route::resource('complaints', PlannedController::class)->only(['index', 'create', 'store', 'show']);
+// Job complaints (users) — F22. Admin handling is in admin.php. Signed in; ComplaintPolicy checks that the person
+// took part in the job or booking (to complain) or wrote the complaint (to read it). Others get 404.
+Route::middleware('auth')->group(function () {
+    Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
+    Route::get('/complaints/create', [ComplaintController::class, 'create'])->name('complaints.create'); // before {complaint}
+    Route::post('/complaints', [ComplaintController::class, 'store'])
+        ->middleware('throttle:10,1,complaint-create')->name('complaints.store');
+    Route::get('/complaints/{complaint}', [ComplaintController::class, 'show'])->name('complaints.show');
+});

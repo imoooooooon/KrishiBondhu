@@ -11,10 +11,6 @@ class BookingPolicy
 {
     public function view(User $user, Booking $booking): Response
     {
-        $allowed = $user->id === $booking->farmer_id
-            || $user->id === $booking->applicant_id
-            || $booking->application->workers()->where('worker_id', $user->id)->exists();
-
-        return $allowed ? Response::allow() : Response::denyAsNotFound();
+        return $booking->involves($user) ? Response::allow() : Response::denyAsNotFound();
     }
 }

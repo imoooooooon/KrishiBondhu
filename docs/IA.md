@@ -96,7 +96,7 @@ File: `routes/web.php` · 2 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
-| `GET` | `/` | `home` | — | Public |
+| `GET` | `/` | `home` | — | Public (`HomeController`: the "আজ বাজারে" news slider at the top, issue #71) |
 | `GET` | `/design-system` | `design-system` | — | Public |
 
 ### 5.2 Accounts
@@ -222,7 +222,7 @@ File: `routes/modules/cattle.php` · 33 routes
 
 ### 5.5 Market prices
 
-File: `routes/modules/market-prices.php` · 12 routes
+File: `routes/modules/market-prices.php` · 20 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
@@ -232,12 +232,20 @@ File: `routes/modules/market-prices.php` · 12 routes
 | `PUT|PATCH` | `/contributor/prices/{price}` | `contributor.prices.update` | F11 | Market price contributor (own entry, within 7 days; other contributors get 404) |
 | `DELETE` | `/contributor/prices/{price}` | `contributor.prices.destroy` | F11 | Market price contributor (own entry, within 7 days): **withdraws** (soft delete with a reason), never erases |
 | `GET` | `/contributor/prices/{price}/edit` | `contributor.prices.edit` | F11 | Market price contributor (own entry, within 7 days; other contributors get 404) |
+| `GET` | `/contributor/special-products` | `contributor.special-products.index` | F11 (special products) | Market price contributor (own entries only) |
+| `POST` | `/contributor/special-products` | `contributor.special-products.store` | F11 (special products) | Market price contributor; 10 a minute and 10 a day per account |
+| `GET` | `/contributor/special-products/create` | `contributor.special-products.create` | F11 (special products) | Market price contributor |
+| `PUT|PATCH` | `/contributor/special-products/{special}` | `contributor.special-products.update` | F11 (special products) | Market price contributor (own entry, within 7 days; other contributors get 404) |
+| `DELETE` | `/contributor/special-products/{special}` | `contributor.special-products.destroy` | F11 (special products) | Market price contributor (own entry, within 7 days): **withdraws** (soft delete with a reason), never erases |
+| `GET` | `/contributor/special-products/{special}/edit` | `contributor.special-products.edit` | F11 (special products) | Market price contributor (own entry, within 7 days; other contributors get 404) |
 | `GET` | `/market-prices` | `market-prices.index` | F11 | Public (filters `group`, `item`, `market`, `type`) |
-| `GET` | `/market-prices/compare` | `market-prices.compare` | F13 | Public |
+| `GET` | `/market-prices/compare` | `market-prices.compare` | F13 | Public, 30 a minute per visitor (`item`, `mode`, `type`, `quantity`, `rate`, `travel`; location `lat`+`lng` or `q`, `place`) |
 | `GET` | `/market-prices/trends` | `market-prices.trends` | F14 | Public |
-| `GET` | `/markets` | `markets.index` | F12 | Public |
-| `GET` | `/markets/map` | `markets.map` | F12 | Public |
-| `GET` | `/markets/{market}` | `markets.show` | F12 | Public |
+| `GET` | `/markets` | `markets.index` | F12 | Public (location `lat`+`lng` or `q`; `place`, `day`, `time`, `sort`, `group`) |
+| `GET` | `/markets/map` | `markets.map` | F12 | Public (`group`; optional `lat`+`lng` for the visitor's pin) |
+| `GET` | `/markets/{market}` | `markets.show` | F12 | Public (numeric id; optional location and departure as on `markets.index`) |
+| `GET` | `/special-products/{special}` | `special-products.show` | F11 (special products) | Public (numeric id; withdrawn ones are not found) |
+| `GET` | `/special-products/{special}/photo/{variant}` | `special-products.photo` | F11 (special products) | Public while not withdrawn (`variant`: `thumb` or `display`; private disk, `no-store`) |
 
 ### 5.6 Health
 
@@ -293,10 +301,10 @@ File: `routes/modules/jobs.php` · 34 routes
 | `GET` | `/bookings` | `bookings.index` | F21 | Auth (farmer, applicant or booked worker) |
 | `GET` | `/bookings/{booking}` | `bookings.show` | F21 | Auth (farmer, applicant or booked worker) |
 | `POST` | `/bookings/{booking}/cancel` | `bookings.cancel` | F21 | Planned: cancelling a confirmed booking is outside F21's agreed scope |
-| `GET` | `/complaints` | `complaints.index` | F22 | Farmer or agricultural worker |
-| `POST` | `/complaints` | `complaints.store` | F22 | Farmer or agricultural worker |
-| `GET` | `/complaints/create` | `complaints.create` | F22 | Farmer or agricultural worker |
-| `GET` | `/complaints/{complaint}` | `complaints.show` | F22 | Farmer or agricultural worker |
+| `GET` | `/complaints` | `complaints.index` | F22 | Auth (only one's own complaints) |
+| `POST` | `/complaints` | `complaints.store` | F22 | Auth (the job's farmer, an applicant or roster worker of the job, or a party to the booking; 10 per minute) |
+| `GET` | `/complaints/create` | `complaints.create` | F22 | Auth (same rule as `complaints.store`; `?job=` or `?booking=`) |
+| `GET` | `/complaints/{complaint}` | `complaints.show` | F22 | Auth (the complainant only; others 404) |
 | `GET` | `/farmer/jobs` | `farmer.jobs.index` | F20 | Farmer |
 | `POST` | `/farmer/jobs` | `farmer.jobs.store` | F20 | Farmer |
 | `GET` | `/farmer/jobs/create` | `farmer.jobs.create` | F20 | Farmer |
@@ -354,9 +362,9 @@ File: `routes/modules/admin.php` · 16 routes
 | --- | --- | --- | --- | --- |
 | `GET` | `/admin` | `admin.dashboard` | Administration (SRS §2.2) | Administrator |
 | `GET` | `/admin/activity` | `admin.activity` | Administration (SRS §2.2) | Administrator |
-| `GET` | `/admin/complaints` | `admin.complaints.index` | F22 | Administrator |
-| `GET` | `/admin/complaints/{complaint}` | `admin.complaints.show` | F22 | Administrator |
-| `PATCH` | `/admin/complaints/{complaint}` | `admin.complaints.update` | F22 | Administrator |
+| `GET` | `/admin/complaints` | `admin.complaints.index` | F22 | Administrator (complaints they are involved in are left out) |
+| `GET` | `/admin/complaints/{complaint}` | `admin.complaints.show` | F22 | Administrator not involved in the complaint or its job |
+| `PATCH` | `/admin/complaints/{complaint}` | `admin.complaints.update` | F22 | Administrator not involved in the complaint or its job |
 | `GET` | `/admin/listings` | `admin.listings.index` | Administration (SRS §2.2) | Administrator |
 | `PATCH` | `/admin/listings/{listing}` | `admin.listings.update` | Administration (SRS §2.2) | Administrator |
 | `GET` | `/admin/markets` | `admin.markets.index` | Supports F11, F12 | Administrator |
@@ -396,7 +404,7 @@ File: `routes/modules/admin.php` · 16 routes
 
 - Home page content and dashboard cards per role (owners of the related features to propose).
 - Whether saved form progress (F24) uses server drafts or browser storage. No route is reserved yet.
-- Map provider integration details for `markets.map` and `vets.index` (Leaflet + OpenStreetMap per SRS).
+- Map provider integration details for `vets.index` (`markets.map` uses Leaflet 1.9.4 from `public/vendor/leaflet` and OpenStreetMap tiles: see [features/F12-market-location-distance.md](features/F12-market-location-distance.md)).
 - Whether admins also need direct edit access to cattle or price records (not in the SRS today).
 
 ## Change log
@@ -421,3 +429,7 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-12-05 | Built the F9 routes `breeding-check.create` and `breeding-check.store` with `BreedingCheckController`, behind `auth` (the POST: Farmer role, 30 per minute); URIs and names unchanged, no route added or removed. The F6 profile's "Breeding check" link now preselects the cow (`?cattle=`) and lost its Planned badge. F7's service routes (`cattle.inseminations.*`, `agent.*`) are still planned: when built, the service form must run the same check (`BreedingCheckService::confirmForRecording`). | Emon (with Claude Code) |
 | 2026-12-04 | Built the F17 routes `guidance.animal-health.index/create/store/show` with `AnimalHealthController`; URIs and names unchanged. **Added `guidance.animal-health.retry`** (`POST …/{record}/retry`: try a failed check again with the same saved answers, 6 per minute), **`guidance.animal-health.treatment`** (`POST …/{record}/treatment`: opens the existing F19 form `treatments.create` with the animal name and the farmer's own description filled in; saves nothing) and **`guidance.animal-health.photo`** (`GET …/{record}/photo`: the animal photo is a private file, owner only). `store` is limited to 5 per minute. All behind `auth`; the Farmer role and ownership are checked by `AnimalHealthRecordPolicy` (another farmer gets 404). These routes sit next to F16's in `routes/modules/health.php`, so expect a text conflict with F16 PR #47 (keep both blocks). | Sajedul (with Claude Code) |
 | 2026-12-05 | Built the F21 routes `jobs.applications.store`, `farmer.jobs.applications.index/update`, `farmer.jobs.bookings.store`, `worker.applications.index/update`, `worker.groups.*` and `bookings.index/show` (`JobApplicationController`, `WorkerGroupController`, `BookingController`), all behind `auth`; URIs and names unchanged. **Added** `farmer.jobs.applications.show` and `worker.applications.show` (one application with its negotiation history), and `worker.groups.members.store`, `worker.groups.members.destroy` and `worker.groups.membership.update` (invite, remove or leave, accept an invitation). Applying and inviting are throttled (10 per minute). The two `{job}/applications/{application}` routes and the member delete use scoped bindings (an id from another job or group is 404). `bookings.cancel` **stays planned**: cancelling is outside F21's agreed scope. | Mehrab (with Claude Code) |
+| 2026-12-05 | Built the F12 routes `markets.index`, `markets.map` and `markets.show` with `MarketLocationController`; URIs and names unchanged, no route added or removed. `markets.show` now only matches numeric ids. All three are public, 30 pages a minute per visitor (`throttle:30,1,markets-distance`). Links: Market prices → Nearby markets, and between the list and the map (no home page or header link, Jarif's decision). | Jarif (with Claude Code) |
+| 2026-12-05 | Built the F22 routes `complaints.index/create/store/show` (`ComplaintController`) and `admin.complaints.index/show/update` (`Admin\ComplaintController`), all behind `auth`; URIs and names unchanged, no route added or removed. `complaints.store` is limited to 10 per minute. These are the first built `/admin` routes; the rest of the administration area stays planned. Links: "Report a problem" on the job page (its farmer), application pages and booking pages; "My complaints" on the jobs page; an administrator card on the dashboard. | Mehrab (with Claude Code) |
+| 2026-12-06 | Issue #71 (Jarif): **added 8 routes** for special products, an addition to F11: `contributor.special-products.index/create/store/edit/update/destroy` (`Contributor\SpecialProductController`, behind `auth`, role and ownership checked by `SpecialProductPolicy`; 10 new per minute and per day, 30 changes per minute; `destroy` withdraws) and the public `special-products.show` and `special-products.photo` (`SpecialProductController`). `home` now uses `HomeController` instead of `Route::view` (URI and name unchanged) to show the "আজ বাজারে" news slider. Links: dashboard contributor card and My market prices → My special products; breaking special products appear on `home`, `market-prices.index`, `marketplace.index` and `markets.show`. | Jarif (with Claude Code) |
+| 2026-12-08 | Built the F13 route `market-prices.compare` with `PriceComparisonController`; URI and name unchanged, no route added or removed. Public, 30 pages a minute per visitor in its own allowance (`throttle:30,1,market-price-compare`), because it may call OSRM and Nominatim like F12. Links: a "Compare markets" button and a link on each row of `market-prices.index`; from each comparison row to `markets.show` and to that market's prices on `market-prices.index`. Forms and buttons on the page end in `#results`. | Jarif (with Claude Code) |

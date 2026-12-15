@@ -1,0 +1,47 @@
+/* "Today in the markets" (আজ বাজারে) news slider on the landing page (issue #71). Tokens only: see public/css/tokens.css. */
+html:not(.js) .js-only { display: none !important; }
+
+.news { padding-block: var(--space-6) var(--space-4); background: var(--canvas); }
+.news__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.news__title { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--danger-fg); }
+.news__controls { display: flex; align-items: center; gap: var(--space-2); }
+
+/* A row of full-width slides that scrolls sideways and snaps: swiping works without JavaScript. */
+.news__track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: var(--radius-card); }
+.news__track::-webkit-scrollbar { display: none; }
+.news__track:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.news-slide { scroll-snap-align: start; min-width: 0; }
+
+.news-slide__link { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); height: 100%; background: var(--card); border-radius: var(--radius-card); overflow: hidden; color: inherit; text-decoration: none; }
+.news-slide__link:hover { background: var(--hover); }
+.news-slide__media { position: relative; aspect-ratio: var(--media-ratio); background: var(--subtle); }
+/* A full-size photo fits inside its 16:9 frame (design system §6): nothing is cut off. */
+.news-slide__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.news-slide__placeholder { display: grid; place-items: center; height: 100%; color: var(--accent-fg); background: var(--accent-bg); }
+.news-slide__placeholder--danger { color: var(--danger-fg); background: var(--danger-bg); }
+.news-slide__placeholder--success { color: var(--success-fg); background: var(--success-bg); }
+.news-slide__placeholder--harvest { color: var(--on-harvest-bg); background: var(--harvest-bg); }
+.news-slide__placeholder--earth { color: var(--on-earth-bg); background: var(--earth-bg); }
+.news-slide__badge { position: absolute; top: var(--space-3); left: var(--space-3); }
+.news-slide__body { display: flex; flex-direction: column; justify-content: center; gap: var(--space-2); padding: var(--space-6); }
+.news-slide__headline { font-size: var(--fs-display); line-height: var(--lh-display); font-weight: 600; overflow-wrap: anywhere; }
+.news-slide__price { font-size: var(--fs-title-2); line-height: var(--lh-title-2); font-weight: 600; }
+.news-slide__more { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--accent); font-weight: 600; }
+
+.news__dots { display: flex; justify-content: center; gap: var(--space-1); }
+/* 44 px touch target around a small dot. */
+.news__dot { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.news__dot::before { content: ""; width: 10px; height: 10px; border-radius: var(--radius-full); background: var(--border-strong); transition: background var(--duration-base) var(--ease-standard), transform var(--duration-base) var(--ease-standard); }
+.news__dot[aria-current="true"]::before { background: var(--danger-solid); transform: scale(1.3); }
+.news__dot:focus-visible { outline: 2px solid var(--focus); outline-offset: -6px; border-radius: var(--radius-full); }
+
+@media (max-width: 760px) {
+    .news-slide__link { grid-template-columns: 1fr; }
+    .news-slide__body { padding: var(--space-4); }
+    .news-slide__headline { font-size: var(--fs-title-1); line-height: var(--lh-title-1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .news__track { scroll-behavior: auto; }
+    .news__dot::before { transition: none; }
+}

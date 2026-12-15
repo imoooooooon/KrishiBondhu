@@ -10,17 +10,44 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A local market (shared reference data for F11 prices and F12 map/distance).
  * The initial markets are inserted by the markets migration; administrators will manage them later (/admin/markets).
+ * F12: latitude and longitude are both set or both empty (a CHECK constraint); a market without them is still
+ * used for prices but has no distance.
  */
 class Market extends Model
 {
     /** @use HasFactory<MarketFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'name_bn', 'upazila', 'district'];
+    protected $fillable = ['name', 'name_bn', 'upazila', 'district', 'latitude', 'longitude'];
+
+    protected function casts(): array
+    {
+        return [
+            'latitude' => 'decimal:6',
+            'longitude' => 'decimal:6',
+        ];
+    }
 
     public function prices(): HasMany
     {
         return $this->hasMany(MarketPrice::class);
+    }
+
+    /** F12: whether the market's location has been added. */
+    public function hasLocation(): bool
+    {
+        return $this->latitude !== null && $this->longitude !== null;
+    }
+
+    /** F12: the market on openstreetmap.org (an outside website), or null without a location. */
+    public function openStreetMapUrl(): ?string
+    {
+        if (! $this->hasLocation()) {
+            return null;
+        }
+
+        return 'https://www.openstreetmap.org/?'.http_build_query(['mlat' => $this->latitude, 'mlon' => $this->longitude])
+            .'#map=16/'.$this->latitude.'/'.$this->longitude;
     }
 
     /** The market name in the page language. */

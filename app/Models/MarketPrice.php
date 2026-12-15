@@ -290,6 +290,24 @@ class MarketPrice extends Model
         return self::sessionLabels()[$this->price_session] ?? $this->price_session;
     }
 
+    /** How many days before today (Bangladesh calendar) this price applied: 0 = today. */
+    public function daysOld(): int
+    {
+        return (int) $this->price_date->copy()->startOfDay()->diffInDays(Carbon::parse(self::today()), false);
+    }
+
+    /** "today", "yesterday" or "12 days ago", with Bangla digits on Bangla pages. */
+    public function ageLabel(): string
+    {
+        $days = $this->daysOld();
+
+        return match (true) {
+            $days <= 0 => __('today'),
+            $days === 1 => __('yesterday'),
+            default => CropListing::localiseDigits(__(':count days ago', ['count' => $days])),
+        };
+    }
+
     /** "14 Nov 2026", with Bangla digits on Bangla pages. */
     public function priceDateForDisplay(): string
     {

@@ -17,7 +17,7 @@ All demo accounts use the password `password`. `php artisan db:seed --class=Demo
 | --- | --- | --- | --- |
 | 01700000001 | Karim Mia | farmer | F9 breeding-check demo (Moni, Sultan, Badshah), F1 listings, F2 Bogura potato lot and offers, F3 red potato lot (bulk offers) and a compost offer to Mitu, F5 12.5 kg lot for the live order walkthrough, F6 cattle, F15 guidance, F18 visit requests, F19 treatments and reminders, F20 jobs |
 | 01700000002 | Salma Khatun | farmer, worker | F1 listings (one hidden), F3 onion lot (bulk offers, countered Tania), F5 tomato lot with received orders in every status, F2 potato lots (one hidden) and the walkthrough offer to send by hand, F6 cattle, F15 guidance (one failed request), F18 visit requests, F19 treatments, F20 jobs |
-| 01700000003 | Rafiq Islam | worker | none: searches F20 jobs |
+| 01700000003 | Rafiq Islam | worker | F20 job search; F22: booked on Karim's "Harvest Aman rice" job, to report a problem with |
 | 01700000004 | Abdul Hamid | farmer | F1 listings, F2 lots above the price filter and mixed, a selected offer, F6 cattle, F15 guidance, one declined F18 request |
 | 01700000005 | Nasrin Akter | farmer, buyer | F1 listings, F3 agreement with Karim and the supply walkthrough, F5 completed gypsum order and the last-bags purchase, F2 tonne lot and her own bulk request (cannot offer on it), no cattle (empty state) |
 | 01700000006 | Tania Rahman | buyer | F3 live walkthrough and her turn with Salma; F5 live order walkthrough and placed, processing and cancelled orders; F2 bulk requests: the open walkthrough (Karim offered), one with a selected offer, one closed, one expired |
@@ -28,6 +28,7 @@ All demo accounts use the password `password`. `php artisan db:seed --class=Demo
 | 01700000011 | Rina Begum | price contributor | F11 prices for Mohasthan Hat |
 | 01700000012 | Rahim Krishi Bitan | seller | F25 products in Savar (one out of stock, one hidden) |
 | 01700000013 | Mitu Agro Store | seller | F25 products in Bogura, several with bulk offers; F3 offer from Karim waiting for her; F5 gypsum (4 bags left) and a completed order |
+| 01700000014 | Demo Administrator | administrator | F22: reviews and answers job complaints at `/admin/complaints`. Demo data only: the administrator role is never offered at sign-up |
 
 The F11 prices, F15 guidance texts, F18 requests and F19 treatment notes are fictional examples, not real market data
 or veterinary or agronomic advice. The F15 answers were written by hand and are saved with `ai_model` `demo-seeder`,
@@ -155,3 +156,24 @@ The 17 crop photos are listed with their Unsplash page ids in `database/seeders/
 The 10 product photos are listed with their Unsplash page ids in `database/seeders/AgriculturalProductDemoSeeder.php`
 (photo pages: `https://unsplash.com/photos/{id}`). Each was checked by eye: it shows the product or something close to
 it (for example a generic sprayer or oil bottle, not the exact product), has no faces, and is a free photo (not Unsplash+).
+
+## Special products and "আজ বাজারে" (issue #71)
+
+There is **no seeder** for special products: the slider only shows real database entries, so a demo needs them to be
+recorded through the normal form (`/contributor/special-products/create`) by a market price contributor (for
+example Jamal Uddin, 01700000010). Examples Jarif planned for the faculty demo:
+
+| Headline | Product, price | Market |
+| --- | --- | --- |
+| মাওয়া ঘাটে আজ ৩০ কেজির ইলিশ! | Hilsa, 30 kg, price per piece | Mawa Ghat |
+| ৳৫০০০ কেজি দরে উটের মাংস! | Camel meat, ৳5,000 per kg (use an invented shop name in the story, not a real shop) | Shyambazar |
+
+These are **demonstration examples entered by hand, not real market reports**: withdraw them after the demo. Use
+your own photos, or a free photo you are allowed to use, credited here with its link and photographer. A special
+product is breaking news for 3 days after the day it is seen, and can only be recorded for today or yesterday, so
+record the examples on the day of the demo or the day before.
+
+The price slides ("king", "cheapest", "biggest change", "tomorrow's guess") use **today's** F11 prices (Dhaka date).
+For a demo, record a few prices on the day: one product at two or three markets with different prices, the same
+product at one market on two days, and one estimate for tomorrow. The crop lot and farm job slides use the F1 and
+F20 demo data.

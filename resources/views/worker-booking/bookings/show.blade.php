@@ -52,6 +52,8 @@
             @else
                 <x-ui.button size="md" variant="secondary" :href="route('worker.applications.show', $booking->application)">{{ __('Negotiation history') }}</x-ui.button>
             @endif
+            {{-- F22: private to the person reporting and administrators. --}}
+            <x-ui.button size="md" variant="tertiary" icon="flag" :href="route('complaints.create', ['booking' => $booking->id])">{{ __('Report a problem') }}</x-ui.button>
         </div>
     </div>
 </x-layouts.app>

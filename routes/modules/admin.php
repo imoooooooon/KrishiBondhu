@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ComplaintController;
 use App\Http\Controllers\PlannedController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,10 +23,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Market list used by price contributors and maps — supports F11, F12
     Route::resource('markets', PlannedController::class)->except(['show']);
 
-    // Complaint review and response — F22
-    Route::get('/complaints', PlannedController::class)->name('complaints.index');
-    Route::get('/complaints/{complaint}', PlannedController::class)->name('complaints.show');
-    Route::patch('/complaints/{complaint}', PlannedController::class)->name('complaints.update');
+    // Complaint review and response — F22. Signed in; ComplaintPolicy checks the administrator role on every action
+    // and refuses complaints the administrator is involved in.
+    Route::middleware('auth')->group(function () {
+        Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
+        Route::get('/complaints/{complaint}', [ComplaintController::class, 'show'])->name('complaints.show');
+        Route::patch('/complaints/{complaint}', [ComplaintController::class, 'update'])->name('complaints.update');
+    });
 
     Route::get('/activity', PlannedController::class)->name('activity');
 });

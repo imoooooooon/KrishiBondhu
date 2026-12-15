@@ -1,6 +1,7 @@
 {{--
     Landing page (route: home). Basic version: describes what Krishi Bondhu offers (SRS §1.2) and links into each
     area. No statistics, testimonials or prices are shown until real data exists.
+    $breaking, $highlights (HomeController): the "আজ বাজারে" news slider at the top (issue #71).
     Text is English in the source and translated through lang/bn.json.
 --}}
 @php
@@ -26,6 +27,13 @@
     $isBangla = app()->getLocale() === 'bn';
 @endphp
 <x-layouts.app :title="null" :description="__('Krishi Bondhu helps farmers in Bangladesh sell crops at fair prices and manage their farming needs, in Bangla and English.')">
+    <x-slot:head>
+        <link rel="stylesheet" href="{{ asset('css/home-news.css').'?v='.@filemtime(public_path('css/home-news.css')) }}">
+    </x-slot:head>
+
+    {{-- "আজ বাজারে" news (issue #71, Jarif): breaking special products, then today's highlights. Real data only; hidden when there is none. --}}
+    @include('special-products._news-slider', ['breaking' => $breaking ?? collect(), 'highlights' => $highlights ?? []])
+
     {{-- Hero --}}
     <section class="hero">
         <div class="container hero__grid">
@@ -108,4 +116,5 @@
             </div>
         </div>
     </section>
+    <x-slot:scripts><script src="{{ asset('js/home-news.js').'?v='.@filemtime(public_path('js/home-news.js')) }}" defer></script></x-slot:scripts>
 </x-layouts.app>

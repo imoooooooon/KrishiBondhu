@@ -3,6 +3,7 @@
     F1: published listings, newest first. F2: the search form is a plain GET form, so it works without JavaScript and
     a search can be refreshed or shared. All filters combine (AND). A price bound needs a unit (price per ONE unit).
     $filters: the filters in use (after a wrong filter: what was typed). $invalidFilters: true = no results are shown.
+    $specials (optional): breaking special products from markets (issue #71), shown above the listings.
 --}}
 @use('App\Models\CropListing')
 @php
@@ -47,6 +48,9 @@
             <li><x-ui.icon name="image" /> <span>{{ __('Photos of the actual crop lot') }}</span></li>
             <li><x-ui.icon name="truck" /> <span>{{ __('Pickup or delivery agreed with the farmer') }}</span></li>
         </ul>
+
+        {{-- Breaking special products from markets (issue #71, Jarif). Not shown after a wrong filter or when there are none. --}}
+        @include('special-products._breaking-strip', ['specials' => $specials ?? collect()])
 
         {{-- F2: search. Every control has a visible label; errors are listed above and next to their field. --}}
         <section class="card market-filter" aria-labelledby="search-title">

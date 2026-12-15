@@ -4,6 +4,9 @@
     estimate (clearly marked) and the last update, so an old price is never mistaken for today's.
     The numbers come from MarketPriceService; this view only formats them. Contributors' names are never shown.
     Filters are a plain GET form and links, so they work without JavaScript and can be shared.
+    $specials: breaking special products (issue #71), only the chosen market's when a market is chosen.
+    F13: "Compare markets" links open the comparison (market-prices.compare) for the chosen or that row's product:
+    wholesale rows as a seller (highest first), retail rows as a buyer (cheapest first).
 --}}
 @php
     $groupLink = fn (?string $group) => route('market-prices.index', array_filter([
@@ -11,17 +14,29 @@
         'market' => $filters['market'] ?? null,
         'type' => $filters['type'] ?? null,
     ]));
+    $compareLink = fn (?string $item, ?string $type) => route('market-prices.compare', array_filter([
+        'item' => $item,
+        'mode' => $type === null ? null : ($type === 'retail' ? 'buy' : 'sell'),
+        'type' => $type,
+    ]));
 @endphp
 <x-layouts.app :title="__('Market prices')" :description="__('Today’s local market prices for crops, vegetables, fish, meat, eggs, milk and oil, with yesterday’s price and tomorrow’s estimate.')">
     <div class="container">
         <x-ui.page-header :title="__('Market prices')"
             :subtitle="__('Local prices entered by market price contributors: today, yesterday and an estimate for tomorrow. Vegetable and fish prices can change during the day.')">
-            @if ($isContributor)
-                <x-slot:actions>
+            <x-slot:actions>
+                {{-- F12: how far each market is from the visitor. --}}
+                <x-ui.button size="md" variant="secondary" icon="map-pin" :href="route('markets.index')">{{ __('Nearby markets') }}</x-ui.button>
+                {{-- F13: compare one product across markets (the chosen one, if any). --}}
+                <x-ui.button size="md" variant="secondary" icon="scale" :href="$compareLink($filters['item'] ?? null, $filters['type'] ?? null)">{{ __('Compare markets') }}</x-ui.button>
+                @if ($isContributor)
                     <x-ui.button size="md" icon="plus" :href="route('contributor.prices.create')">{{ __('Record a price') }}</x-ui.button>
-                </x-slot:actions>
-            @endif
+                @endif
+            </x-slot:actions>
         </x-ui.page-header>
+
+        {{-- Breaking special products (issue #71): unusual products contributors saw in the last 3 days. --}}
+        @include('special-products._breaking-strip')
 
         <nav class="cluster mb-4" aria-label="{{ __('Product groups') }}">
             <x-ui.chip :href="$groupLink(null)" :selected="! isset($filters['group'])">{{ __('All products') }}</x-ui.chip>
@@ -74,6 +89,7 @@
                             <tr>
                                 <th scope="row">
                                     <a href="{{ route('market-prices.index', ['item' => $latest->item_code, 'market' => $latest->market_id]) }}">{{ $latest->itemName() }}</a>
+                                    <span class="t-caption"><br><a href="{{ $compareLink($latest->item_code, $latest->price_type) }}">{{ __('Compare markets') }}<span class="visually-hidden">: {{ $latest->itemName() }}, {{ $latest->typeLabel() }}</span></a></span>
                                 </th>
                                 <td>{{ $latest->market->label() }}</td>
                                 <td>{{ $latest->typeLabel() }}</td>
@@ -171,7 +187,7 @@
         @endif
 
         <p class="t-caption t-muted mt-8">
-            {{ __('Prices are entered by people at the markets and may differ from what you are offered. Comparing markets and price trends will come later.') }}
+            {{ __('Prices are entered by people at the markets and may differ from what you are offered. Price trends will come later.') }}
         </p>
     </div>
 </x-layouts.app>

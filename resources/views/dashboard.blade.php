@@ -33,6 +33,17 @@
                 <p class="t-callout t-muted mt-4">{{ __('Tools for each role will appear here as they are built.') }}</p>
             </x-ui.card>
 
+            @if ($complaintsToReview !== null)
+                {{-- F22: administrators review job complaints. --}}
+                <x-ui.card>
+                    <x-slot:title>{{ __('Job complaints') }}</x-slot:title>
+                    <p class="t-callout t-muted mb-4">{{ trans_choice(':count complaint needs an administrator’s action.|:count complaints need an administrator’s action.', $complaintsToReview, ['count' => \App\Models\CropListing::localiseDigits((string) $complaintsToReview)]) }}</p>
+                    <div class="cluster">
+                        <x-ui.button size="md" icon="message-square-warning" :href="route('admin.complaints.index')">{{ __('Review complaints') }}</x-ui.button>
+                    </div>
+                </x-ui.card>
+            @endif
+
             {{-- F2: bulk requests. Any account can buy; the farmer tabs appear for farmers. --}}
             <x-ui.card>
                 <x-slot:title>{{ __('Bulk requests') }}</x-slot:title>
@@ -164,6 +175,8 @@
                     <div class="cluster">
                         <x-ui.button size="md" icon="plus" :href="route('contributor.prices.create')">{{ __('Record a price') }}</x-ui.button>
                         <x-ui.button size="md" variant="secondary" icon="list" :href="route('contributor.prices.index')">{{ __('My market prices') }}</x-ui.button>
+                        {{-- Special products (issue #71): unusual products that become breaking news. --}}
+                        <x-ui.button size="md" variant="secondary" icon="star" :href="route('contributor.special-products.index')">{{ __('My special products') }}</x-ui.button>
                     </div>
                 </x-ui.card>
             @endif

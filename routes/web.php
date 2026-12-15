@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PlannedController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,8 +15,9 @@ use Illuminate\Support\Facades\Route;
 | The framework health check is registered at /up in bootstrap/app.php.
 */
 
-// Landing page (basic). Owners of the home/dashboard IA item may extend it.
-Route::view('/', 'home')->name('home');
+// Landing page. Owners of the home/dashboard IA item may extend it. HomeController adds the breaking news slider
+// (special products, issue #71).
+Route::get('/', HomeController::class)->name('home');
 
 // Living design-system reference (docs/design-system.md).
 Route::view('/design-system', 'design-system.index')->name('design-system');
