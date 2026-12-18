@@ -337,7 +337,7 @@
     "4. Location and delivery": "৪. এলাকা ও ডেলিভারি",
     "Upazila and district, like Shibganj, Bogura. Not your house address: anyone can see it.": "উপজেলা ও জেলা, যেমন শিবগঞ্জ, বগুড়া। বাড়ির ঠিকানা নয়: এটি সবাই দেখতে পাবে।",
     "Delivery options": "ডেলিভারির উপায়",
-    "Choose every arrangement you accept. No delivery fee is promised here.": "যেসব ব্যবস্থায় আপনি রাজি, সবগুলো বেছে নিন। এখানে কোনো ডেলিভারি খরচের প্রতিশ্রুতি নেই।",
+    "Choose every arrangement you accept. The buyer chooses one of them and sees the delivery charge before confirming.": "যেসব ব্যবস্থায় আপনি রাজি, সবগুলো বেছে নিন। ক্রেতা এর একটি বেছে নেবেন এবং অর্ডার নিশ্চিত করার আগে ডেলিভারি খরচ দেখবেন।",
     "Delivery notes": "ডেলিভারির নোট",
     "For example: pickup from Shibganj bazaar after 3 pm; I can load the truck.": "যেমন: বিকেল ৩টার পরে শিবগঞ্জ বাজার থেকে নিতে হবে; ট্রাকে তুলে দিতে পারব।",
     "Price per unit": "প্রতি এককের দাম",
@@ -1281,7 +1281,7 @@
     "Farmers can only offer a lot they marked with this sorting. Other quality needs go in the notes.": "কৃষকেরা শুধু এই বাছাই চিহ্নিত লটই প্রস্তাব করতে পারবেন। মানের অন্য চাওয়া নোটে লিখুন।",
     "2. Delivery": "২. ডেলিভারি",
     "Delivery arrangement": "ডেলিভারির ব্যবস্থা",
-    "Farmers can only offer a lot that accepts this arrangement. No delivery fee is calculated here.": "কৃষকেরা শুধু এই ব্যবস্থা মানে এমন লটই প্রস্তাব করতে পারবেন। এখানে কোনো ডেলিভারি খরচ হিসাব করা হয় না।",
+    "Farmers can only offer a lot that accepts this arrangement. You see the delivery charge when you review the order.": "কৃষকেরা শুধু এই ব্যবস্থা মানে এমন লটই প্রস্তাব করতে পারবেন। অর্ডার যাচাই করার সময় ডেলিভারি খরচ দেখতে পাবেন।",
     "Approximate area, like Motijheel, Dhaka. Not a street address: farmers can read it.": "আনুমানিক এলাকা, যেমন মতিঝিল, ঢাকা। বাসার ঠিকানা নয়: কৃষকেরা এটি পড়তে পারবেন।",
     "Farmers can send offers until the end of this day (Bangladesh time). Format: YYYY-MM-DD.": "এই দিনের শেষ পর্যন্ত (বাংলাদেশ সময়) কৃষকেরা প্রস্তাব পাঠাতে পারবেন। ধরন: YYYY-MM-DD।",
     "3. Optional": "৩. ঐচ্ছিক",
@@ -1697,7 +1697,7 @@
     "This order changed": "এই অর্ডার বদলেছে",
     "Current status: :status": "বর্তমান অবস্থা: :status",
     "Open the order": "অর্ডারটি খুলুন",
-    "Orders are confirmed on the website. Delivery costs and online payment are not handled here yet: arrange them with the seller.": "অর্ডার ওয়েবসাইটে নিশ্চিত হয়। ডেলিভারি খরচ ও অনলাইনে টাকা পরিশোধ এখানে এখনও হয় না: বিক্রেতার সঙ্গে ঠিক করুন।",
+    "Orders are confirmed on the website. You see the delivery charge and the full cost before confirming. Online payment is not handled here yet: arrange it with the seller.": "অর্ডার ওয়েবসাইটে নিশ্চিত হয়। নিশ্চিত করার আগে ডেলিভারি খরচসহ মোট খরচ দেখতে পাবেন। অনলাইনে টাকা পরিশোধ এখানে এখনও হয় না: বিক্রেতার সঙ্গে ঠিক করুন।",
     "Your cart and the orders you placed, with their status. You can cancel an order until the seller starts processing it.": "আপনার কার্ট ও দেওয়া অর্ডারগুলো, অবস্থাসহ। বিক্রেতা প্রক্রিয়াকরণ শুরু করার আগ পর্যন্ত অর্ডার বাতিল করতে পারবেন।",
     "Orders received (:count new)": "পাওয়া অর্ডার (:countটি নতুন)",
     "These agreed terms are saved and do not change if the farmer edits the listing. Turn them into an order to set the stock aside; the order keeps this price.": "এই চুক্তির শর্তগুলো সংরক্ষিত এবং কৃষক তালিকা বদলালেও বদলায় না। মজুত আলাদা রাখতে এগুলো অর্ডারে রূপান্তর করুন; অর্ডারে এই দামই থাকে।",
@@ -2482,5 +2482,10 @@
     "Total": "মোট",
     "These items have no single seller district, so the rate for another district is used.": "এই পণ্যগুলোর বিক্রেতার একটি নির্দিষ্ট জেলা নেই, তাই অন্য জেলার হার ধরা হয়েছে।",
     "This is the full cost. Nothing is paid on the website yet.": "এটিই পুরো খরচ। ওয়েবসাইটে এখনো কোনো টাকা দেওয়া হয় না।",
-    "Delivery, packaging and platform charges are added when you choose the delivery.": "ডেলিভারির উপায় বেছে নিলে ডেলিভারি, প্যাকেজিং ও প্ল্যাটফর্ম চার্জ যোগ হবে।"
+    "Delivery, packaging and platform charges are added when you choose the delivery.": "ডেলিভারির উপায় বেছে নিলে ডেলিভারি, প্যাকেজিং ও প্ল্যাটফর্ম চার্জ যোগ হবে।",
+    "The buyer collects it": "ক্রেতা নিজে এসে নিয়ে যাবেন",
+    "The buyer arranges the transport": "ক্রেতা নিজে পরিবহনের ব্যবস্থা করবেন",
+    "You deliver it": "আপনি পৌঁছে দেবেন",
+    "Total ৳:total": "মোট খরচ ৳:total",
+    "Not handled on the website yet. Settle the payment with the other side.": "ওয়েবসাইটে এখনও হয় না। টাকা পরিশোধ অন্য পক্ষের সঙ্গে ঠিক করুন।"
 }

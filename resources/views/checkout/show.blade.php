@@ -100,20 +100,11 @@
             @if ($quote['needs_district'] && $costs === null && $problems === [])
                 <x-ui.alert tone="info">{{ __('Choose your district to see the delivery cost.') }}</x-ui.alert>
             @endif
-            <dl class="order-costs">
-                <div><dt>{{ __('Goods subtotal') }}</dt><dd><x-ui.price :amount="$review['goods_subtotal']" :decimals="2" /></dd></div>
-                @if ($costs)
-                    <div>
-                        <dt>{{ __('Delivery') }} <span class="t-caption t-muted">{{ $choices[$quote['method']] }}@if ($quote['buyer_district']) · {{ $quote['buyer_district'] === $quote['seller_district']
-                            ? __('inside :district', ['district' => Districts::label($quote['buyer_district'])])
-                            : __('to :district, another district', ['district' => Districts::label($quote['buyer_district'])]) }}@endif</span></dt>
-                        <dd><x-ui.price :amount="$costs['delivery']" :decimals="2" /></dd>
-                    </div>
-                    <div><dt>{{ __('Packaging') }} <span class="t-caption t-muted">{{ __('about :weight kg', ['weight' => CropListing::localiseDigits($quote['weight_kg'])]) }}</span></dt><dd><x-ui.price :amount="$costs['packaging']" :decimals="2" /></dd></div>
-                    <div><dt>{{ __('Platform charge') }} <span class="t-caption t-muted">{{ __(':percent% of the goods', ['percent' => CropListing::localiseDigits(config('delivery.platform_percent'))]) }}</span></dt><dd><x-ui.price :amount="$costs['platform']" :decimals="2" /></dd></div>
-                    <div class="order-costs__total t-title-2"><dt>{{ __('Total') }}</dt><dd><x-ui.price :amount="$costs['total']" :decimals="2" /></dd></div>
-                @endif
-            </dl>
+            @include('orders._costs', [
+                'goods' => $review['goods_subtotal'], 'costs' => $costs, 'method' => $choices[$quote['method']] ?? '',
+                'buyerDistrict' => $quote['buyer_district'], 'sellerDistrict' => $quote['seller_district'],
+                'weightKg' => $quote['weight_kg'], 'percent' => config('delivery.platform_percent'),
+            ])
             @if ($costs && $quote['buyer_district'] && $quote['seller_district'] === null)
                 <p class="t-callout t-muted">{{ __('These items have no single seller district, so the rate for another district is used.') }}</p>
             @endif

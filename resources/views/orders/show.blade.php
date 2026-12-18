@@ -1,7 +1,7 @@
 {{--
     One order (F5): the buyer's page (orders.show) or the seller's (farmer.orders.show / seller.orders.show).
-    Reading order (spec §8): reference and status → who acts next → the copied lines and goods subtotal → delivery
-    terms (F2) → the action this viewer may take → the dated timeline.
+    Reading order (spec §8): reference and status → who acts next → the copied lines → the confirmed delivery and
+    costs (F4; orders placed before F4 show the goods only) → delivery terms (F2) → the action this viewer may take → the dated timeline.
     Buyer: "Cancel order" while placed (?confirm=cancel shows the confirmation box first).
     Seller: "Start processing" (with its consequence), then "Mark as completed". Forms send the order version.
 --}}
@@ -10,6 +10,7 @@
 @use('App\Models\PriceOffer')
 @php
     $isBuyer = $order->isBuyer($viewer);
+    $arrangement = $order->deliveryArrangement;
     $statusRoute = $order->catalog === Order::CATALOG_CROP ? 'farmer.orders.status' : 'seller.orders.status';
     $listRoute = $isBuyer ? 'orders.index' : ($order->catalog === Order::CATALOG_CROP ? 'farmer.orders.index' : 'seller.orders.index');
     $seller = $order->catalog === Order::CATALOG_CROP ? __('the farmer') : __('the seller');
@@ -50,7 +51,10 @@
                             </li>
                         @endforeach
                     </ul>
-                    <p class="order-total t-title-2">{{ __('Goods subtotal') }}: <x-ui.price :amount="$order->goods_subtotal" :decimals="2" /></p>
+                    @include('orders._costs', [
+                        'goods' => $order->goods_subtotal, 'costs' => $arrangement?->costs(), 'method' => $arrangement?->label($isBuyer),
+                        'buyerDistrict' => $arrangement?->buyer_district, 'sellerDistrict' => $arrangement?->seller_district, 'weightKg' => $arrangement?->weight_kg,
+                    ])
                     <dl class="order-facts">
                         <div><dt>{{ __('Source') }}</dt><dd>{{ $order->sourceLabel() }}</dd></div>
                         @if ($order->deliveryLabel())
@@ -58,7 +62,7 @@
                             <div><dt>{{ __('Available from') }}</dt><dd>{{ CropListing::localiseDigits($order->available_on->translatedFormat('j M Y')) }}</dd></div>
                         @endif
                         <div><dt>{{ __('Placed') }}</dt><dd><time datetime="{{ $order->placed_at->toIso8601String() }}">{{ PriceOffer::timestampForDisplay($order->placed_at) }}</time></dd></div>
-                        <div><dt>{{ __('Payment') }}</dt><dd>{{ __('Not handled on the website yet. Settle the payment and delivery with the other side.') }}</dd></div>
+                        <div><dt>{{ __('Payment') }}</dt><dd>{{ $arrangement ? __('Not handled on the website yet. Settle the payment with the other side.') : __('Not handled on the website yet. Settle the payment and delivery with the other side.') }}</dd></div>
                     </dl>
                 </section>
 

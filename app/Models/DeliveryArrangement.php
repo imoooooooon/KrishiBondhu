@@ -36,6 +36,31 @@ class DeliveryArrangement extends Model
         ];
     }
 
+    /** The delivery in words, for the buyer ("I will…") or for the seller who received the order ("The buyer…"). */
+    public function label(bool $forBuyer): string
+    {
+        $labels = $forBuyer ? self::choiceLabels() : [
+            'pickup' => __('The buyer collects it'),
+            'buyer_arranged' => __('The buyer arranges the transport'),
+            'farmer_arranged' => __('You deliver it'),
+            'seller_arranged' => __('You deliver it'),
+            'third_party' => __('A courier delivers it'),
+        ];
+
+        return $labels[$this->method];
+    }
+
+    /** @return array{delivery: string, packaging: string, platform: string, total: string} the confirmed amounts */
+    public function costs(): array
+    {
+        return [
+            'delivery' => $this->delivery_charge,
+            'packaging' => $this->packaging_charge,
+            'platform' => $this->platform_charge,
+            'total' => $this->total,
+        ];
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

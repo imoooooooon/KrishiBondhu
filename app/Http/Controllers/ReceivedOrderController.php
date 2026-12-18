@@ -26,7 +26,7 @@ class ReceivedOrderController extends Controller
         $filter = in_array($request->query('filter'), Order::FILTERS, true) ? $request->query('filter') : 'all';
 
         $orders = Order::query()->soldBy($request->user(), $catalog)->status($filter)
-            ->withCount('items')->with('items:id,order_id,item_name')
+            ->withCount('items')->with(['items:id,order_id,item_name', 'deliveryArrangement:id,order_id,total'])
             ->orderByDesc('updated_at')->orderByDesc('id')
             ->paginate(Order::PER_PAGE)->withQueryString();
 
@@ -37,7 +37,7 @@ class ReceivedOrderController extends Controller
     {
         Gate::authorize('viewAsSeller', [$order, $this->catalog($request)]);
 
-        return view('orders.show', ['order' => $order->load(['items', 'events']), 'viewer' => $request->user(), 'confirmCancel' => false]);
+        return view('orders.show', ['order' => $order->load(['items', 'events', 'deliveryArrangement']), 'viewer' => $request->user(), 'confirmCancel' => false]);
     }
 
     /** Start processing or complete (status = processing | completed). */

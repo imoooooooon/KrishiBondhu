@@ -96,7 +96,7 @@
     @endphp
     <fieldset class="fieldset" id="field-delivery_options" tabindex="-1" @if ($deliveryError) aria-describedby="field-delivery_options-error" @endif>
         <legend class="field__label">{{ __('Delivery options') }}</legend>
-        <p class="field__hint">{{ __('Choose every arrangement you accept. No delivery fee is promised here.') }}</p>
+        <p class="field__hint">{{ __('Choose every arrangement you accept. The buyer chooses one of them and sees the delivery charge before confirming.') }}</p>
         <div class="check-grid">
             @foreach (\App\Models\AgriculturalProduct::deliveryLabels() as $code => $label)
                 <x-ui.checkbox name="delivery_options[]" :value="$code" :label="$label" :checked="in_array($code, $selectedDelivery, true)" />
