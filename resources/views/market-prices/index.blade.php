@@ -53,7 +53,15 @@
             @endforeach
         </nav>
 
+        @auth
+            <x-slot:scripts>
+                <script type="module" src="{{ asset('js/market-voice.js').'?v='.@filemtime(public_path('js/market-voice.js')) }}"></script>
+            </x-slot:scripts>
+        @endauth
         <form method="GET" action="{{ route('market-prices.index') }}" class="card stack mb-6" role="search" aria-label="{{ __('Filter market prices') }}">
+            @auth
+                <x-ui.bangla-voice-controls :board="$board" />
+            @endauth
             @isset($filters['group'])<input type="hidden" name="group" value="{{ $filters['group'] }}">@endisset
             <div class="grid">
                 <x-ui.select name="item" :label="__('Product')" :value="$filters['item'] ?? ''" :options="['' => __('All products')] + \App\Models\MarketPrice::itemOptions()" />
