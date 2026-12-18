@@ -292,6 +292,23 @@ a.media-card:hover { background: var(--active); }
 .input-group { display: flex; align-items: stretch; }
 .input-group__addon { display: inline-flex; align-items: center; padding: 0 var(--space-3); background: var(--card); border: 1px solid var(--border); border-right: 0; border-radius: var(--radius-control) 0 0 var(--radius-control); color: var(--fg-muted); font-weight: 500; }
 .input-group .input { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+/* Searchable select (js/select-search.js): the select keeps its look; only the list that opens is ours. */
+.select-search { position: relative; }
+.select-search__cover { position: absolute; inset: 0; cursor: pointer; }
+.select:disabled + .select-search__cover { display: none; }
+.select-search__panel { position: absolute; z-index: 30; inset-inline: 0; top: calc(100% + var(--space-1)); display: grid; gap: var(--space-2); padding: var(--space-2); scroll-margin-block: var(--header-height) var(--space-4); background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-medium); }
+.select-search__panel[hidden] { display: none; }
+.select-search__panel:focus { outline: none; }
+.select-search__list { max-height: min(320px, 45vh); margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+/* Always show the slider, so it is clear that the list goes on. */
+.select-search__list::-webkit-scrollbar { width: 8px; }
+.select-search__list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--radius-full); }
+.select-search__option { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--touch-min); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); cursor: pointer; }
+.select-search__option:hover { background: var(--hover); }
+.select-search__option[data-active] { background: var(--accent-bg); }
+.select-search__option[aria-selected="true"] { color: var(--accent-fg); font-weight: 600; }
+.select-search__option[aria-selected="true"]::after { content: "✓"; content: "✓" / ""; }
+.select-search__empty { margin: 0; padding: var(--space-3); color: var(--fg-muted); }
 .check { display: flex; gap: var(--space-3); align-items: flex-start; min-height: var(--touch-min); padding-block: 10px; cursor: pointer; }
 .check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
 /* Group of checkboxes or radios with one label: <fieldset class="fieldset"><legend class="field__label">…</legend> */

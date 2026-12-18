@@ -45,6 +45,7 @@ class SpecialProductController extends Controller
 
         return view('contributor.special-products.create', [
             'markets' => Market::options(),
+            'marketWords' => Market::searchWords(),
             'submissionToken' => (string) Str::uuid(), // one per opened form: a double tap records one special product
         ]);
     }

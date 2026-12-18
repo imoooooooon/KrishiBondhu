@@ -55,6 +55,7 @@
     @include('partials.site-footer')
 
     <script src="{{ $assetVersion('js/app.js') }}" defer></script>
+    <script src="{{ $assetVersion('js/select-search.js') }}" defer></script>
     {{ $scripts ?? '' }}
 </body>
 </html>
