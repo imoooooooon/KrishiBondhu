@@ -25,9 +25,9 @@ so price history is never lost.
 
 Not F11: comparison across markets (F13, `market-prices.compare`, built on 2026-12-08: see
 [F13-market-price-comparison.md](F13-market-price-comparison.md)), trends and charts over a time period (F14,
-`market-prices.trends`), maps, coordinates and distance (F12, `markets.*`, built on 2026-12-05: see
+`market-prices.trends`, built on 2026-12-18: see [F14-market-price-trends.md](F14-market-price-trends.md)), maps, coordinates and distance (F12, `markets.*`, built on 2026-12-05: see
 [F12-market-location-distance.md](F12-market-location-distance.md)), and market administration
-(`admin.markets.*`). The F14 and admin routes stay on `PlannedController`. The "which market pays the most after
+(`admin.markets.*`). The admin routes stay on `PlannedController`. The "which market pays the most after
 transport" calculation is F13's, not part of F11.
 
 ## 2. Decisions (agreed with Jarif, 2026-11-14)

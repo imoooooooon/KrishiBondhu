@@ -141,12 +141,8 @@ class ContributorPriceAccessTest extends TestCase
         $this->assertSame($one, $fifteen, 'no query per row (N+1)');
     }
 
-    public function test_route_names_stay_and_the_unbuilt_market_routes_stay_planned(): void
+    public function test_the_contributor_workspace_needs_a_signed_in_user(): void
     {
-        // markets.* are built by F12 (tests/Feature/Markets) and market-prices.compare by F13 (PriceComparisonTest).
-        $this->get(route('market-prices.trends'))->assertOk()->assertSee('market-prices.trends'); // the "planned page" shows its route name
-
-        // The contributor workspace routes are all built and need a signed-in user.
         foreach (['index', 'create'] as $action) {
             $this->get(route('contributor.prices.'.$action))->assertRedirect(route('login'));
         }

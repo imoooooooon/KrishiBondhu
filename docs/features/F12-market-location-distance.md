@@ -22,7 +22,7 @@ the distance and time from the visitor, and links to its F11 prices and to OpenS
 | 3 | Documentation | — | Built |
 
 Not F12: comparing prices across markets and the "which market pays most after transport" calculation (F13,
-`market-prices.compare`), price trends (F14), and adding or editing markets and their coordinates
+`market-prices.compare`), price trends (F14, `market-prices.trends`), and adding or editing markets and their coordinates
 (`admin.markets.*`, still planned).
 
 ## 2. Decisions (agreed with Jarif, 2026-12-05)
