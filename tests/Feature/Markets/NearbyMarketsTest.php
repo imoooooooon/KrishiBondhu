@@ -27,7 +27,7 @@ class NearbyMarketsTest extends TestCase
     {
         $markets = Market::all();
 
-        $this->assertCount(9, $markets); // 8 initial markets + Mawa Ghat
+        $this->assertCount(49, $markets); // 8 initial markets + Mawa Ghat + 40 across the country (issue #78)
         foreach ($markets as $market) {
             $this->assertTrue($market->hasLocation(), $market->name.' has no location');
             $this->assertTrue($market->latitude >= 20.5 && $market->latitude <= 26.7, $market->name);
@@ -196,7 +196,8 @@ class NearbyMarketsTest extends TestCase
             ->assertSeeInOrder(['Markets near', 'Kawran Bazar', 'Location not added yet', 'Unmapped Hat']);
 
         $path = parse_url($this->osrmRequests()[0][0]->url(), PHP_URL_PATH);
-        $this->assertCount(10, explode(';', urldecode($path)), 'the visitor and the 9 markets with a location');
+        $this->assertCount(26, explode(';', urldecode($path)), 'the visitor and the nearest 25 of the 49 markets with a location');
+        $this->assertCount(1, $this->osrmRequests()); // the list routes only the nearest 25
     }
 
     public function test_a_location_outside_bangladesh_is_refused(): void

@@ -110,11 +110,14 @@ class MarketDistanceService
      * Markets with a location, nearest first, each with its distance and journey time from the visitor.
      * "by_road" is false when OSRM gave no answer: every row is then a straight-line distance.
      * $onlyMarketIds limits the list (e.g. to markets that trade fish); only those are sent to OSRM.
+     * Only the nearest ROUTED_LIMIT markets are routed (one OSRM request); the rest show a straight-line distance.
+     * $routeAll routes every listed market instead, ROUTED_LIMIT per OSRM request (F13 ranks markets across the
+     * country and must not mix road and straight-line distances). If any request fails, all rows are straight-line.
      *
      * @param  list<int>|null  $onlyMarketIds
      * @return array{rows: Collection<int, array<string, mixed>>, by_road: bool, period: string, multiplier: float}
      */
-    public function nearby(float $latitude, float $longitude, CarbonInterface $departure, string $sort = 'distance', ?array $onlyMarketIds = null): array
+    public function nearby(float $latitude, float $longitude, CarbonInterface $departure, string $sort = 'distance', ?array $onlyMarketIds = null, bool $routeAll = false): array
     {
         [$latitude, $longitude] = $this->rounded($latitude, $longitude);
         $period = self::trafficPeriod($departure);
@@ -128,7 +131,15 @@ class MarketDistanceService
             ])
             ->sortBy('straight_km')->values();
 
-        $routes = $this->roadRoutes($latitude, $longitude, $markets->take(self::ROUTED_LIMIT)->pluck('market'));
+        $routes = [];
+        foreach (($routeAll ? $markets : $markets->take(self::ROUTED_LIMIT))->pluck('market')->chunk(self::ROUTED_LIMIT) as $batch) {
+            $batchRoutes = $this->roadRoutes($latitude, $longitude, $batch->values());
+            if ($batchRoutes === null) {
+                $routes = null;
+                break;
+            }
+            $routes += $batchRoutes;
+        }
 
         $rows = $markets->map(fn (array $entry) => $this->row($entry['market'], $entry['straight_km'], $routes[$entry['market']->id] ?? null, $period));
 

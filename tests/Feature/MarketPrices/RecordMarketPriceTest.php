@@ -17,8 +17,9 @@ class RecordMarketPriceTest extends TestCase
 
     public function test_the_initial_markets_exist_after_migrating(): void
     {
-        $this->assertSame(9, Market::count()); // 8 initial markets + Mawa Ghat (issue #71)
+        $this->assertSame(49, Market::count()); // 8 initial markets + Mawa Ghat (issue #71) + 40 across the country (issue #78)
         $this->assertSame('কারওয়ান বাজার', $this->kawranBazar()->name_bn);
+        $this->assertSame('ভৈরব বাজার', Market::where('name', 'Bhairab Bazar')->where('district', 'Kishoreganj')->value('name_bn'));
     }
 
     public function test_contributor_records_a_complete_price(): void

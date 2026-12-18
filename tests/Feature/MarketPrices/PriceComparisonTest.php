@@ -229,13 +229,12 @@ class PriceComparisonTest extends TestCase
             ->assertSee('বাজারদর তুলনা')->assertSee('কারওয়ান বাজার')->assertSee('৩০.০০')->assertSee('৩ দিন আগে')->assertSee('আজ');
     }
 
-    /** 8. F11's own price page is unchanged; F14 stays planned */
-    public function test_the_f11_price_page_still_works_and_trends_stay_planned(): void
+    /** 8. F11's own price page is unchanged */
+    public function test_the_f11_price_page_still_works(): void
     {
         $this->price('Kawran Bazar', 'potato', '30.00', ['price_type' => 'retail']);
 
         $this->get(route('market-prices.index'))->assertOk()->assertSee('Market prices')->assertSee('Potato')->assertSee('30.00');
-        $this->get(route('market-prices.trends'))->assertOk()->assertSee('market-prices.trends');
     }
 
     /** Slice 2: Highest / Lowest marks and the exact gap from the best price */

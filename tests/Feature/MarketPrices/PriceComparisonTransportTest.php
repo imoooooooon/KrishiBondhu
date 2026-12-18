@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\MarketPrices;
 
+use App\Models\Market;
 use App\Models\MarketPrice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -256,6 +257,23 @@ class PriceComparisonTransportTest extends TestCase
 
         $this->followingRedirects()->get(route('market-prices.compare', ['item' => 'potato', 'lat' => '40', 'lng' => '90.4']))
             ->assertSee('This location is outside Bangladesh.');
+    }
+
+    public function test_more_than_25_ranked_markets_are_all_routed_by_road_25_per_request(): void
+    {
+        $this->fakeServices(); // every market 500 km, 600 min by road
+        $markets = Market::whereNotNull('latitude')->orderBy('id')->take(30)->get();
+        foreach ($markets as $i => $market) {
+            $this->price($market->name, 'potato', (string) (20 + $i).'.00');
+        }
+
+        $page = $this->compareFromGulshan(['item' => 'potato'])->assertOk()
+            ->assertDontSee('straight line')->assertDontSee('Location of this market not known')->getContent();
+
+        // 30 markets: one request for 25 of them, one for the other 5. Every row has road figures.
+        $points = array_map(fn ($request) => count(explode(';', urldecode(parse_url($request[0]->url(), PHP_URL_PATH)))), $this->osrmRequests());
+        $this->assertSame([26, 6], $points);
+        $this->assertSame(30, substr_count($page, 'Loss: ')); // 500 km each way costs more than 100 kg of potatoes
     }
 
     public function test_each_visitor_gets_30_comparisons_a_minute_counted_apart_from_the_market_pages(): void

@@ -25,16 +25,16 @@ so price history is never lost.
 
 Not F11: comparison across markets (F13, `market-prices.compare`, built on 2026-12-08: see
 [F13-market-price-comparison.md](F13-market-price-comparison.md)), trends and charts over a time period (F14,
-`market-prices.trends`), maps, coordinates and distance (F12, `markets.*`, built on 2026-12-05: see
+`market-prices.trends`, built on 2026-12-18: see [F14-market-price-trends.md](F14-market-price-trends.md)), maps, coordinates and distance (F12, `markets.*`, built on 2026-12-05: see
 [F12-market-location-distance.md](F12-market-location-distance.md)), and market administration
-(`admin.markets.*`). The F14 and admin routes stay on `PlannedController`. The "which market pays the most after
+(`admin.markets.*`). The admin routes stay on `PlannedController`. The "which market pays the most after
 transport" calculation is F13's, not part of F11.
 
 ## 2. Decisions (agreed with Jarif, 2026-11-14)
 
 | # | Decision | Why |
 | --- | --- | --- |
-| D1 | A minimal shared `markets` table (name, Bangla name, upazila, district). The initial 8 markets are inserted by the migration, like the roles. | No admin account can exist yet, so `/admin/markets` cannot create markets. F12 adds coordinates in its own migration; admins manage markets later. |
+| D1 | A minimal shared `markets` table (name, Bangla name, upazila, district). The initial 8 markets are inserted by the migration, like the roles; Mawa Ghat (issue #71) and 40 markets across all 8 divisions (issue #78, 49 in total) were added by later migrations. | No admin account can exist yet, so `/admin/markets` cannot create markets. F12 adds coordinates in its own migration; admins manage markets later. |
 | D2 | Products are a fixed list on `MarketPrice::ITEMS` (code → group and unit) with English and Bangla names. | Free text would split one product into many ("Potato", "potato", "আলু"), breaking the latest price and F13/F14. Adding a product is a code change plus a migration for the CHECK; a test checks the two lists match. |
 | D3 | A correction is allowed on your own entry within 7 days, changes only the price and the note, needs a reason, and logs the old values. | The SRS keeps previous entries: no value that was ever public disappears. |
 | D11 | **"Delete" = withdraw** (chosen by Jarif): the entry disappears from every page but stays in the database (soft delete) with a required reason; own entries within 7 days only. Withdrawing frees the slot so the right price can be recorded. New route `contributor.prices.destroy`. | Contributors must be able to remove a wrong entry, but the SRS keeps price history, so nothing is erased. |
