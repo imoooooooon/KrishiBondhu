@@ -62,7 +62,7 @@
             <h2 class="t-title-2" id="section-delivery">{{ __('2. Delivery') }}</h2>
             <x-ui.select name="delivery_method" :label="__('Delivery arrangement')" :value="old('delivery_method', 'farmer_arranged')"
                 :options="CropListing::deliveryLabels()" required
-                :hint="__('Farmers can only offer a lot that accepts this arrangement. No delivery fee is calculated here.')" />
+                :hint="__('Farmers can only offer a lot that accepts this arrangement. You see the delivery charge when you review the order.')" />
             <x-ui.field name="public_area" :label="__('Delivery area')" maxlength="120" required
                 :hint="__('Approximate area, like Motijheel, Dhaka. Not a street address: farmers can read it.')" />
             <x-ui.field name="needed_by" type="date" :label="__('Needed by')" :min="$today" :max="$latest" required

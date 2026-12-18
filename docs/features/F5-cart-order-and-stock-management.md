@@ -310,7 +310,7 @@ signed-in smoke run, §24.6). Not yet checked in a real browser: §24.7.
   the farmer area (Farmer role), farm-supply orders in the seller area (Seller role); other roles 403, other sellers 404.
 - **Sources:** F2 `bulk_request_awards` (key `bulk_request_id`; buyer = the request's buyer, seller = the bid's farmer,
   lot = the bid's listing); F3 `price_offers` with status `agreed`, read through `NegotiationService::acceptedForOrder`.
-- **F4, F26:** not built. Only the goods subtotal is shown; no delivery fee, payable total, payment or refund state.
+- **F4, F26:** not built when F5 was (F4 was added later, see §24.7). Only the goods subtotal is shown; no delivery fee, payable total, payment or refund state.
 
 ### 24.2 Schema (migration `2026_12_05_100000_create_cart_and_order_tables`)
 
@@ -395,5 +395,5 @@ Nasrin). Details: [demo-assets.md](../demo-assets.md#f5-demo-orders). On this co
 - Bangla strings (133 new) are drafts for a fluent reader.
 - Jarif to be told: F5 uses F4's `checkout.*` routes for the goods review, and changes F25 files
   (`AgriculturalProductService` calls the order stock guard, `ShopController`, `shop/show`, `ShopBrowseTest`).
-- F4 must add delivery choice and costs to `checkout.show` and store an explicit reviewed quote; F26 needs a payable
-  total from F4 first. Neither may change a confirmed order's goods prices.
+- **Done by F4** (2026-12-19, [F4 spec](F4-delivery-and-cost-calculation.md)): delivery choice and costs on `checkout.show`,
+  saved with the order in `delivery_arrangements`. F26 uses that total. Neither may change a confirmed order's goods prices.

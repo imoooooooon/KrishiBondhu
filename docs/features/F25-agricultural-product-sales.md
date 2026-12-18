@@ -8,9 +8,9 @@ SRS row: R25 / F25 in [srs.md](../srs.md).
 
 ## 1. Scope decision (option A: focused F25)
 
-F25 in the SRS mentions a cart, orders, offers and cancellation. Those belong to shared features that are not built yet
-(F5 cart/orders, F3 negotiation, F4 checkout, F26 payments), and no `Cart`, `Order` or `PriceOffer` model exists.
-To avoid designing teammates' schemas, F25 is built in slices that only touch F25's own data:
+F25 in the SRS mentions a cart, orders, offers and cancellation. Those belong to shared features that were not built when
+F25 started (F5 cart/orders, F3 negotiation, F4 checkout costs). To avoid designing teammates' schemas, F25 was built in
+slices that only touch F25's own data. **With F3, F5 and F4 built, every part of F25 in the SRS works (2026-12-19).**
 
 | Slice | What | Routes | Status |
 | --- | --- | --- | --- |
@@ -19,9 +19,10 @@ To avoid designing teammates' schemas, F25 is built in slices that only touch F2
 | 3 | One optional product photo, reusing `CropListingPhotoService` without changing it | `shop.photo` (new) | Built (PR #20) |
 
 Still on `PlannedController`, waiting for their owner: the shared `payments.*` routes (F26). `shop.offers.store` and
-`negotiations.*` are built by F3, and `cart.*`, `checkout.*` (goods review; F4 adds delivery and costs), `orders.*` and
-F25's received orders `seller.orders.*` by F5 (Emon, Sprint 3, [F3 spec](F3-limited-bulk-price-negotiation.md),
-[F5 spec](F5-cart-order-and-stock-management.md)).
+`negotiations.*` are built by F3, and `cart.*`, `checkout.*`, `orders.*` and F25's received orders
+`seller.orders.*` by F5 (Emon, Sprint 3, [F3 spec](F3-limited-bulk-price-negotiation.md),
+[F5 spec](F5-cart-order-and-stock-management.md)). Delivery and the full cost at checkout are built by F4 (Jarif, Sprint 4,
+[F4 spec](F4-delivery-and-cost-calculation.md)).
 
 ## 2. Feature boundaries
 
@@ -29,7 +30,7 @@ F25's received orders `seller.orders.*` by F5 (Emon, Sprint 3, [F3 spec](F3-limi
 | --- | --- | --- |
 | F3 Negotiation | `bulk_min_quantity` (public threshold) and `bulk_min_unit_price` (private minimum) on each product | PriceOffer, offers, counteroffers, accept/reject, agreed-price record |
 | F5 Cart, orders, stock | `stock_quantity` (exact, never negative), a row lock + `version` contract, soft delete that keeps rows | Cart, Order, OrderItem snapshots, reservation/release, cancellation, `seller.orders.*` |
-| F4 Delivery and cost | The fixed `unit_price` | Delivery choice, fees, packaging/platform charges, checkout |
+| F4 Delivery and cost | The fixed `unit_price`, the accepted delivery types and the seller's `district` | Delivery choice, fees, packaging/platform charges, checkout |
 | F26 Payments | Nothing | Payment attempts, provider sandbox, callbacks |
 
 ## 3. Business rules
@@ -55,9 +56,9 @@ F25's received orders `seller.orders.*` by F5 (Emon, Sprint 3, [F3 spec](F3-limi
 - **Numbers:** exact decimal strings end to end (DECIMAL columns, `decimal:N` casts, `brick/math` comparisons).
   Bangla digits typed into number fields are converted to 0–9; commas, ৳, signs and `1e3` are rejected, not stripped.
 - **Area and delivery (required):** an approximate public area (upazila and district, 2 to 120 characters, never an
-  exact address) and at least one delivery arrangement: buyer picks up from the seller, buyer arranges transport,
+  exact address), the seller's **district** (one of 64, required since F4) and at least one delivery arrangement: buyer picks up from the seller, buyer arranges transport,
   seller can arrange delivery, third-party delivery (courier). Optional delivery notes (up to 300 characters). The
-  codes mirror F1's, so F4 can calculate delivery costs for crops and supplies the same way; F25 shows no fee.
+  codes mirror F1's, so F4 calculates delivery costs for crops and supplies the same way; the fee appears at checkout.
   The area appears on the shop cards (before opening a product), in the product details and, with the delivery
   options, in the "Buy at the fixed price" section. The shop keyword search also matches the area. Products saved
   before this change show "Not given yet" until the seller edits them (the edit form then requires both).
@@ -142,7 +143,6 @@ public list, category filter.
   (99 F25 tests). The first draft of the migration failed on MySQL because the automatic foreign-key name was
   70 characters (limit 64); it now uses a short explicit name. The half-applied local change was undone with the
   migration's own `down()` before migrating again.
-- Not possible inside F25 alone: buying (cart, checkout, orders) and bulk offers, because they are F5, F4 and F3, which
-  are other teammates' features and not built yet. `seller.orders.*` (received orders) is F25's but needs F5's Order
-  model. See §5 for the contract.
+- **Buying and bulk offers** were not possible inside F25 alone. They came with F3 and F5 (Emon, Sprint 3) and F4
+  (Jarif, Sprint 4, issue #96), following the contract in §5.
 - Bangla strings added to `lang/bn.json` are drafts and should be checked by a fluent reader.

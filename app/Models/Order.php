@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One confirmed order (F5, SRS "Order"): one buyer, one seller, one catalog (crops or farm supplies).
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * Stock was already taken when the order was placed. Every change goes through App\Services\OrderService.
  * The source is a cart group, an F2 award or an F3 agreement; an award or agreement becomes one order at most.
- * Fulfilment only: nothing here says the order was paid (F26) or what delivery costs (F4).
+ * Fulfilment only: nothing here says the order was paid (F26). What delivery costs is in deliveryArrangement (F4).
  */
 class Order extends Model
 {
@@ -72,6 +73,12 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class)->orderBy('id');
+    }
+
+    /** F4: the confirmed delivery and costs. Orders placed before F4 have none (goods only). */
+    public function deliveryArrangement(): HasOne
+    {
+        return $this->hasOne(DeliveryArrangement::class);
     }
 
     /** The timeline, oldest first. */
