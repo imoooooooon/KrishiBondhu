@@ -56,8 +56,8 @@
         <form data-market-filters method="GET" action="{{ route('market-prices.index') }}" class="card stack mb-6" role="search" aria-label="{{ __('Filter market prices') }}">
             @isset($filters['group'])<input type="hidden" name="group" value="{{ $filters['group'] }}">@endisset
             <div class="grid">
-                <x-ui.select name="item" :label="__('Product')" :value="$filters['item'] ?? ''" :options="['' => __('All products')] + \App\Models\MarketPrice::itemOptions()" />
-                <x-ui.select name="market" :label="__('Market')" :value="$filters['market'] ?? ''" :options="['' => __('All markets')] + $markets" />
+                <x-ui.select name="item" :label="__('Product')" :value="$filters['item'] ?? ''" :options="['' => __('All products')] + \App\Models\MarketPrice::itemOptions()" :keywords="\App\Models\MarketPrice::itemSearchWords()" />
+                <x-ui.select name="market" :label="__('Market')" :value="$filters['market'] ?? ''" :options="['' => __('All markets')] + $markets" :keywords="$marketWords" />
                 <x-ui.select name="type" :label="__('Price type')" :value="$filters['type'] ?? ''" :options="['' => __('Retail and wholesale')] + \App\Models\MarketPrice::typeLabels()" />
             </div>
             <div class="cluster">

@@ -62,6 +62,7 @@
         <x-ui.bangla-voice-controls :board="$voiceBoard" />
         <script type="module" src="{{ $assetVersion('js/market-voice.js') }}"></script>
     @endauth
+    <script src="{{ $assetVersion('js/select-search.js') }}" defer></script>
     {{ $scripts ?? '' }}
 </body>
 </html>

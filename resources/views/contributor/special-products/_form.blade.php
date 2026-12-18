@@ -27,7 +27,7 @@
 
 @if ($special === null)
     <div class="grid-2">
-        <x-ui.select name="market_id" :label="__('Market')" :options="$markets" :placeholder="__('Choose a market')" required
+        <x-ui.select name="market_id" :label="__('Market')" :options="$markets" :keywords="$marketWords" :placeholder="__('Choose a market')" required
             :hint="__('The market where you saw it.')" />
         <x-ui.field name="seen_on" type="date" :label="__('Day you saw it')" :value="MarketPrice::today()"
             :min="SpecialProduct::yesterday()" :max="MarketPrice::today()"
@@ -42,7 +42,7 @@
     <x-ui.field name="product_name" :label="__('What is it?')" :value="$special?->product_name" maxlength="60" required
         :hint="__('For example: Hilsa, 30 kg or Camel meat.')" />
     <x-ui.select name="item_code" :label="__('Same product in the price list').' ('.__('optional').')'"
-        :options="['' => __('Not in the list')] + MarketPrice::itemNames()" :value="$special?->item_code"
+        :options="['' => __('Not in the list')] + MarketPrice::itemNames()" :keywords="MarketPrice::itemSearchWords()" :value="$special?->item_code"
         :hint="__('If you choose one, the page also shows the usual price of that product at this market.')" />
 </div>
 

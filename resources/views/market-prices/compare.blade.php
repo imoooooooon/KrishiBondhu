@@ -72,7 +72,7 @@
         <form method="GET" action="{{ route('market-prices.compare') }}#results" class="card stack mb-6" role="search" aria-label="{{ __('Compare market prices') }}"
             data-compare-form @if ($autoLocate) data-auto-locate @endif>
             <div class="grid">
-                <x-ui.select name="item" :label="__('Product')" :value="$item ?? ''" :options="MarketPrice::itemOptions()" :placeholder="__('Choose a product')" required />
+                <x-ui.select name="item" :label="__('Product')" :value="$item ?? ''" :options="MarketPrice::itemOptions()" :keywords="MarketPrice::itemSearchWords()" :placeholder="__('Choose a product')" required />
                 <x-ui.select name="type" :label="__('Price type')" :value="$typeChosen ?? ''"
                     :options="['' => __('Usual: wholesale to sell, retail to buy')] + MarketPrice::typeLabels()" />
             </div>
