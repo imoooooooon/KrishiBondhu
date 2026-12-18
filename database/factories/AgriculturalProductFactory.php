@@ -28,7 +28,7 @@ class AgriculturalProductFactory extends Factory
             'brand' => null,
             'category' => 'fertilizer',
             'description' => 'Granular, 50 kg bag, sealed. Store dry.',
-            'public_area' => 'Shibganj, Bogura',
+            'district' => 'Bogura', 'public_area' => 'Shibganj, Bogura',
             'delivery_notes' => null,
             'unit_code' => 'bag',
             'unit_price' => '1350.00',

@@ -4,6 +4,7 @@ namespace App\Http\Requests\CropListings;
 
 use App\Models\CropListing;
 use App\Services\CropListingPhotoService;
+use App\Services\Districts;
 use Brick\Math\BigDecimal;
 use Closure;
 use Illuminate\Auth\Access\Response;
@@ -69,6 +70,7 @@ class StoreCropListingRequest extends FormRequest
             'quantity' => ['bail', 'required', 'string', 'regex:'.self::QUANTITY_FORMAT, $this->positiveAtMost(CropListing::MAX_QUANTITY)],
             'unit_code' => ['required', 'string', Rule::in(CropListing::UNITS)],
             'price_per_unit' => ['bail', 'required', 'string', 'regex:'.self::PRICE_FORMAT, $this->positiveAtMost(CropListing::MAX_PRICE)],
+            'district' => ['required', 'string', Rule::in(array_keys(Districts::NAMES_BN))], // F4: decides the delivery rate
             'public_area' => ['required', 'string', 'min:2', 'max:120'],
             'delivery_options' => ['required', 'array', 'min:1', 'max:'.count(CropListing::DELIVERY_METHODS)],
             'delivery_options.*' => ['required', 'string', 'distinct', Rule::in(CropListing::DELIVERY_METHODS)],
@@ -164,7 +166,7 @@ class StoreCropListingRequest extends FormRequest
     {
         $data = $this->safe()->only([
             'crop_name', 'quality_description', 'harvest_date', 'quantity', 'unit_code',
-            'price_per_unit', 'public_area', 'delivery_notes',
+            'price_per_unit', 'district', 'public_area', 'delivery_notes',
         ]) + ['delivery_notes' => null];
 
         // Only a grade the farmer actually chose is saved; without one the current (or default) grade stays.
@@ -199,7 +201,7 @@ class StoreCropListingRequest extends FormRequest
     public function submittedText(): array
     {
         return $this->only(['crop_name', 'quality_description', 'quality_grade', 'harvest_date', 'quantity', 'unit_code',
-            'price_per_unit', 'public_area', 'delivery_notes', 'delivery_options', 'accepts_bulk_offers', 'bulk_min_quantity', 'bulk_min_unit_price']);
+            'price_per_unit', 'district', 'public_area', 'delivery_notes', 'delivery_options', 'accepts_bulk_offers', 'bulk_min_quantity', 'bulk_min_unit_price']);
     }
 
     public function messages(): array
@@ -207,6 +209,8 @@ class StoreCropListingRequest extends FormRequest
         $notJpgOrPng = __('Photo :position must be a JPG or PNG file. Export it as JPG or PNG and try again.');
 
         return [
+            'district.required' => __('Choose your district.'),
+            'district.in' => __('Choose a district from the list.'),
             'quality_grade.in' => __('Choose a quality from the list.'),
             'harvest_date.before_or_equal' => __('Enter the actual harvest date. It cannot be in the future.'),
             'harvest_date.after_or_equal' => __('This harvest date looks wrong. Check the year.'),
@@ -241,6 +245,7 @@ class StoreCropListingRequest extends FormRequest
             'quantity' => __('quantity'),
             'unit_code' => __('unit'),
             'price_per_unit' => __('price per unit'),
+            'district' => __('district'),
             'public_area' => __('area'),
             'delivery_options' => __('delivery options'),
             'delivery_options.*' => __('delivery option'),

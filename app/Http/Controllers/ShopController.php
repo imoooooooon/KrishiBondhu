@@ -15,8 +15,8 @@ use Illuminate\View\View;
  * Only published products are ever read here; removed ones are excluded by SoftDeletes.
  * The private lowest bulk price is never passed to these views' text (see agricultural-products/_facts).
  *
- * Buying (cart, checkout, orders: F5/F4) is not built yet, so the product page explains that instead of showing
- * a working cart button. Bulk offers (F3) work: the product page posts to shop.offers.store.
+ * The product page adds to the shared cart (F5), where checkout shows the delivery and full cost (F4), and posts
+ * bulk offers to shop.offers.store (F3). Payment (F26) is not built yet; the page says so.
  */
 class ShopController extends Controller
 {

@@ -154,13 +154,15 @@
 <section class="listing-form__section" aria-labelledby="section-delivery">
     <h2 class="t-title-2" id="section-delivery">{{ __('4. Location and delivery') }}</h2>
 
+    <x-ui.select name="district" :label="__('District')" :options="\App\Services\Districts::options()" :keywords="\App\Services\Districts::searchWords()"
+        :value="$listing?->district" :placeholder="__('Choose a district')" required :hint="__('The delivery cost depends on this.')" />
     <x-ui.field name="public_area" :label="__('Area')" :value="$listing?->public_area" maxlength="120" required
         :hint="__('Upazila and district, like Shibganj, Bogura. Not your house address: anyone can see it.')" />
 
     @php $deliveryError = $errors->first('delivery_options') ?: $errors->first('delivery_options.*'); @endphp
     <fieldset class="fieldset" id="field-delivery_options" tabindex="-1" @if ($deliveryError) aria-describedby="field-delivery_options-error" @endif>
         <legend class="field__label">{{ __('Delivery options') }}</legend>
-        <p class="field__hint">{{ __('Choose every arrangement you accept. No delivery fee is promised here.') }}</p>
+        <p class="field__hint">{{ __('Choose every arrangement you accept. The buyer chooses one of them and sees the delivery charge before confirming.') }}</p>
         <div class="check-grid">
             @foreach (\App\Models\CropListing::deliveryLabels() as $code => $label)
                 <x-ui.checkbox name="delivery_options[]" :value="$code" :label="$label" :checked="in_array($code, $selectedDelivery, true)" />
