@@ -13,7 +13,7 @@ faculty review. Moving them would break autoloading, artisan generators and ever
 | | | `resources/views/components/ui/` | Shared design-system components (`<x-ui.*>`) |
 | | | `resources/views/components/layouts/`, `partials/` | Page shell, header, footer |
 | | | `public/css/` | `tokens.css`, `app.css` (design system); feature CSS only if needed |
-| | | `public/js/` | `app.js` (shell); feature scripts loaded per page |
+| | | `public/js/` | `app.js` (shell) and `select-search.js` (search in long selects) on every page; feature scripts loaded per page |
 | | | `public/fonts/`, `public/favicon.svg` | Self-hosted fonts, icon |
 | | | `lang/` | Bangla translations: `bn.json` for UI text, `bn/validation.php` and `bn/auth.php` for messages |
 | **Backend** | Controller | `app/Http/Controllers/` | One controller per resource/workflow, e.g. `Farmer/CropListingController.php` |

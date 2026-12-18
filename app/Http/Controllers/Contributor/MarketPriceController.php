@@ -45,7 +45,7 @@ class MarketPriceController extends Controller
     {
         Gate::authorize('create', MarketPrice::class);
 
-        return view('contributor.prices.create', ['markets' => Market::options()]);
+        return view('contributor.prices.create', ['markets' => Market::options(), 'marketWords' => Market::searchWords()]);
     }
 
     /** Validate and record (contributor.prices.store). The contributor is always the signed-in user, never a form field. */
