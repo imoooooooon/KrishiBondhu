@@ -12,7 +12,8 @@ Add a row in the same PR that introduces the dependency.
 | phpunit/phpunit | ^12.5 | Composer (dev) | Automated tests | Setup | No |
 | mockery/mockery, fakerphp/faker, nunomaduro/collision | see composer.json | Composer (dev) | Test doubles, fake test data, readable test errors | Setup | No |
 | MySQL | 8.4 LTS | Database | Application data | Setup | No |
-| GitHub Actions (actions/checkout, shivammathur/setup-php) | v7 / v2 | CI | Automated checks on PRs | Setup | No |
+| GitHub Actions (actions/checkout, shivammathur/setup-php) | v7 / v2 | CI | Automated checks on PRs and pushes, public CI status for deployment | Setup | No |
+| Docker Compose, Caddy and GitHub Actions REST API | Compose v2, Caddy 2 | Hosting | Host the shared live site over HTTPS and verify CI before deployment | Mehrab | No (infrastructure) |
 | Inter Tight (via @fontsource-variable/inter-tight 5.3.0) | variable, latin | Font (self-hosted, `public/fonts/`) | Latin UI typeface | Design system | No (SIL OFL 1.1) |
 | Li Ador Noirrit (Lipighor) | Unicode Regular, SemiBold, Bold | Font (committed, `public/fonts/li-ador-noirrit/`) | Primary Bangla UI typeface | Design system | No. Used with permission from Lipighor (obtained by Emon, 2026-11-12); keep the footer credit "ওয়েবফন্ট- lipighor.com" |
 | Noto Sans Bengali (via @fontsource-variable/noto-sans-bengali 5.3.0) | variable, bengali | Font (self-hosted, committed) | Bangla fallback typeface | Design system | No (SIL OFL 1.1) |
