@@ -23,7 +23,8 @@ first**: the best price per kg is not always the best deal once the trip is paid
 
 Route: `GET /market-prices/compare` (`market-prices.compare`), public. No route added or removed.
 
-Not F13: price trends over time (F14, `market-prices.trends`), the nearby-markets list and map (F12), recording prices
+Not F13: price trends over time (F14, `market-prices.trends`, built on 2026-12-18: see
+[F14-market-price-trends.md](F14-market-price-trends.md)), the nearby-markets list and map (F12), recording prices
 (F11).
 
 ## 2. Decisions (agreed with Jarif, 2026-12-07 to 2026-12-08; the transport scope agreed by the team)
