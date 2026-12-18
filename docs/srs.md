@@ -162,8 +162,8 @@ No faculty-approved exceptions to the course's technology rules have been grante
 
 - AI guidance will depend on Gemini API availability and usage limits.
 - Maps are planned to use Leaflet with OpenStreetMap. The application will follow the map provider's usage rules.
-- Bangla voice features are planned to use Azure AI Speech. This choice will be confirmed after testing speech
-  recognition with Bangladeshi speakers.
+- The F23 prototype uses the browser Web Speech API. Recognition and playback depend on the browser and device.
+  Test with Bangladeshi speakers before choosing a provider. Azure AI Speech remains an option.
 - Online payments will initially use a payment provider's test environment. No real money will be transferred
   during these tests. The payment provider has not yet been selected.
 - External services may have free usage limits. Features that use these services may be temporarily unavailable
@@ -197,7 +197,7 @@ flowchart TB
     Models["Models<br/>Data and relationships"]
     Services["Service Classes<br/>Rules and API connections"]
     DB[("MySQL Database<br/>Stored application data")]
-    APIs["External APIs<br/>Gemini API and Azure AI Speech<br/>Payment provider test API"]
+    APIs["External APIs<br/>Gemini API and browser speech services<br/>Payment provider test API"]
 
     Browser -- "User request" --> Controllers
     Controllers -- "Page data" --> Views
@@ -227,7 +227,7 @@ allowing access to protected actions.
 | Hosting | alwaysdata free plan | Hosts the application and database for the university demonstration. |
 | AI Guidance | Gemini API | Provides general farming guidance and suggestions about possible crop and animal diseases. |
 | Maps | Leaflet with OpenStreetMap | Displays market and veterinary locations on maps. |
-| Bangla Speech | Azure AI Speech | Supports Bangla voice input and spoken responses. This choice will be confirmed after testing with Bangladeshi speakers. |
+| Bangla Speech | Web Speech API (prototype) | Service commands, product name recognition, guided job posting and spoken results on supported browsers. Provider choice pending speaker tests. |
 | Test Payments | SSLCommerz sandbox | Tests payment success, failure, and cancellation without transferring real money. |
 | Version Control | Git and GitHub | Tracks code changes and supports collaboration among team members. |
 
@@ -289,7 +289,7 @@ within the seller's limits.
 | R20 | Farmers can advertise jobs, and workers can find suitable work. | **F20: Farm Job Posting and Search.** Farmers can post jobs with the work type, location, date, required workers, wages, and meal or transport details. Workers can search and filter available jobs. | Farmer, Agricultural Worker | Model: FarmJob<br>View: FarmJobPages (`resources/views/farm-jobs/`)<br>Controller: FarmJobController | Sprint 1 | Completed in staging (Mehrab, PR #11). Applying for jobs is F21. |
 | R21 | Farmers can book individual workers or groups. | **F21: Worker Booking and Wage Negotiation.** Workers can apply individually or through a group leader. Farmers and workers can agree on daily, task-based, or unit-based wages. Farmers confirm bookings, and the system prevents bookings beyond the required worker count. | Farmer, Agricultural Worker | Model: JobApplication, WorkerGroup, Booking (with WorkerGroupMember, JobApplicationWorker, WageOffer)<br>View: WorkerBookingPages (`resources/views/worker-booking/`)<br>Controller: JobApplicationController, WorkerGroupController, BookingController | Sprint 2 | Completed in staging (Mehrab, issue #60, PR #61). Spec and evidence: [features/F21-worker-booking.md](features/F21-worker-booking.md). Workers apply alone or through a group leader (members join by accepting an invitation; the roster is copied when applying); both sides take turns to accept or counter daily, task (per worker or whole group) or unit wages, with full offer history; the farmer confirms agreed applications under a job-row lock, never past the required workers and never part of a group. Cancelling confirmed bookings is not included. |
 | R22 | Farmers and workers can report job-related complaints. | **F22: Job Complaint Handling.** Farmers and workers can submit complaints linked to a job or booking. Administrators can review complaints, record their response, and update the complaint status. Users can view the response. | Farmer, Agricultural Worker, Administrator | Model: Complaint, ComplaintUpdate, Booking<br>View: ComplaintPages (`resources/views/complaints/`)<br>Controller: ComplaintController, Admin\ComplaintController | Sprint 3 | Completed in staging (Mehrab, issue #67, PR #68). Spec and evidence: [features/F22-job-complaints.md](features/F22-job-complaints.md). A job's farmer, anyone who applied for it or was on an application's roster, and a booking's farmer, applicant and booked workers can report a problem; the complaint is private to its author and administrators; administrators answer and move it submitted → under review → resolved, with an append-only history, a stale-form check and a conflict-of-interest rule. |
-| R23 | Users can perform main tasks and searches through Bangla speech. | **F23: Bangla Voice Commands and Spoken Forms.** Users can search and complete supported main tasks through Bangla voice input. The system can read prompts and results aloud. Users confirm spoken form details before submission. | Users of supported voice features | Model: Data model for the selected task<br>View: BanglaVoiceControls<br>Controller: VoiceController | Not assigned | Planned |
+| R23 | Users can perform main tasks and searches through Bangla speech. | **F23: Bangla Voice Commands and Spoken Forms.** Users can search and complete supported main tasks through Bangla voice input. The system can read prompts and results aloud. Users confirm spoken form details before submission. | Users of supported voice features | Model: Data model for the selected task<br>View: BanglaVoiceControls<br>Controllers: MarketPriceController, FarmJobController | Sprint 4 | Implemented (Mehrab, #90, PR #92). [Bangla commands, spoken market prices and job posting with read-back](features/F23-bangla-voice.md). Tested in Chrome. |
 | R24 | Users can access a simple Bangla interface on slow connections. | **F24: Picture-Based Bangla Interface and Low-Data Mode.** The website uses Bangla text, large buttons, and clear icons. Low-data mode reduces image sizes. Saved form progress helps users continue unfinished forms after a connection problem. | All Users | Model: UserPreference<br>View: SharedBanglaLayouts<br>Controller: UserPreferenceController | Not assigned | Planned |
 
 ### Agricultural Product Sales and Online Payments
@@ -384,6 +384,7 @@ that clearly and distinguish it from your individual implementation work.]*
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2026-12-19 | F23 started in Sprint 4 (#90). Trial browser speech for market prices. The R23 requirements are unchanged. | Mehrab (with Codex) |
 | 2026-12-19 | F4 assigned to Jarif (Sprint 4, issue #96) and completed, which also completes F25 (its last open part was delivery costs at checkout). Scope decisions: the delivery charge depends on weight and on same or another district, with project rates, not a courier's; pickup and buyer-arranged transport cost nothing here; F1 and F25 forms now require the farmer's or seller's district; orders placed before F4 stay goods only. No feature added or removed. Details in [features/F4-delivery-and-cost-calculation.md](features/F4-delivery-and-cost-calculation.md). | Jarif (with Claude Code) |
 | 2026-12-18 | F14 assigned to Jarif (Sprint 4, issue #86) and completed. Scope note: like F11 and F13, it covers all 34 F11 products in their own unit, not only crops. It shows both a chart and a table (the SRS asks for one of them), one market and one price type at a time, for four fixed periods. No forecasts. No feature added or removed. Details in [features/F14-market-price-trends.md](features/F14-market-price-trends.md). | Jarif (with Claude Code) |
 | 2026-12-08 | **Markets across the country** (issue #78, Jarif): 40 markets added, 5 in each of the 8 divisions (49 in total), with Bangla names and coordinates checked on OpenStreetMap, so F11, F12 and F13 cover the whole country. F13 now routes every ranked market by road (25 per routing request). Reference data and a fix; no feature added or removed and no scope change. Details in [features/F12-market-location-distance.md](features/F12-market-location-distance.md) §4. | Jarif (with Claude Code) |

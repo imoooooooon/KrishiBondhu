@@ -5,7 +5,7 @@
     </x-layouts.app>
     Set :narrow="true" for forms and reading pages (720 px column). Page-specific scripts go in the "scripts" slot.
 --}}
-@props(['title' => null, 'description' => null, 'narrow' => false])
+@props(['title' => null, 'description' => null, 'narrow' => false, 'voiceBoard' => []])
 @php
     $assetVersion = fn (string $path) => asset($path).'?v='.(@filemtime(public_path($path)) ?: '1');
 @endphp
@@ -32,6 +32,9 @@
     <link rel="preload" href="{{ asset('fonts/inter-tight/inter-tight-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ $assetVersion('css/tokens.css') }}">
     <link rel="stylesheet" href="{{ $assetVersion('css/app.css') }}">
+    @auth
+        <link rel="stylesheet" href="{{ $assetVersion('css/market-voice.css') }}">
+    @endauth
     {{ $head ?? '' }}
 </head>
 <body>
@@ -55,6 +58,10 @@
     @include('partials.site-footer')
 
     <script src="{{ $assetVersion('js/app.js') }}" defer></script>
+    @auth
+        <x-ui.bangla-voice-controls :board="$voiceBoard" />
+        <script type="module" src="{{ $assetVersion('js/market-voice.js') }}"></script>
+    @endauth
     <script src="{{ $assetVersion('js/select-search.js') }}" defer></script>
     {{ $scripts ?? '' }}
 </body>
