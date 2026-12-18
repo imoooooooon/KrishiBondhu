@@ -81,12 +81,12 @@ Push current work (even incomplete) before every deadline.
   certificate for the IP address. It runs `main`.
 - **Anyone on the team can deploy `main`, and no approval is needed** (team decision, 2026-12-08). This applies to
   people and to their AI assistants: an agent may deploy `main` without asking first. Only deploy `main`, never a
-  working branch or `staging`. The server was set up by Mehrab (mugdhoo44); ask him for the SSH key.
+  working branch or `staging`. Mehrab set up the server. Normal releases use the [automatic watcher](deployment.md). Keep personal SSH keys private.
 - The server has its own `.env`, `APP_KEY`, Gemini key, database and uploaded files, separate from every local
   machine. Demo data was seeded there for presentations.
 - Everyone develops and tests against their **own local database** only. Never point a local `.env` at the server
-  database. Your feature reaches the live site when it is in a release to `main` and someone deploys it.
-- **How to deploy** (on the server, in `~/krishibondhu/`; Docker needs `sudo`):
+  database. Your feature reaches the live site when it is in a release to `main` and the watcher deploys it.
+- **Manual fallback only** (pause the watcher first as described in [deployment.md](deployment.md), then on the server, in `~/krishibondhu/`; Docker needs `sudo`):
   1. Back up first: dump the database into `~/backups/krishibondhu-<UTC stamp>.sql.gz` and copy `source/` to
      `~/backups/source-<stamp>`.
   2. From your computer: `git fetch && git archive origin/main | ssh <server> "tar -x -C ~/krishibondhu/source-new"`

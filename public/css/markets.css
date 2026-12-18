@@ -15,3 +15,29 @@ html:not(.js) .js-only { display: none !important; }
 
 /* F13 price comparison: "Compare" lands on the results (#results), clear of the sticky site header. */
 .compare-results { scroll-margin-top: calc(var(--header-height) + var(--space-4)); }
+
+/* F14 price trends: five summary figures side by side on a wide screen. */
+.trend-summary { --grid-min: 190px; }
+.trend-summary > .stat { align-content: start; }
+.trend-table .price { white-space: nowrap; }
+
+/* F14 trend chart (market-prices/_trend-chart): the price scale beside a plot that fills the rest of the width. */
+.trend-chart { display: grid; gap: var(--space-3); margin: 0; }
+.trend-chart__body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); }
+.trend-chart svg { display: block; overflow: visible; }
+.trend-chart__scale { width: 64px; }
+.trend-chart text { fill: var(--fg-muted); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
+.trend-chart__grid { stroke: var(--border); stroke-width: 1px; }
+.trend-chart__line { stroke: var(--accent-fg); stroke-width: 2px; stroke-linecap: round; pointer-events: none; }
+.trend-chart__dot { fill: var(--accent-fg); stroke: var(--card); stroke-width: 2px; }
+/* Highest: gold with a dark rim (pale gold alone is too faint on the light theme). Lowest: blue. Both are easy to
+   tell apart, also for colour-blind readers, and neither means good or bad: that depends on selling or buying. */
+.trend-chart__dot--highest { fill: var(--mustard-300); stroke: var(--mustard-700); }
+.trend-chart__dot--lowest { fill: var(--info-fg); }
+.trend-chart__guide { stroke: var(--border-strong); stroke-width: 1px; }
+.trend-chart__hit { fill: transparent; }
+/* The card colour behind the figures keeps them readable across a grid line. */
+.trend-chart text.trend-chart__mark { fill: var(--fg); font-weight: 600; stroke: var(--card); stroke-width: 4px; paint-order: stroke; pointer-events: none; }
+.trend-chart text.trend-chart__readout { fill: var(--fg); font-weight: 600; pointer-events: none; }
+.trend-chart__dot--quiet, .trend-chart__guide, .trend-chart__readout { visibility: hidden; }
+.trend-chart__day:hover > * { visibility: visible; }

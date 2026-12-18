@@ -1,7 +1,7 @@
 # F16: Crop Disease Identification
 
 - **SRS requirement:** R16 — Farmers can get guidance about possible crop diseases and pests.
-- **Owner:** Mir Mohammad Sajedul Islam (`sajedul/f16-crop-disease`, PR #47). Assignment still to be confirmed by
+- **Owner:** Mir Mohammad Sajedul Islam (`sajedul/f16-crop-disease`, PR #47). Assignment confirmed by
   the team in the SRS.
 - **Status:** built, tested with a faked AI service, and verified with three live Gemini requests on 2026-12-02
   (see Live verification). The AI instructions were refined afterwards; the refined version has not been live-tested.
@@ -105,5 +105,4 @@ live-tested**, and instructions cannot guarantee correct answers.
 - Faculty approval of the Gemini API is still pending (`docs/third-party.md`).
 - The health hub (`/health`, owned by Mehrab) still shows F16 as "Coming soon"; linking it needs its owner.
 - Shared site header (not F16): at 1280 px the "Dashboard" button is cut off at the right edge.
-- Ownership of F16 is still to be confirmed by the team (SRS row R16 not yet updated).
 - Local test data on the developer's database: a test-only farmer account (phone `01799916016`) and five checks.
