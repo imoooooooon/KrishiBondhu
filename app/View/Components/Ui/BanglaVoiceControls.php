@@ -2,6 +2,7 @@
 
 namespace App\View\Components\Ui;
 
+use App\Models\FarmJob;
 use App\Models\MarketPrice;
 use Illuminate\Support\Traits\Localizable;
 use Illuminate\View\Component;
@@ -11,12 +12,18 @@ class BanglaVoiceControls extends Component
 {
     use Localizable;
 
+    public bool $canPost;
+
     public array $products = [];
 
     public array $readings = [];
 
     public function __construct(iterable $board)
     {
+        // Reuse any loaded roles, but keep the policy's lazy load local to the assistant.
+        $viewer = clone auth()->user();
+        $this->canPost = $viewer->can('create', FarmJob::class);
+
         // The spoken language stays Bangla even when the surrounding page is English.
         $this->withLocale('bn', function () use ($board) {
             $names = MarketPrice::itemNames();
