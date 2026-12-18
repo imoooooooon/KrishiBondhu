@@ -1,4 +1,4 @@
-# Runs on every PR into staging/main and every push to those branches.
+# Run the same checks before publishing previews and releases.
 # Uses a throwaway MySQL 8.4 container; no repository secrets are used.
 name: CI
 
@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [staging, main]
   push:
-    branches: [staging, main]
+    branches: [staging, main, "emon/**", "jarif/**", "mehrab/**", "sajedul/**"]
 
 permissions:
   contents: read
@@ -81,3 +81,6 @@ jobs:
 
       - name: Run tests
         run: php artisan test
+
+      - name: Verify deployment safeguards
+        run: bash ops/test-release.sh
