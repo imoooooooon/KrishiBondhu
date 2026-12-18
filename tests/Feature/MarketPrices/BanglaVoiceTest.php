@@ -25,6 +25,14 @@ class BanglaVoiceTest extends TestCase
         }
     }
 
+    public function test_signed_in_users_can_start_a_price_lookup_away_from_the_price_board(): void
+    {
+        $this->actingAs($this->userWith(Role::BUYER))->get(route('jobs.index'))
+            ->assertOk()->assertSee('data-launch')->assertSee('market-voice.css')
+            ->assertSee('data-search="'.route('market-prices.index').'"', false)
+            ->assertSee('data-readings="[]"', false)->assertDontSee('data-market-filters');
+    }
+
     public function test_playback_uses_only_filtered_current_observations_with_their_market_unit_and_type(): void
     {
         $market = $this->kawranBazar();

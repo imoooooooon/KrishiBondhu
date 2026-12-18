@@ -27,11 +27,15 @@ export function matchProduct(transcript, products) {
 }
 
 function setupVoice(panel) {
-    const form = panel.closest('form');
-    const item = form.elements.namedItem('item');
-    const group = form.elements.namedItem('group');
+    const form = document.querySelector('[data-market-filters]');
+    const item = form?.elements.namedItem('item');
+    const group = form?.elements.namedItem('group');
     const products = JSON.parse(panel.dataset.products);
-    const readings = JSON.parse(panel.dataset.readings);
+    const dialog = panel.querySelector('dialog');
+    const example = panel.querySelector('[data-example]');
+    const results = panel.querySelector('[data-results]');
+    const link = panel.querySelector('[data-link]');
+    let readings = JSON.parse(panel.dataset.readings);
     const messages = JSON.parse(panel.dataset.messages);
     const listen = panel.querySelector('[data-listen]');
     const prompt = panel.querySelector('[data-prompt]');
@@ -44,18 +48,15 @@ function setupVoice(panel) {
     let voice;
     let active = null;
 
-    // A pending search must never read the previous result set as its own.
-    const filters = Array.from(form.querySelectorAll('select'));
-    function filtersChanged() {
-        return filters.some(select => !select.selectedOptions[0]?.defaultSelected);
-    }
-
     function refresh() {
         const voices = synth?.getVoices() || [];
         voice = voices.find(v => /^bn[-_]BD$/i.test(v.lang)) || voices.find(v => /^bn([-_]|$)/i.test(v.lang));
-        listen.disabled = !Recognition || !!active;
+        dialog.toggleAttribute('data-listening', !!active && active.lang === 'bn-BD' && !!active.abort);
+        listen.hidden = !Recognition || !!active;
+        prompt.hidden = prices.hidden = !!active;
+        example.hidden = !!results.childElementCount;
         prompt.disabled = !voice || !!active;
-        prices.disabled = prompt.disabled || filtersChanged();
+        prices.disabled = prompt.disabled || !readings.length;
         stop.hidden = !active;
         support.textContent = [!Recognition && messages.unavailable, !voice && messages.no_voice].filter(Boolean).join(' ');
         support.hidden = !support.textContent;
@@ -75,28 +76,71 @@ function setupVoice(panel) {
         else synth.cancel();
     }
 
-    function selectProduct(text) {
+    async function findPrices(text) {
         const code = matchProduct(text, products);
-        const heard = '“' + text + '” ';
-        if (!code) return finish(heard + messages.retry);
-        item.value = code;
-        if (group) group.disabled = group.value !== products[code].group;
-        finish(heard + messages.review + (group?.disabled ? ' ' + messages.group : ''));
+        const heard = '“' + text + '”';
+        if (!code) {
+            readings = [];
+            return finish(heard + ' ' + messages.retry);
+        }
+
+        // Only the selected filters leave the page. A spoken search never submits a form.
+        readings = [];
+        const url = new URL(panel.dataset.search);
+        url.searchParams.set('item', code);
+        if (form) {
+            item.value = code;
+            if (group) group.disabled = group.value !== products[code].group;
+            for (const key of ['market', 'type']) {
+                const value = form.elements.namedItem(key).value;
+                if (value) url.searchParams.set(key, value);
+            }
+        }
+        link.href = url;
+        const request = new AbortController();
+        active = request;
+        status.textContent = messages.loading;
+        refresh();
+        try {
+            const response = await fetch(url, { signal: request.signal });
+            if (!response.ok) throw new Error();
+            // Read the same F11 page a manual search would show, without running its scripts.
+            const template = document.createElement('template');
+            template.innerHTML = await response.text();
+            if (active !== request || !dialog.open) return;
+            const board = template.content.querySelector('[data-price-voice]');
+            readings = JSON.parse(board.dataset.readings);
+            if (!readings.length) readings = [products[code].name + '। আজকের কোনো দাম পাওয়া যায়নি।'];
+            for (const line of readings) {
+                const row = document.createElement('p');
+                row.textContent = line;
+                results.append(row);
+            }
+            finish(heard);
+            if (voice) speak(readings);
+        } catch {
+            if (active === request) finish(messages.lookup_failed);
+        }
     }
 
-    form.addEventListener('change', event => {
+    form?.addEventListener('change', event => {
         cancel();
         if (event.target === item && group) group.disabled = false;
-        refresh();
-        status.textContent = '';
+        readings = [];
+        results.replaceChildren();
+        link.href = panel.dataset.search;
+        finish();
     });
 
-    listen.addEventListener('click', () => {
+    function startListening() {
+        if (!Recognition) return;
+        results.replaceChildren();
+        link.href = panel.dataset.search;
         try {
             const input = new Recognition();
             input.lang = 'bn-BD';
             input.onresult = event => {
-                if (active === input) selectProduct(event.results[0][0].transcript.trim());
+                if (active === input) findPrices(event.results[0][0].transcript.trim());
             };
             input.onerror = event => {
                 if (active !== input) return;
@@ -113,7 +157,19 @@ function setupVoice(panel) {
         } catch {
             finish(messages.unavailable);
         }
+    }
+
+    panel.querySelector('[data-launch]').addEventListener('click', () => {
+        dialog.showModal();
+        startListening();
     });
+    panel.querySelector('[data-close]').addEventListener('click', () => {
+        cancel();
+        dialog.close();
+    });
+    dialog.addEventListener('close', cancel);
+    dialog.addEventListener('cancel', cancel);
+    listen.addEventListener('click', startListening);
 
     // Speak one observation at a time so long pages can be stopped between rows.
     function speak(lines, index = 0) {
@@ -139,7 +195,7 @@ function setupVoice(panel) {
     }
 
     prompt.addEventListener('click', () => speak([panel.querySelector('[data-example]').textContent]));
-    prices.addEventListener('click', () => speak(readings.length ? readings : ['এই পাতায় আজকের কোনো দাম নেই।']));
+    prices.addEventListener('click', () => speak(readings));
     stop.addEventListener('click', cancel);
     window.addEventListener('pagehide', cancel);
     synth?.addEventListener('voiceschanged', refresh);
