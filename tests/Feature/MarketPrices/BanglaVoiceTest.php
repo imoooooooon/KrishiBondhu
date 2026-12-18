@@ -1,0 +1,45 @@
+<?php
+
+namespace Tests\Feature\MarketPrices;
+
+use App\Models\MarketPrice;
+use App\Models\Role;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class BanglaVoiceTest extends TestCase
+{
+    use MarketPriceHelpers, RefreshDatabase;
+
+    public function test_voice_is_for_signed_in_users_and_preserves_the_page_language(): void
+    {
+        $url = route('market-prices.index');
+        $this->get($url)->assertOk()->assertDontSee('data-price-voice')->assertDontSee('market-voice.js')
+            ->assertSee('name="item"', false);
+
+        $buyer = $this->userWith(Role::BUYER);
+        foreach (['en' => 'Say a product', 'bn' => 'পণ্যের নাম বলুন'] as $locale => $label) {
+            $buyer->locale = $locale;
+            $this->actingAs($buyer)->get($url)->assertOk()->assertSee('market-voice.js')
+                ->assertSee($label)->assertSee('আলু')->assertSee($locale === 'bn' ? 'দাম দেখুন' : 'Show prices');
+        }
+    }
+
+    public function test_playback_uses_only_filtered_current_observations_with_their_market_unit_and_type(): void
+    {
+        $market = $this->kawranBazar();
+        $prices = MarketPrice::factory()->for($market);
+        $prices->create(['unit_price' => '35.05']);
+        $prices->create(['price_date' => $this->daysFromToday(-1), 'unit_price' => '78.00']);
+        $prices->create(['item_code' => 'onion', 'unit_price' => '93.00']);
+        $prices->estimate()->create(['unit_price' => '45.00']);
+
+        $this->actingAs($this->userWith(Role::BUYER))
+            ->get(route('market-prices.index', ['item' => 'potato']))
+            ->assertOk()->assertSee($market->name_bn.'। আলু। খুচরা দাম প্রতি কেজি 35 টাকা 5 পয়সা।')
+            ->assertDontSee('78 টাকা')->assertDontSee('93 টাকা')->assertDontSee('45 টাকা');
+
+        $this->get(route('market-prices.index', ['item' => 'garlic']))
+            ->assertOk()->assertSee('data-readings="[]"', false);
+    }
+}
