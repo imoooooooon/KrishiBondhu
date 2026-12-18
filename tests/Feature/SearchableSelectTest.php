@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Market;
 use App\Models\MarketPrice;
+use App\Services\Districts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
@@ -72,7 +73,7 @@ class SearchableSelectTest extends TestCase
         $market = Market::where('name', 'Kawran Bazar')->sole();
         $districts = Market::distinct()->pluck('district')->all();
 
-        $this->assertSame([], array_diff($districts, array_keys(Market::DISTRICTS_BN)), 'every district has its Bangla name');
+        $this->assertSame([], array_diff($districts, array_keys(Districts::NAMES_BN)), 'every district has its Bangla name');
         $this->assertSame("Kawran Bazar {$market->name_bn} Tejgaon Dhaka ঢাকা", Market::searchWords()[$market->id]);
     }
 

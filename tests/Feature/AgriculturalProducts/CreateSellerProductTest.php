@@ -195,6 +195,7 @@ class CreateSellerProductTest extends TestCase
 
         $product = AgriculturalProduct::sole();
         $this->assertSame('Mohasthan, Bogura', $product->public_area);
+        $this->assertSame('Bogura', $product->district);
         $this->assertSame('Courier to any district.', $product->delivery_notes);
         $this->assertEqualsCanonicalizing(['third_party', 'pickup'], $product->deliveryMethods());
 

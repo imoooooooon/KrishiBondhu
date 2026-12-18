@@ -33,7 +33,7 @@ class CropListingFactory extends Factory
             'unit_code' => 'kg',
             'price_per_unit' => '35.00',
             'harvest_date' => Carbon::parse(CropListing::today())->subDays(3)->toDateString(),
-            'public_area' => 'Shibganj, Bogura',
+            'district' => 'Bogura', 'public_area' => 'Shibganj, Bogura',
             'delivery_notes' => null,
             'status' => CropListing::STATUS_PUBLISHED,
             'published_at' => now(),

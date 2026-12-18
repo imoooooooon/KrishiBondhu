@@ -154,6 +154,8 @@
 <section class="listing-form__section" aria-labelledby="section-delivery">
     <h2 class="t-title-2" id="section-delivery">{{ __('4. Location and delivery') }}</h2>
 
+    <x-ui.select name="district" :label="__('District')" :options="\App\Services\Districts::options()" :keywords="\App\Services\Districts::searchWords()"
+        :value="$listing?->district" :placeholder="__('Choose a district')" required :hint="__('The delivery cost depends on this.')" />
     <x-ui.field name="public_area" :label="__('Area')" :value="$listing?->public_area" maxlength="120" required
         :hint="__('Upazila and district, like Shibganj, Bogura. Not your house address: anyone can see it.')" />
 

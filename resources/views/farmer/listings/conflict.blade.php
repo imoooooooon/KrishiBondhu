@@ -13,6 +13,7 @@
         'quantity' => __('Quantity'),
         'unit_code' => __('Unit'),
         'price_per_unit' => __('Price per unit'),
+        'district' => __('District'),
         'public_area' => __('Area'),
         'delivery_options' => __('Delivery options'),
         'delivery_notes' => __('Delivery notes'),
@@ -20,6 +21,9 @@
     $display = function (string $key, mixed $value) {
         if ($key === 'delivery_options') {
             return collect((array) $value)->map(fn ($code) => \App\Models\CropListing::deliveryLabels()[$code] ?? $code)->implode(', ');
+        }
+        if ($key === 'district') {
+            return \App\Services\Districts::label(is_string($value) ? $value : '');
         }
         if ($key === 'quality_grade') {
             return \App\Models\CropListing::qualityGradeLabels()[$value] ?? $value;

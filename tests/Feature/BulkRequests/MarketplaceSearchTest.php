@@ -146,7 +146,7 @@ class MarketplaceSearchTest extends TestCase
         $form = fn (CropListing $listing, array $extra = []) => array_merge([
             'operation' => 'save', 'version' => $listing->version, 'crop_name' => $listing->crop_name,
             'quality_description' => $listing->quality_description, 'harvest_date' => $listing->harvest_date->toDateString(),
-            'quantity' => '800', 'unit_code' => 'kg', 'price_per_unit' => '40', 'public_area' => $listing->public_area,
+            'quantity' => '800', 'unit_code' => 'kg', 'price_per_unit' => '40', 'district' => 'Bogura', 'public_area' => $listing->public_area,
             'delivery_options' => ['pickup'], 'photos' => [UploadedFile::fake()->image('a.jpg', 640, 400)],
         ], $extra);
 
@@ -169,7 +169,7 @@ class MarketplaceSearchTest extends TestCase
         $form = fn (array $extra = []) => array_merge([
             'submission_token' => (string) Str::uuid(), 'crop_name' => 'Potato', 'quality_description' => 'Medium size, no rot.',
             'harvest_date' => $this->daysFromToday(-1), 'quantity' => '500', 'unit_code' => 'kg', 'price_per_unit' => '40',
-            'public_area' => 'Bogura', 'delivery_options' => ['pickup'], 'photos' => [UploadedFile::fake()->image('p.jpg', 640, 400)],
+            'district' => 'Bogura', 'public_area' => 'Bogura', 'delivery_options' => ['pickup'], 'photos' => [UploadedFile::fake()->image('p.jpg', 640, 400)],
         ], $extra);
 
         $this->actingAs($farmer)->post(route('farmer.listings.store'), $form())->assertRedirect();

@@ -2453,5 +2453,10 @@
     "The price scale does not start at 0, so small changes look bigger.": "দামের স্কেল ০ থেকে শুরু নয়, তাই ছোট পরিবর্তনও বড় দেখায়।",
     "The line breaks where more than :days days in a row have no price.": "টানা :days দিনের বেশি দাম না থাকলে রেখাটি সেখানে ভেঙে যায়।",
     "Type to search": "লিখে খুঁজুন",
-    "Nothing matches. Check the spelling, or clear the search to see the whole list.": "কিছু মেলেনি। বানান দেখুন, অথবা লেখা মুছে পুরো তালিকা দেখুন।"
+    "Nothing matches. Check the spelling, or clear the search to see the whole list.": "কিছু মেলেনি। বানান দেখুন, অথবা লেখা মুছে পুরো তালিকা দেখুন।",
+    "Choose a district": "জেলা বেছে নিন",
+    "Choose your district.": "আপনার জেলা বেছে নিন।",
+    "Choose a district from the list.": "তালিকা থেকে একটি জেলা বেছে নিন।",
+    "The delivery cost depends on this.": "ডেলিভারির খরচ এর ওপর নির্ভর করে।",
+    "district": "জেলা"
 }

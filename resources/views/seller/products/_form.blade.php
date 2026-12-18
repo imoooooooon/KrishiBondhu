@@ -85,6 +85,8 @@
 <section class="supply-form__section" aria-labelledby="section-delivery">
     <h2 class="t-title-2" id="section-delivery">{{ __('4. Area and delivery') }}</h2>
 
+    <x-ui.select name="district" :label="__('District')" :options="\App\Services\Districts::options()" :keywords="\App\Services\Districts::searchWords()"
+        :value="$product?->district" :placeholder="__('Choose a district')" required :hint="__('The delivery cost depends on this.')" />
     <x-ui.field name="public_area" :label="__('Area')" :value="$product?->public_area" maxlength="120" required
         :hint="__('Upazila and district you sell from, like Shibganj, Bogura. Not your exact address: anyone can see it.')" />
 
