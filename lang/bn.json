@@ -2380,7 +2380,7 @@
     "৳ :amount less (:percent%)": "৳ :amount কম (:percent%)",
     "৳ :amount more (:percent%)": "৳ :amount বেশি (:percent%)",
     "Compare markets": "বাজার তুলনা করুন",
-    "Prices are entered by people at the markets and may differ from what you are offered. Price trends will come later.": "দামগুলো বাজারে থাকা মানুষেরা লেখেন, আপনাকে দেওয়া দামের সাথে মিল নাও থাকতে পারে। দামের ধারা পরে আসবে।",
+    "Prices are entered by people at the markets and may differ from what you are offered.": "দামগুলো বাজারে থাকা মানুষেরা লেখেন, আপনাকে দেওয়া দামের সাথে মিল নাও থাকতে পারে।",
     "Your location and load": "আপনার অবস্থান ও মালের পরিমাণ",
     "Type a village, upazila or town, use your current location, or pin it on the map. Used to work out the trip to each market.": "গ্রাম, উপজেলা বা শহরের নাম লিখুন, আপনার বর্তমান অবস্থান ব্যবহার করুন, অথবা ম্যাপে পিন দিন। প্রতিটি বাজারে যাতায়াতের হিসাব করতে এটি লাগে।",
     "Use my current location": "আমার বর্তমান অবস্থান ব্যবহার করুন",
@@ -2446,5 +2446,10 @@
     "Average of the daily prices below": "নিচের প্রতিদিনের দামের গড়",
     "Saved price for each day, newest first": "প্রতিদিনের লেখা দাম, নতুনটি আগে",
     "Lowest and highest that day": "ওই দিনের সর্বনিম্ন ও সর্বোচ্চ",
-    "Each day shows the last price recorded that day. Days without a saved price are not listed. Past prices do not tell you what tomorrow’s price will be.": "প্রতিদিনের জন্য ওই দিনের শেষ লেখা দামটি দেখানো হয়েছে। যে দিনের দাম নেই, সেই দিন তালিকায় নেই। আগের দাম দেখে আগামীকালের দাম নিশ্চিত বলা যায় না।"
+    "Each day shows the last price recorded that day. Days without a saved price are not listed. Past prices do not tell you what tomorrow’s price will be.": "প্রতিদিনের জন্য ওই দিনের শেষ লেখা দামটি দেখানো হয়েছে। যে দিনের দাম নেই, সেই দিন তালিকায় নেই। আগের দাম দেখে আগামীকালের দাম নিশ্চিত বলা যায় না।",
+    "Price trend": "দামের ধারা",
+    "The same prices are in the table below.": "একই দামগুলো নিচের তালিকায় আছে।",
+    "Point at or tap a day to see its price.": "কোনো দিনের দাম দেখতে সেখানে মাউস রাখুন বা চাপ দিন।",
+    "The price scale does not start at 0, so small changes look bigger.": "দামের স্কেল ০ থেকে শুরু নয়, তাই ছোট পরিবর্তনও বড় দেখায়।",
+    "The line breaks where more than :days days in a row have no price.": "টানা :days দিনের বেশি দাম না থাকলে রেখাটি সেখানে ভেঙে যায়।"
 }

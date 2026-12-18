@@ -1,12 +1,13 @@
 {{--
     Market price trends (route market-prices.trends, public). F14. Controller: PriceTrendController@index.
-    The visitor chooses one product, one market, wholesale or retail, and a period. The page shows a summary and a
-    table with one row per day that has a saved price. Days without a price are not listed and never guessed.
+    The visitor chooses one product, one market, wholesale or retail, and a period. The page shows a summary, a
+    chart and a table with one row per day that has a saved price. Days without a price are not listed and never guessed.
     The numbers come from MarketPriceService::trend(); this view only formats them. Contributors' names and notes are
     never shown. The form is a plain GET form: it works without JavaScript and a trend can be shared.
 
     $item, $itemName, $market: the choice (null = not chosen yet). $type: wholesale|retail. $days: the period.
     $trend: null until a product and a market are chosen, otherwise ['days', 'summary', 'older'] (see the service).
+    $chart: PriceTrendChart::build(), or null with fewer than two days (there is no line to draw).
 --}}
 @use('App\Models\MarketPrice')
 @use('App\Models\CropListing')
@@ -108,6 +109,12 @@
                         <p class="t-caption t-muted">{{ __('Average of the daily prices below') }}</p>
                     </div>
                 </div>
+
+                @if ($chart)
+                    @include('market-prices._trend-chart', [
+                        'title' => __(':item at :market', ['item' => $itemName, 'market' => $market->displayName()]).', '.$typeName.', '.$periods[$days],
+                    ])
+                @endif
 
                 <div class="table-wrap">
                     <table class="table trend-table">
