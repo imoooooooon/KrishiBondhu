@@ -1,4 +1,4 @@
-# Run the same checks before publishing previews and releases.
+# Runs on every PR into staging/main and every push to those branches.
 # Uses a throwaway MySQL 8.4 container; no repository secrets are used.
 name: CI
 
@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [staging, main]
   push:
-    branches: [staging, main, "emon/**", "jarif/**", "mehrab/**", "sajedul/**"]
+    branches: [staging, main]
 
 permissions:
   contents: read

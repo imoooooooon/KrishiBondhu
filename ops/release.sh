@@ -7,16 +7,14 @@ remote=https://github.com/$repo.git
 api=https://api.github.com/repos/$repo/actions/workflows/415958921/runs
 root=$HOME/krishibondhu
 state=$HOME/kb-release
-ops=$(cd "$(dirname "$0")" && pwd)
+branch=main
 
 select_run() {
-    jq -r --arg slot "$1" --arg actor "$2" '
+    jq -r --arg repo "$repo" '
         [.workflow_runs[] | select(.event == "push" and
-            .head_repository.full_name == "imoooooooon/KrishiBondhu" and
-            (if $slot == "main" then .head_branch == "main"
-             else (.head_branch | startswith($slot + "/")) and .actor.login == $actor end))]
+            .head_repository.full_name == $repo and .head_branch == "main")]
         | max_by(.run_number) | select(.status == "completed" and .conclusion == "success")
-        | [.head_sha, .head_branch, .run_number] | @tsv'
+        | .head_sha'
 }
 
 health() {
@@ -106,38 +104,18 @@ production() {
 
 main() {
     mode=${1:-check}
-    case "$mode" in
-        check|production) slot=main; actor=''; query='branch=main&per_page=1' ;;
-        emon|jarif|mehrab|sajedul)
-            slot=$mode
-            case "$slot" in
-                emon) actor=imoooooooon ;;
-                jarif) actor=jarifff ;;
-                mehrab) actor=mugdhoo44 ;;
-                sajedul) actor=sajedulislam5840 ;;
-            esac
-            query="actor=$actor&per_page=100"
-            ;;
-        *) exit 2 ;;
-    esac
-    if [[ $mode != check ]]; then
-        exec 9>"$state/$slot.lock"
+    [[ $mode == check || $mode == production ]] || exit 2
+    if [[ $mode == production ]]; then
+        exec 9>"$state/main.lock"
         flock -n 9 || exit 0
     fi
-    run=$(curl -fsS --max-time 25 "$api?event=push&$query" | select_run "$slot" "$actor")
-    if [[ -z $run ]]; then echo "No eligible green push for $slot"; exit 1; fi
-    IFS=$'\t' read -r sha branch number <<< "$run"
-    [[ $sha =~ ^[0-9a-f]{40}$ && $number =~ ^[0-9]+$ ]]
+    sha=$(curl -fsS --max-time 25 "$api?event=push&branch=main&per_page=1" | select_run)
+    if [[ ! $sha =~ ^[0-9a-f]{40}$ ]]; then echo "No eligible green push for main"; exit 1; fi
     tip
     if [[ $mode == check ]]; then production; return; fi
     tmp=$(mktemp -d "$state/work.XXXXXXXX")
     trap 'rm -rf -- "$tmp"' EXIT
-    if [[ $slot == main ]]; then
-        production
-    else
-        source "$ops/preview.sh"
-        preview
-    fi
+    production
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main "$@"; fi

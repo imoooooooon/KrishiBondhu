@@ -85,7 +85,7 @@ Push current work (even incomplete) before every deadline.
 - The server has its own `.env`, `APP_KEY`, Gemini key, database and uploaded files, separate from every local
   machine. Demo data was seeded there for presentations.
 - Everyone develops and tests against their **own local database** only. Never point a local `.env` at the server
-  database. Your feature reaches the live site when it is in a release to `main` and someone deploys it.
+  database. Your feature reaches the live site when it is in a release to `main` and the watcher deploys it.
 - **Manual fallback only** (pause the watcher first as described in [deployment.md](deployment.md), then on the server, in `~/krishibondhu/`; Docker needs `sudo`):
   1. Back up first: dump the database into `~/backups/krishibondhu-<UTC stamp>.sql.gz` and copy `source/` to
      `~/backups/source-<stamp>`.

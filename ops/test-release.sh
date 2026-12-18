@@ -2,23 +2,22 @@
 set -euo pipefail
 source "$(dirname "$0")/release.sh"
 fixture() {
-    jq -n --arg branch "$1" --arg event "$2" --arg result "$3" --arg actor "$4" '
+    jq -n --arg branch "$1" --arg event "$2" --arg result "$3" '
         {workflow_runs: [{head_repository:{full_name:"imoooooooon/KrishiBondhu"},
-        head_branch:$branch,event:$event,actor:{login:$actor},run_number:22,
+        head_branch:$branch,event:$event,run_number:22,
         status:"completed",conclusion:$result,head_sha:"new"}]}'
 }
 expect() {
     local actual
-    actual=$(select_run "$1" "$2" | cut -f1)
-    [[ $actual == "$3" ]] || { echo "Expected [$3], got [$actual]"; exit 1; }
+    actual=$(select_run)
+    [[ $actual == "$1" ]] || { echo "Expected [$1], got [$actual]"; exit 1; }
 }
-fixture main push success jarifff | expect main '' new
-fixture main pull_request success jarifff | expect main '' ''
-fixture staging push success jarifff | expect main '' ''
-fixture main push success jarifff | jq '.workflow_runs[0].head_repository.full_name="fork/KrishiBondhu"' | expect main '' ''
-fixture jarif/topic push success jarifff | expect jarif jarifff new
-fixture jarif/topic push success mugdhoo44 | expect jarif jarifff ''
-fixture jarif/topic push failure jarifff | jq '.workflow_runs += [.workflow_runs[0] + {run_number:21,conclusion:"success"}]' | expect jarif jarifff ''
+fixture main push success | expect new
+fixture main pull_request success | expect ''
+fixture staging push success | expect ''
+fixture main push success | jq '.workflow_runs[0].head_repository.full_name="fork/KrishiBondhu"' | expect ''
+fixture jarif/topic push success | expect ''
+fixture main push failure | jq '.workflow_runs += [.workflow_runs[0] + {run_number:21,conclusion:"success"}]' | expect ''
 echo 'Release selection checks passed'
 
 # Run the production control flow against disposable files and fake external commands.

@@ -1,23 +1,10 @@
-# Independent previews and live releases
+# Deploy to the shared live website
 
-## Everyday use
-
-Production polling is enabled. Preview provisioning is pending. Once the preview host is online,
-merge current staging into your branch so it includes the branch CI workflow, then push as yourself.
-Use your own prefix. The latest push in that prefix wins across branches. After CI passes, allow
-about six minutes for polling plus build time. Sign in with your individual HTTP credentials, then
-use a disposable app account. Each slot keeps its own uploads and MySQL data across branch switches.
-Do not use personal data, live API keys or production credentials. There is no demo seed by default.
-
-| GitHub login | Branch | Preview hostname (replace IP with the dashed preview IP) |
-| --- | --- | --- |
-| imoooooooon | emon/* | emon.IP.sslip.io |
-| jarifff | jarif/* | jarif.IP.sslip.io |
-| mugdhoo44 | mehrab/* | mehrab.IP.sslip.io |
-| sajedulislam5840 | sajedul/* | sajedul.IP.sslip.io |
-
-Keep the normal working branch → staging → main release process. A successful push run of CI
-on main is eligible for production. No teammate needs a copy of the AWS key to trigger it.
+Anyone on the team can release to [the live website](https://3.27.71.206/) through GitHub.
+Test locally, merge your PR into staging, then coordinate the release of all staged work
+with the team as described in [the workflow](workflow.md#9-end-of-sprint-friday-and-release-to-main).
+Once the release PR is merged into main and push CI passes, allow about six minutes for
+polling plus build time. Changes to migrations require operator review before rollout.
 Green CI alone does not confirm deployment. Check the site, confirm the live SHA with the
 operator and report the release to the group. No automatic chat notifications are configured.
 
@@ -58,31 +45,6 @@ sudo systemctl status kb-release@production.service
 sudo systemctl enable --now kb-release@production.timer
 ```
 
-## One-time preview server setup
-
-Use a separate Ubuntu host with user ubuntu, passwordless sudo, Docker Engine and Compose v2
-with --wait support, Git, jq, OpenSSL, curl and flock. Plan for four MySQL 8.4 instances and
-concurrent builds. Start with 8 GiB RAM and monitor capacity. Use a stable public IPv4 address.
-Allow inbound TCP 80 and 443 and restrict SSH to administrators. Block container access to cloud
-metadata and production networks. Attach no cloud credentials. Only trusted team code belongs here.
-
-From a reviewed checkout on that host, outside ~/krishibondhu, run the following once, replacing
-the example IP. The installer creates ~/kb-release and refuses to overwrite an existing installation.
-
-```bash
-bash ops/install-previews.sh 203.0.113.10
-sudo systemctl list-timers 'kb-release@*'
-sudo journalctl -u kb-release@jarif.service -n 50
-sudo docker logs kb-proxy
-```
-
-Share each username and its ~/kb-release/USERNAME/password privately with the owner.
-Verify DNS, HTTPS, a 401 without credentials, login, /up and a branch update for each slot.
-Caddy uses public sslip.io DNS and ACME. DNS filters or certificate issuance limits may delay setup.
-If a preview migration fails, inspect the logs and fix forward. A branch switch does not undo prior
-migrations. Review disk space and remove unused build cache as needed. Recreating a slot's database
-deletes its data and requires the owner's agreement.
-
-Both hosts use public GitHub access and require no GitHub deployment secrets. API outages,
-rate limits, a renamed repository, a replaced workflow or a private repository can stop polling.
+The watcher uses public GitHub access without deployment secrets. API outages, rate limits,
+a renamed repository, a replaced workflow or a private repository can stop polling.
 Run bash ops/test-release.sh for local selection and simulated failure checks.
