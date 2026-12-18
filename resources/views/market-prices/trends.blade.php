@@ -37,8 +37,8 @@
 
         <form method="GET" action="{{ route('market-prices.trends') }}#results" class="card stack mb-6" role="search" aria-label="{{ __('Price trends') }}">
             <div class="grid">
-                <x-ui.select name="item" :label="__('Product')" :value="$item ?? ''" :options="MarketPrice::itemOptions()" :placeholder="__('Choose a product')" required />
-                <x-ui.select name="market" :label="__('Market')" :value="$market?->id ?? ''" :options="$markets" :placeholder="__('Choose a market')" required />
+                <x-ui.select name="item" :label="__('Product')" :value="$item ?? ''" :options="MarketPrice::itemOptions()" :keywords="MarketPrice::itemSearchWords()" :placeholder="__('Choose a product')" required />
+                <x-ui.select name="market" :label="__('Market')" :value="$market?->id ?? ''" :options="$markets" :keywords="$marketWords" :placeholder="__('Choose a market')" required />
                 <x-ui.select name="type" :label="__('Price type')" :value="$type" :options="array_reverse(MarketPrice::typeLabels())" />
                 <x-ui.select name="days" :label="__('Period')" :value="$days" :options="$periods" />
             </div>

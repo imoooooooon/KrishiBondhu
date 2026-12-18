@@ -33,6 +33,7 @@ class MarketPriceController extends Controller
             'filters' => $filters,
             'recent' => $recent,
             'markets' => Market::options(),
+            'marketWords' => Market::searchWords(),
             'recentMarket' => isset($filters['market']) ? Market::find($filters['market']) : null,
             // Breaking special products (issue #71), only the chosen market's when one is chosen.
             'specials' => SpecialProduct::breaking()

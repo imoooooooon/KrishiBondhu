@@ -35,6 +35,7 @@ class PriceTrendController extends Controller
             'itemName' => $item ? MarketPrice::itemNames()[$item] : null,
             'market' => $market,
             'markets' => Market::options(),
+            'marketWords' => Market::searchWords(),
             'type' => $request->type(),
             'days' => $request->days(),
             'trend' => $trend,
