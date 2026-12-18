@@ -18,7 +18,7 @@ class BanglaVoiceTest extends TestCase
             ->assertSee('name="item"', false);
 
         $buyer = $this->userWith(Role::BUYER);
-        foreach (['en' => 'Say a product', 'bn' => 'পণ্যের নাম বলুন'] as $locale => $label) {
+        foreach (['en' => 'Bangla voice assistant', 'bn' => 'কণ্ঠস্বর সহকারী'] as $locale => $label) {
             $buyer->locale = $locale;
             $this->actingAs($buyer)->get($url)->assertOk()->assertSee('market-voice.js')
                 ->assertSee($label)->assertSee('আলু')->assertSee($locale === 'bn' ? 'দাম দেখুন' : 'Show prices');
@@ -31,6 +31,17 @@ class BanglaVoiceTest extends TestCase
             ->assertOk()->assertSee('data-launch')->assertSee('market-voice.css')
             ->assertSee('data-search="'.route('market-prices.index').'"', false)
             ->assertSee('data-readings="[]"', false)->assertDontSee('data-market-filters');
+    }
+
+    public function test_service_shortcuts_follow_farm_job_permissions(): void
+    {
+        $this->actingAs($this->userWith(Role::WORKER))->get(route('jobs.index'))
+            ->assertOk()->assertDontSee('data-action="post"', false)
+            ->assertSee('data-action="vets" href="'.route('vets.index').'"', false)
+            ->assertSee('data-action="jobs" href="'.route('jobs.index').'"', false);
+
+        $this->actingAs($this->userWith(Role::FARMER))->get(route('jobs.index'))
+            ->assertOk()->assertSee('data-action="post" href="'.route('farmer.jobs.create').'#voice-job"', false);
     }
 
     public function test_playback_uses_only_filtered_current_observations_with_their_market_unit_and_type(): void
