@@ -13,7 +13,7 @@ use Illuminate\View\View;
  * F11: the public market price page (market-prices.index). Anyone may read prices; contributors' names are never shown.
  * The price rules (latest, yesterday, tomorrow's estimate, change) live in MarketPriceService.
  * Breaking special products (issue #71) are shown above the prices.
- * F13 (comparison) and F14 (trends) are separate pages that stay planned.
+ * F13 (PriceComparisonController) and F14 (PriceTrendController) are separate pages.
  */
 class MarketPriceController extends Controller
 {

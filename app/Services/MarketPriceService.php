@@ -60,6 +60,11 @@ class MarketPriceService
 
     public const COMPARISON_MAX_RATE = '10000';
 
+    /** F14: the periods a visitor can choose, in days counting today (Dhaka). 365 is also the oldest price accepted. */
+    public const TREND_PERIODS = [7, 30, 90, 365];
+
+    public const TREND_DEFAULT_DAYS = 30;
+
     /**
      * "Latest first" within one day: evening, then afternoon, then morning (whole-day prices have no rival sessions).
      * Used inside SQL ORDER BY, so it is a fixed expression, never built from user input.
@@ -336,6 +341,96 @@ class MarketPriceService
     }
 
     /**
+     * F14: one product's saved prices at one market, for one price type (retail and wholesale are never mixed), over
+     * the last $days days: today and the $days - 1 days before it (Dhaka). Only ACTUAL prices: estimates and withdrawn
+     * entries never count. Read-only; one query (a second one only when the period has no price).
+     *
+     *  - days: one entry per day that HAS a price, oldest first. Days without a price are left out, never guessed.
+     *    "price" is the day's price by F11's rule: the latest session, then the highest id. "low", "high" and
+     *    "entries" cover everything recorded that day, so a price that moved during the day is not hidden.
+     *  - summary: worked out from those day prices (null when there are none). latest and first are day prices;
+     *    change, percent and direction compare them, and are null when only one day has a price. lowest and highest
+     *    are the day prices with their date (the most recent day when several are equal). average is the mean of the
+     *    day prices, rounded half up to paisa: each day counts once, however many entries it has.
+     *  - older: only when the period is empty, the latest price saved before it (or null), so the page can say so.
+     * Exact (brick/math), never floats.
+     *
+     * @return array{days: \Illuminate\Support\Collection<int, array{price: MarketPrice, low: string, high: string, entries: int}>, summary: array{latest: MarketPrice, first: MarketPrice, change: ?string, percent: ?string, direction: ?string, lowest: MarketPrice, highest: MarketPrice, average: string}|null, older: ?MarketPrice}
+     */
+    public function trend(string $itemCode, int $marketId, string $priceType, int $days): array
+    {
+        $today = MarketPrice::today();
+        $since = Carbon::parse($today)->subDays($days - 1)->toDateString();
+
+        $saved = fn () => MarketPrice::query()
+            ->where('market_id', $marketId)
+            ->where('item_code', $itemCode)
+            ->where('price_type', $priceType)
+            ->where('is_estimate', false);
+
+        $numbered = $saved()
+            ->select('market_prices.*')
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY price_date ORDER BY '.self::SESSION_RANK.' DESC, id DESC) AS rn')
+            ->selectRaw('MIN(unit_price) OVER (PARTITION BY price_date) AS day_low')
+            ->selectRaw('MAX(unit_price) OVER (PARTITION BY price_date) AS day_high')
+            ->selectRaw('COUNT(*) OVER (PARTITION BY price_date) AS day_entries')
+            ->whereBetween('price_date', [$since, $today]);
+
+        $prices = MarketPrice::query()->fromSub($numbered, 'market_prices')->where('rn', 1)->orderBy('price_date')->get()->toBase();
+
+        if ($prices->isEmpty()) {
+            $older = $saved()->where('price_date', '<', $since)
+                ->orderByDesc('price_date')->orderByRaw(self::SESSION_RANK.' DESC')->orderByDesc('id')->first();
+
+            return ['days' => $prices, 'summary' => null, 'older' => $older];
+        }
+
+        return [
+            'days' => $prices->map(fn (MarketPrice $price) => [
+                'price' => $price,
+                'low' => (string) $price->getAttribute('day_low'),
+                'high' => (string) $price->getAttribute('day_high'),
+                'entries' => (int) $price->getAttribute('day_entries'),
+            ]),
+            'summary' => $this->trendSummary($prices),
+            'older' => null,
+        ];
+    }
+
+    /**
+     * The summary of trend(), from the day prices (oldest first, at least one).
+     *
+     * @param  \Illuminate\Support\Collection<int, MarketPrice>  $prices
+     * @return array{latest: MarketPrice, first: MarketPrice, change: ?string, percent: ?string, direction: ?string, lowest: MarketPrice, highest: MarketPrice, average: string}
+     */
+    private function trendSummary(\Illuminate\Support\Collection $prices): array
+    {
+        $amount = fn (MarketPrice $price) => BigDecimal::of((string) $price->unit_price);
+        $lowest = $highest = $latest = $prices->last();
+        $total = BigDecimal::zero();
+
+        // Newest first, so equal prices keep the most recent day.
+        foreach ($prices->reverse() as $price) {
+            $total = $total->plus($amount($price));
+            $lowest = $amount($price)->isLessThan($amount($lowest)) ? $price : $lowest;
+            $highest = $amount($price)->isGreaterThan($amount($highest)) ? $price : $highest;
+        }
+
+        [$change, $percent, $direction] = $this->change($latest, $prices->count() > 1 ? $prices->first() : null);
+
+        return [
+            'latest' => $latest,
+            'first' => $prices->first(),
+            'change' => $change,
+            'percent' => $percent,
+            'direction' => $direction,
+            'lowest' => $lowest,
+            'highest' => $highest,
+            'average' => (string) $total->dividedBy($prices->count(), 2, RoundingMode::HalfUp),
+        ];
+    }
+
+    /**
      * The recent entries for one product at one market, newest first: actual prices of both types and estimates
      * (marked). Shows that history is kept; charts and time periods are F14's.
      *
@@ -399,6 +494,7 @@ class MarketPriceService
 
     /**
      * Today minus yesterday, exactly (brick/math, never floats), and the change in percent rounded half up to one decimal.
+     * F14 uses it too, for the latest day minus the first day of a period.
      *
      * @return array{0: ?string, 1: ?string, 2: ?string} change, percent, direction
      */
