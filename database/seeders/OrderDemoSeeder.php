@@ -144,7 +144,7 @@ class OrderDemoSeeder extends Seeder
         try {
             $carts->add($buyer, $item->fresh(), $quantity, $this->token(100 + $n));
             $group = ($item instanceof CropListing ? Order::CATALOG_CROP : Order::CATALOG_SUPPLY).'-'.$item->offerOwnerId();
-            $review = $checkout->reviewCartGroup($buyer, $group);
+            $review = $checkout->reviewCartGroup($buyer, $group, 'pickup');
             $review['token'] = $this->token($n);
             [$order] = $checkout->confirm($buyer, $review['token'], $review);
             if ($after) {

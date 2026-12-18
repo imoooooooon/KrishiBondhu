@@ -45,7 +45,7 @@ class CheckoutTest extends TestCase
         $this->assertSame('12.500', $this->stock($crop), 'a cart line holds nothing');
 
         [$review, $token] = $this->reviewGroup($tania, $crop);
-        $review->assertOk()->assertSee('2.5 kg')->assertSee('100.00')->assertSee('Confirm order')->assertSee('not added here');
+        $review->assertOk()->assertSee('2.5 kg')->assertSee('100.00')->assertSee('Confirm order')->assertSee('103.50');
         $this->assertSame('12.500', $this->stock($crop), 'a review holds nothing');
 
         $this->confirm($tania, $token)->assertRedirect()->assertSessionHas('status', 'Order placed. The stock is set aside for you; you can cancel until the seller starts processing.');

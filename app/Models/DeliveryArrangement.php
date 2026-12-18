@@ -24,6 +24,18 @@ class DeliveryArrangement extends Model
         ];
     }
 
+    /** @return array<string, string> code => what the buyer chooses at checkout, in the buyer's words */
+    public static function choiceLabels(): array
+    {
+        return [
+            'pickup' => __('I will collect it myself'),
+            'buyer_arranged' => __('I will arrange my own transport'),
+            'farmer_arranged' => __('The farmer delivers it'),
+            'seller_arranged' => __('The seller delivers it'),
+            'third_party' => __('A courier delivers it'),
+        ];
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

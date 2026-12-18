@@ -32,6 +32,13 @@
 .order-confirm { box-shadow: inset 0 0 0 2px var(--danger-border); }
 .order-confirm:focus, .order-confirm:target { outline: 2px solid var(--focus); outline-offset: 2px; }
 .order-total { margin: 0; }
+/* F4: the costs, one per line, with the amounts in one right-aligned column. */
+.order-costs { display: grid; gap: var(--space-3); margin: 0; }
+.order-costs > div { display: flex; gap: var(--space-4); align-items: baseline; justify-content: space-between; }
+.order-costs dt > span { display: block; }
+.order-costs dd { margin: 0; flex: none; text-align: right; }
+.order-costs__total { padding-top: var(--space-3); border-top: 1px solid var(--border-strong); }
+#costs { scroll-margin-top: calc(var(--header-height) * 2); } /* the signed-in header has two rows on a phone */
 .order-facts { display: grid; gap: var(--space-3); margin: 0; }
 .order-facts > div { display: grid; grid-template-columns: minmax(104px, 32%) minmax(0, 1fr); gap: var(--space-3); }
 .order-facts dt { color: var(--fg-muted); font-size: var(--fs-callout); }

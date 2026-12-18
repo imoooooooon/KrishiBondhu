@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\AgriculturalProduct;
+use App\Models\CropListing;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 
@@ -64,6 +66,58 @@ class DeliveryCostService
         }
 
         return (string) $total->strippedOfTrailingZeros();
+    }
+
+    /**
+     * The delivery part of an order review: which delivery types can be chosen, what the buyer chose, and the costs.
+     * 'costs' stays null until the choice is complete (a type, and a district when somebody delivers to the buyer).
+     *
+     * @param  iterable<array{quantity: string, unit_code: string}>  $lines
+     * @param  list<string>  $options  from commonMethods(), or the one agreed type of an F2 award
+     * @param  list<?string>  $sellerDistricts  the district of every item in the order
+     * @return array<string, mixed>
+     */
+    public function quote(iterable $lines, string $goodsSubtotal, array $options, array $sellerDistricts, ?string $method, ?string $buyerDistrict): array
+    {
+        if (! in_array($method, $options, true)) {
+            $method = count($options) === 1 ? $options[0] : null;
+        }
+        $needsDistrict = $method !== null && ! in_array($method, self::FREE_METHODS, true);
+        $buyerDistrict = $needsDistrict && isset(Districts::NAMES_BN[$buyerDistrict ?? '']) ? $buyerDistrict : null;
+
+        // Items from several districts, or an old item without one: no single district, so never the cheaper rate.
+        $sellerDistricts = array_values(array_unique($sellerDistricts));
+        $sellerDistrict = count($sellerDistricts) === 1 ? $sellerDistricts[0] : null;
+        $weight = $this->weightKg($lines);
+
+        return [
+            'options' => $options,
+            'method' => $method,
+            'needs_district' => $needsDistrict,
+            'buyer_district' => $buyerDistrict,
+            'seller_district' => $sellerDistrict,
+            'weight_kg' => $weight,
+            'costs' => $method !== null && (! $needsDistrict || $buyerDistrict !== null)
+                ? $this->costs($goodsSubtotal, $weight, $method, $buyerDistrict !== null && $buyerDistrict === $sellerDistrict)
+                : null,
+        ];
+    }
+
+    /**
+     * The delivery types that EVERY item in the order accepts, because one order is one delivery.
+     *
+     * @param  iterable<CropListing|AgriculturalProduct|null>  $items
+     * @return list<string>
+     */
+    public function commonMethods(iterable $items): array
+    {
+        $common = null;
+        foreach ($items as $item) {
+            $methods = $item?->deliveryMethods() ?? [];
+            $common = $common === null ? $methods : array_values(array_intersect($common, $methods));
+        }
+
+        return $common ?? [];
     }
 
     /** An exact amount as taka with 2 decimals, half up: 0.505 becomes "0.51". */
