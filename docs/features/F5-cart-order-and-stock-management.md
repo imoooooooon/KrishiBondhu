@@ -53,6 +53,9 @@ F2 selection and F3 acceptance do not consume stock. A buyer's bid, rejected off
 
 Link **Add to cart** from both item detail pages, **Cart** from the existing authenticated navigation, **My purchases** from the buyer area, and **Orders received** from farmer/seller dashboards. Put **Review order** directly on the F2 winning award and F3 accepted agreement for the purchaser. After conversion that link becomes **View order**, including after cancellation. Never make a buyer locate the original item again to find their order.
 
+**Contact details** (added by F4, 2026-12-20): on the order page the buyer and the seller see each other's name and phone, and the
+seller the delivery address, until the order is cancelled. See the [F4 spec](F4-delivery-and-cost-calculation.md), D9 and D10.
+
 ## 6. Route and navigation contract
 
 The handoff identifies `cart.items.store` as an existing planned route. It does not give the complete F5 route registry. Start with `php artisan route:list`, `routes/modules/`, F25 §5 and `docs/IA.md` §5. Keep existing route names, verbs, parameters and URLs. The paths below are **fallback proposals** for missing capabilities. Bind either a concrete catalog item or a known source type with an allowlisted resolver.

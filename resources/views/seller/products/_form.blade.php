@@ -106,6 +106,7 @@
             <p class="field__error" id="field-delivery_options-error"><x-ui.icon name="circle-alert" size="16" />{{ $deliveryError }}</p>
         @endif
     </fieldset>
+    <p class="field__hint">{{ __('A buyer who places an order sees your name and mobile number, so you can agree on the details. Nobody else sees them.') }}</p>
 
     <x-ui.textarea name="delivery_notes" :label="__('Delivery notes').' ('.__('optional').')'" :value="$product?->delivery_notes" rows="2" maxlength="300"
         :hint="__('For example: pickup from Shibganj bazaar, 9 am to 6 pm; courier to any district.')" />

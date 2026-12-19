@@ -130,10 +130,11 @@ class CheckoutService
     /**
      * Turn a review into an order. $review is the buyer's saved review for $token, or null when it has expired
      * (then only an order already made with this token can be returned). Returns the order and whether THIS call made it.
+     * $address: where to deliver (F4), needed when the farmer, the seller or a courier brings the goods.
      *
      * @return array{0: Order, 1: bool}
      */
-    public function confirm(User $buyer, string $token, ?array $review): array
+    public function confirm(User $buyer, string $token, ?array $review, ?string $address = null): array
     {
         if ($existing = $this->replay($buyer, $token, $review)) {
             return [$existing, false];
@@ -147,9 +148,12 @@ class CheckoutService
         if ($review['quote']['costs'] === null) {
             throw new CheckoutChangedException($review, [__('Choose how you will get the goods, so you see the full cost before confirming.')]);
         }
+        if ($review['quote']['needs_district'] && blank($address)) {
+            throw new CheckoutChangedException($review, [__('Write the full address for the delivery, 10 to 200 characters.')]);
+        }
 
         try {
-            $order = DB::transaction(fn () => $this->place($buyer, $review));
+            $order = DB::transaction(fn () => $this->place($buyer, $review, $address));
         } catch (UniqueConstraintViolationException $e) {
             // Two confirmations raced: the unique token or source key let exactly one in. Return that one.
             if ($winner = $this->replay($buyer, $token, $review)) {
@@ -162,7 +166,7 @@ class CheckoutService
         return [$order, true];
     }
 
-    private function place(User $buyer, array $review): Order
+    private function place(User $buyer, array $review, ?string $address): Order
     {
         if ($review['source'] === Order::SOURCE_CART) {
             $cart = Cart::query()->where('buyer_id', $buyer->id)->lockForUpdate()->first();
@@ -221,6 +225,7 @@ class CheckoutService
             'method' => $quote['method'],
             'seller_district' => $quote['seller_district'],
             'buyer_district' => $quote['buyer_district'],
+            'delivery_address' => $quote['needs_district'] ? $address : null, // pickup needs none, so none is kept
             'weight_kg' => $quote['weight_kg'],
             'delivery_charge' => $quote['costs']['delivery'],
             'packaging_charge' => $quote['costs']['packaging'],
