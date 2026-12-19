@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BreedingCheckController;
+use App\Http\Controllers\CattleAgentAccessController;
 use App\Http\Controllers\CattleController;
 use App\Http\Controllers\CattleHealthEntryController;
 use App\Http\Controllers\CattlePhotoController;
@@ -39,14 +40,17 @@ Route::middleware('auth')->group(function () {
 });
 
 // Farmer shares a cow with an insemination agent — F7
-Route::post('/cattle/{cattle}/agents', PlannedController::class)->name('cattle.agents.store');
-Route::delete('/cattle/{cattle}/agents/{agent}', PlannedController::class)->name('cattle.agents.destroy');
+Route::middleware('auth')->group(function () {
+    Route::post('/cattle/{cattle}/agents', [CattleAgentAccessController::class, 'store'])->middleware('throttle:30,1,cattle-agent')->name('cattle.agents.store');
+    Route::delete('/cattle/{cattle}/agents/{agent}', [CattleAgentAccessController::class, 'destroy'])->middleware('throttle:30,1,cattle-agent')->name('cattle.agents.destroy');
+    Route::get('/cattle/{cattle}/inseminations', [CattleAgentAccessController::class, 'history'])->name('cattle.inseminations.index');
+});
 
 // Insemination service records (history kept; no delete) — F7
-Route::resource('cattle.inseminations', PlannedController::class)->shallow()->except(['destroy']);
+Route::resource('cattle.inseminations', PlannedController::class)->shallow()->except(['index', 'destroy']);
 
 // Agent workspace — F7
-Route::get('/agent/cattle', PlannedController::class)->name('agent.cattle.index');
+Route::get('/agent/cattle', [CattleAgentAccessController::class, 'workspace'])->middleware('auth')->name('agent.cattle.index');
 Route::get('/agent/inseminations', PlannedController::class)->name('agent.inseminations.index');
 
 // Inbreeding warnings before a service — F9. Signed in here; the farmer checks their own cow and bull (or an

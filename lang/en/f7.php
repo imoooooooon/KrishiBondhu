@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'history' => 'Insemination records',
+    'shared_cattle' => 'Shared cattle',
+    'permissions' => 'Agent permissions',
+    'permission_help' => 'Share only this cow with a registered insemination agent. You can revoke access at any time.',
+    'agent_phone' => 'Agent mobile number',
+    'grant' => 'Grant permission',
+    'revoke' => 'Revoke permission',
+    'no_shares' => 'No active agent permissions.',
+    'active_only' => 'New permissions are available only for active female cattle.',
+    'invalid_phone' => 'Enter a valid Bangladeshi mobile number.',
+    'invalid_agent' => 'Choose a registered insemination agent other than yourself.',
+    'granted' => 'Agent permission granted.',
+    'revoked' => 'Agent permission revoked.',
+    'read_only' => 'Service recording and corrections are not available in this interface yet.',
+    'sire' => 'Bull or semen reference',
+    'cost' => 'Service cost',
+    'agent' => 'Agent',
+    'version' => 'Version :version',
+    'no_records' => 'No service records to show',
+    'workspace_help' => 'Only cattle with active permission appear here. You can view your own service records for these cattle.',
+    'no_shared_cattle' => 'No cattle shared with you',
+];
