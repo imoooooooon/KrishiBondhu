@@ -21,27 +21,34 @@ class HealthHubTest extends TestCase
             ->assertSee(route('treatments.index'), false);
     }
 
-    public function test_planned_areas_are_shown_as_coming_soon_and_not_linked(): void
+    public function test_crop_and_animal_health_areas_link_to_their_feature_pages(): void
     {
         $this->get(route('health.index'))
             ->assertOk()
             ->assertSee('Crop disease identification')
             ->assertSee('Animal health guidance')
-            ->assertSee('Coming soon')
-            ->assertDontSee(route('guidance.crop-health.index'), false)
-            ->assertDontSee(route('guidance.animal-health.index'), false);
+            ->assertSee(route('guidance.crop-health.create'), false)
+            ->assertSee(route('guidance.animal-health.create'), false)
+            ->assertDontSee('Coming soon');
     }
 
-    public function test_hub_renders_in_bangla(): void
+    public function test_hub_renders_in_bangla_with_crop_and_animal_health_links(): void
     {
         Role::firstOrCreate(['slug' => Role::FARMER], ['name' => 'Farmer']);
-        $farmer = User::factory()->withRoles(Role::FARMER)->create(['locale' => 'bn']);
+
+        $farmer = User::factory()
+            ->withRoles(Role::FARMER)
+            ->create(['locale' => 'bn']);
 
         $this->actingAs($farmer)
             ->get(route('health.index'))
             ->assertOk()
             ->assertSee('ফসল ও পশুর স্বাস্থ্য')
-            ->assertSee('শীঘ্রই আসছে')
+            ->assertSee('ফসলের রোগ শনাক্তকরণ')
+            ->assertSee('পশুর স্বাস্থ্য বিষয়ে পরামর্শ')
+            ->assertSee(route('guidance.crop-health.create'), false)
+            ->assertSee(route('guidance.animal-health.create'), false)
+            ->assertDontSee('শীঘ্রই আসছে')
             ->assertDontSee('Coming soon');
     }
 }
