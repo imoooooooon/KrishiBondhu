@@ -2,6 +2,8 @@
     @if (request()->routeIs('farmer.jobs.create'))
         data-job-form="{{ route('farmer.jobs.store') }}"
     @endif
+    data-transcribe="{{ route('voice.transcribe') }}"
+    data-csrf="{{ csrf_token() }}"
     data-search="{{ route('market-prices.index') }}"
     data-products="{{ json_encode($products, JSON_UNESCAPED_UNICODE) }}"
     data-readings="{{ json_encode($readings, JSON_UNESCAPED_UNICODE) }}"
@@ -21,6 +23,7 @@
             </div>
             <div class="cluster voice-tools">
                 <x-ui.button data-stop variant="secondary">{{ __('voice.stop') }}</x-ui.button>
+                <x-ui.button data-done hidden icon="check">{{ __('voice.done') }}</x-ui.button>
                 <x-ui.button data-listen icon="mic">{{ __('voice.listen') }}</x-ui.button>
                 <x-ui.button data-prices variant="secondary" icon="volume-2">{{ __('voice.prices') }}</x-ui.button>
                 <x-ui.button data-prompt variant="tertiary" icon="volume-2">{{ __('voice.prompt') }}</x-ui.button>
@@ -38,6 +41,15 @@
                     </div>
                 </section>
             @endif
+            <div data-command hidden class="stack stack-sm">
+                <label class="field__label" for="voice-command">{{ __('voice.command') }}</label>
+                <div class="voice-entry">
+                    <input class="input" id="voice-command" lang="bn" type="text" maxlength="150" autocomplete="off"
+                        enterkeyhint="go" placeholder="আলুর দাম কত?" aria-describedby="voice-keyboard-hint">
+                    <x-ui.button size="md" variant="secondary">{{ __('voice.go') }}</x-ui.button>
+                </div>
+                <p class="t-caption t-muted" id="voice-keyboard-hint">{{ __('voice.keyboard') }}</p>
+            </div>
             <div data-shortcuts class="voice-shortcuts" lang="bn">
                 <a data-action="prices" href="{{ route('market-prices.index') }}"><x-ui.icon name="trending-up" />বাজারদর</a>
                 <a data-action="markets" href="{{ route('markets.index') }}"><x-ui.icon name="map-pin" />কাছের বাজার</a>

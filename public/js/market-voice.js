@@ -110,12 +110,130 @@ function hasEdits(form) {
     });
 }
 
-// The browser owns permission prompts. Never retain this test stream or pass it to the server.
+// The browser owns permission prompts. Closing the assistant cannot dismiss one, so release even a late grant.
 export async function requestMicrophone(devices, signal) {
     const stream = await devices.getUserMedia({ audio: true });
-    // Closing the assistant cannot dismiss a browser prompt. Release even a late grant.
+    if (!signal.aborted) return stream;
     for (const track of stream.getTracks()) track.stop();
-    return !signal.aborted;
+    return null;
+}
+
+const SAMPLE_RATE = 16000;
+const MAX_SECONDS = 10;
+
+// Gemini can invent a sentence for a silent clip, so never send one.
+// Speech needs at least 150 ms above the background level, counted in 50 ms pieces.
+export function hasSpeech(samples, rate = SAMPLE_RATE) {
+    const size = Math.round(rate / 20);
+    let loud = 0;
+    for (let start = 0; start + size <= samples.length; start += size) {
+        let power = 0;
+        for (let i = start; i < start + size; i++) power += samples[i] ** 2;
+        if (Math.sqrt(power / size) > 0.01) loud++;
+    }
+    return loud >= 3;
+}
+
+// Decide from 50 ms loudness levels whether the speaker has finished, so nobody has to tap Done.
+// The limit follows the loudest sound, because a field or a market is never fully quiet.
+export function speechEnded(levels, quietMs) {
+    const limit = Math.max(0.01, 0.15 * levels.reduce((a, b) => Math.max(a, b), 0));
+    const last = levels.findLastIndex(level => level > limit);
+    return levels.filter(level => level > limit).length >= 3 && (levels.length - 1 - last) * 50 >= quietMs;
+}
+
+// Chrome's own speech service answers fastest. iPhone browsers and Brave have it in name only.
+export function hasFastSpeech(agent, isBrave) {
+    return /Chrome\//.test(agent) && !isBrave;
+}
+
+// Browsers record different formats (WebM, MP4). 16-bit mono WAV is the one format we upload.
+export function encodeWav(samples, rate = SAMPLE_RATE) {
+    const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+    const text = (at, value) => [...value].forEach((char, i) => view.setUint8(at + i, char.charCodeAt(0)));
+    text(0, 'RIFF');
+    view.setUint32(4, 36 + samples.length * 2, true);
+    text(8, 'WAVEfmt ');
+    view.setUint32(16, 16, true); // size of this header block
+    view.setUint16(20, 1, true); // PCM, not compressed
+    view.setUint16(22, 1, true); // mono
+    view.setUint32(24, rate, true);
+    view.setUint32(28, rate * 2, true); // bytes per second
+    view.setUint16(32, 2, true); // bytes per sample
+    view.setUint16(34, 16, true); // bits per sample
+    text(36, 'data');
+    view.setUint32(40, samples.length * 2, true);
+    samples.forEach((sample, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sample)) * 32767, true));
+    return view.buffer;
+}
+
+// Chrome listens, notices the end of the sentence and returns the words. Rejects when its service is unusable.
+function browserSpeech(Recognition, signal, started) {
+    return new Promise((resolve, reject) => {
+        const input = new Recognition();
+        // Some browsers offer the service but never start it.
+        const timer = setTimeout(() => {
+            reject(new Error('no-start'));
+            input.abort();
+        }, 3000);
+        signal.addEventListener('abort', () => input.abort());
+        input.lang = 'bn-BD';
+        input.onaudiostart = () => clearTimeout(timer);
+        input.onresult = event => resolve(event.results[0][0].transcript.trim());
+        input.onerror = event => {
+            clearTimeout(timer);
+            if (event.error === 'no-speech' || event.error === 'aborted') resolve('');
+            else reject(new Error(event.error));
+        };
+        input.onend = () => {
+            clearTimeout(timer);
+            resolve('');
+        };
+        input.start();
+        started(() => input.stop());
+    });
+}
+
+// Resolves with the recording when the speaker finishes, on Done, at the time limit or on cancel.
+// Always releases the microphone. Without a running meter, Done and the time limit still work.
+function recordClip(stream, signal, meter, quietMs, started) {
+    return new Promise((resolve, reject) => {
+        const release = () => stream.getTracks().forEach(track => track.stop());
+        try {
+            const chunks = [];
+            const recorder = new MediaRecorder(stream);
+            const stop = () => recorder.state !== 'inactive' && recorder.stop();
+            const timer = setTimeout(stop, MAX_SECONDS * 1000);
+            const levels = [];
+            const analyser = meter.createAnalyser();
+            const wave = new Float32Array(analyser.fftSize);
+            meter.createMediaStreamSource(stream).connect(analyser);
+            const listener = setInterval(() => {
+                analyser.getFloatTimeDomainData(wave);
+                levels.push(Math.sqrt(wave.reduce((sum, value) => sum + value * value, 0) / wave.length));
+                if (speechEnded(levels, quietMs)) stop();
+            }, 50);
+            signal.addEventListener('abort', stop);
+            recorder.ondataavailable = event => chunks.push(event.data);
+            recorder.onstop = () => {
+                clearTimeout(timer);
+                clearInterval(listener);
+                release();
+                resolve(new Blob(chunks, { type: recorder.mimeType }));
+            };
+            recorder.start();
+            started(stop);
+        } catch (error) {
+            release();
+            reject(error);
+        }
+    });
+}
+
+async function toSamples(clip) {
+    // Decoding in a 16 kHz context also converts the recording to 16 kHz.
+    const audio = await new OfflineAudioContext(1, 1, SAMPLE_RATE).decodeAudioData(await clip.arrayBuffer());
+    return audio.getChannelData(0).slice(0, SAMPLE_RATE * MAX_SECONDS);
 }
 
 export function permissionHelp(agent, touchPoints = 0) {
@@ -146,13 +264,21 @@ function setupVoice(panel) {
     const stop = panel.querySelector('[data-stop]');
     const status = panel.querySelector('[role="status"]');
     const support = panel.querySelector('[data-support]');
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const commandBox = panel.querySelector('[data-command]');
+    const command = commandBox.querySelector('input');
+    const done = panel.querySelector('[data-done]');
     const synth = window.speechSynthesis;
     let voice;
     let active = null;
-    let microphoneReady = false;
-    const help = messages[permissionHelp(navigator.userAgent, navigator.maxTouchPoints)];
-    const canRequestMic = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+    const platform = permissionHelp(navigator.userAgent, navigator.maxTouchPoints);
+    const help = messages[platform];
+    if (platform === 'windows_mic') {
+        commandBox.querySelector('#voice-keyboard-hint').append(' ' + messages.windows_keyboard);
+    }
+    const canRecord = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia
+        && !!window.MediaRecorder && !!window.OfflineAudioContext;
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let fastSpeech = !!Recognition && hasFastSpeech(navigator.userAgent, !!navigator.brave);
 
     // All answers stay inside the dialog until the farmer accepts the read-back.
     const guide = panel.querySelector('[data-guide]');
@@ -288,10 +414,12 @@ function setupVoice(panel) {
     function refresh() {
         const voices = synth?.getVoices() || [];
         voice = voices.find(v => /^bn[-_]BD$/i.test(v.lang)) || voices.find(v => /^bn([-_]|$)/i.test(v.lang));
-        const listening = !!active && active.lang === 'bn-BD' && !!active.abort;
+        const listening = !!active?.stopRecording;
         dialog.toggleAttribute('data-listening', listening);
         panel.querySelector('.voice-symbol').hidden = !listening;
-        listen.hidden = !Recognition || !canRequestMic || !!active || (!!draft && !editor);
+        listen.hidden = !canRecord || !!active || (!!draft && !editor);
+        done.hidden = !listening;
+        commandBox.hidden = !!active || !!draft;
         prompt.hidden = !!active || !!results.childElementCount;
         prices.hidden = !!active || !readings.length;
         example.hidden = !!draft || !!results.childElementCount;
@@ -300,8 +428,8 @@ function setupVoice(panel) {
         heard.hidden = !heard.textContent;
         prompt.disabled = !voice || !!active;
         prices.disabled = prompt.disabled || !readings.length;
-        stop.hidden = !active;
-        const unsupported = !window.isSecureContext ? messages.https : (!Recognition || !canRequestMic) && messages.unavailable;
+        stop.hidden = !active || listening;
+        const unsupported = !window.isSecureContext ? messages.https : !canRecord && messages.unavailable;
         support.textContent = [unsupported, !voice && messages.no_voice].filter(Boolean).join(' ');
         support.hidden = !support.textContent;
     }
@@ -399,61 +527,110 @@ function setupVoice(panel) {
         finish();
     });
 
-    async function startListening() {
-        if (!Recognition || !canRequestMic || active) return;
+    function resetCommand() {
         heard.textContent = '';
         results.replaceChildren();
         link.href = panel.dataset.search;
-        // Run directly from a tap. Later answers can start synchronously while permission lasts.
-        if (!microphoneReady) {
-            const pending = new AbortController();
-            active = pending;
-            status.textContent = messages.permission;
+    }
+
+    // One tap: ask for the microphone, then listen until the speaker stops.
+    // Chrome writes down the words itself. Everywhere else, or if that fails, Laravel and Gemini do it.
+    // Every step checks that this attempt is still the active one, because Close or Stop may come first.
+    async function startListening() {
+        if (active) return;
+        resetCommand();
+        if (!canRecord) return finish(window.isSecureContext ? messages.unavailable : messages.https);
+        const attempt = new AbortController();
+        active = attempt;
+        status.textContent = messages.permission;
+        refresh();
+        const listening = message => stopRecording => {
+            attempt.stopRecording = stopRecording;
+            status.textContent = message;
             refresh();
-            try {
-                const granted = await requestMicrophone(navigator.mediaDevices, pending.signal);
-                if (!granted || active !== pending || !dialog.open) return;
-                microphoneReady = true;
-            } catch (error) {
-                if (active !== pending) return;
-                if (['NotAllowedError', 'SecurityError'].includes(error.name)) {
-                    return finish(messages.denied + ' ' + help);
-                }
-                return finish(error.name === 'NotFoundError' ? messages.no_mic : messages.busy);
-            }
-        }
+        };
+        // Safari only lets a sound meter run when it is created directly in the tap.
+        const meter = new AudioContext();
 
         try {
-            const input = new Recognition();
-            input.lang = 'bn-BD';
-            input.onresult = event => {
-                if (active === input && dialog.open) handleCommand(event.results[0][0].transcript.trim());
-            };
-            input.onerror = event => {
-                if (active !== input) return;
-                if (event.error === 'audio-capture') {
-                    microphoneReady = false;
-                    return finish(messages.busy);
+            let stream = await requestMicrophone(navigator.mediaDevices, attempt.signal);
+            if (!stream) return;
+            let text = null;
+            let invitation = messages.listening;
+            if (fastSpeech) {
+                stream.getTracks().forEach(track => track.stop());
+                try {
+                    text = await browserSpeech(Recognition, attempt.signal, listening(invitation));
+                } catch {
+                    fastSpeech = false; // do not try it again on this page
+                    invitation = messages.repeat;
+                    if (active !== attempt) return;
+                    stream = await requestMicrophone(navigator.mediaDevices, attempt.signal);
+                    if (!stream) return;
                 }
-                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-                    return finish(messages.speech_denied + ' ' + help);
-                }
-                if (event.error === 'language-not-supported') return finish(messages.language);
-                if (event.error === 'network') return finish(messages.speech_offline);
-                if (event.error === 'no-speech') return finish(draft ? messages.answer_error : messages.retry);
-                finish(messages.unavailable);
-            };
-            input.onend = () => {
-                if (active === input) finish(draft ? messages.answer_error : messages.retry);
-            };
-            active = input;
-            status.textContent = messages.listening;
-            refresh();
-            input.start();
+            }
+            if (text === null) {
+                // People pause while describing a job. Other answers are only a few words.
+                const quietMs = draft && steps()[step][0] === 'description' ? 2000 : 900;
+                const clip = await recordClip(stream, attempt.signal, meter, quietMs, listening(invitation));
+                if (active !== attempt) return;
+                text = await writeDown(clip, attempt);
+            }
+            if (active !== attempt || !dialog.open) return;
+            if (!text) return finish(messages.silent);
+            finish();
+            handleCommand(text);
         } catch (error) {
-            finish(error.name === 'NotAllowedError' ? messages.speech_denied + ' ' + help : messages.unavailable);
+            if (active !== attempt) return;
+            if (['NotAllowedError', 'SecurityError'].includes(error.name)) {
+                return finish(messages.denied + ' ' + help);
+            }
+            finish(error.name === 'NotFoundError' ? messages.no_mic : (messages[error.message] || messages.busy));
+        } finally {
+            meter.close();
         }
     }
+
+    async function writeDown(clip, attempt) {
+        attempt.stopRecording = null;
+        status.textContent = messages.transcribing;
+        refresh();
+        try {
+            const samples = await toSamples(clip);
+            return hasSpeech(samples) && active === attempt ? await transcribe(samples, attempt.signal) : '';
+        } catch (error) {
+            throw new Error(error.message === '429' ? 'too_many' : 'speech_failed');
+        }
+    }
+
+    async function transcribe(samples, signal) {
+        const body = new FormData();
+        body.append('audio', new Blob([encodeWav(samples)], { type: 'audio/wav' }), 'voice.wav');
+        // Tell the server which question is being answered, so it expects the right words.
+        if (draft) body.append('field', steps()[step][0]);
+        const response = await fetch(panel.dataset.transcribe, {
+            method: 'POST', body, signal,
+            headers: { Accept: 'application/json', 'X-CSRF-TOKEN': panel.dataset.csrf },
+        });
+        if (!response.ok) throw new Error(String(response.status));
+        return (await response.json()).text;
+    }
+
+    function sendCommand() {
+        const text = command.value.trim();
+        if (active || draft || !text || !dialog.open) return;
+        resetCommand();
+        command.value = '';
+        handleCommand(text);
+    }
+
+    commandBox.querySelector('button').addEventListener('click', sendCommand);
+    command.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing) {
+            event.preventDefault();
+            sendCommand();
+        }
+    });
 
     shortcuts.addEventListener('click', cancel);
     panel.querySelector('[data-launch]').addEventListener('click', () => {
@@ -466,7 +643,7 @@ function setupVoice(panel) {
     });
     dialog.addEventListener('close', () => {
         cancel();
-        microphoneReady = false;
+        command.value = '';
         if (draft) {
             draft = null;
             spokenPrompt = [];
@@ -479,6 +656,7 @@ function setupVoice(panel) {
     });
     dialog.addEventListener('cancel', cancel);
     listen.addEventListener('click', startListening);
+    done.addEventListener('click', () => active?.stopRecording?.());
 
     // Speak one observation at a time so long pages can be stopped between rows.
     function speak(lines, index = 0) {
