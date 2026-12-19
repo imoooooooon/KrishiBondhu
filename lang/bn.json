@@ -2487,5 +2487,22 @@
     "The buyer arranges the transport": "ক্রেতা নিজে পরিবহনের ব্যবস্থা করবেন",
     "You deliver it": "আপনি পৌঁছে দেবেন",
     "Total ৳:total": "মোট খরচ ৳:total",
-    "Not handled on the website yet. Settle the payment with the other side.": "ওয়েবসাইটে এখনও হয় না। টাকা পরিশোধ অন্য পক্ষের সঙ্গে ঠিক করুন।"
+    "Not handled on the website yet. Settle the payment with the other side.": "ওয়েবসাইটে এখনও হয় না। টাকা পরিশোধ অন্য পক্ষের সঙ্গে ঠিক করুন।",
+    "Write the full address for the delivery, 10 to 200 characters.": "ডেলিভারির পুরো ঠিকানা লিখুন, ১০ থেকে ২০০ অক্ষরের মধ্যে।",
+    "Full address in :district": ":district জেলায় পুরো ঠিকানা",
+    "Village or road, house, and a landmark. Only the farmer of this order sees it.": "গ্রাম বা রাস্তা, বাড়ি এবং কাছের পরিচিত জায়গা। শুধু এই অর্ডারের কৃষক এটি দেখবেন।",
+    "Village or road, house, and a landmark. Only the seller of this order sees it.": "গ্রাম বা রাস্তা, বাড়ি এবং কাছের পরিচিত জায়গা। শুধু এই অর্ডারের বিক্রেতা এটি দেখবেন।",
+    "Contact the farmer": "কৃষকের সঙ্গে যোগাযোগ",
+    "Contact the seller": "বিক্রেতার সঙ্গে যোগাযোগ",
+    "Contact the buyer": "ক্রেতার সঙ্গে যোগাযোগ",
+    "Delivery address": "ডেলিভারির ঠিকানা",
+    "Your delivery address": "আপনার ডেলিভারির ঠিকানা",
+    "This order has no address. Ask the buyer by phone.": "এই অর্ডারে ঠিকানা নেই। ক্রেতাকে ফোন করে জেনে নিন।",
+    "This order has no address. Tell them by phone where to deliver.": "এই অর্ডারে ঠিকানা নেই। কোথায় পৌঁছে দিতে হবে, ফোনে জানিয়ে দিন।",
+    "Collect from": "যেখান থেকে নেবেন",
+    "Ask by phone for the exact place and time.": "সঠিক জায়গা ও সময় ফোনে জেনে নিন।",
+    "They see your name and mobile number too. Nobody outside this order sees them.": "তিনিও আপনার নাম ও মোবাইল নম্বর দেখতে পান। এই অর্ডারের বাইরে কেউ এগুলো দেখেন না।",
+    "A buyer who places an order sees your name and mobile number, so you can agree on the details. Nobody else sees them.": "কোনো ক্রেতা অর্ডার দিলে তিনি আপনার নাম ও মোবাইল নম্বর দেখতে পাবেন, যাতে কথা বলে সব ঠিক করা যায়। অন্য কেউ দেখবেন না।",
+    "After you confirm, you and the farmer see each other’s name and mobile number.": "নিশ্চিত করার পর আপনি ও কৃষক একে অপরের নাম ও মোবাইল নম্বর দেখতে পাবেন।",
+    "After you confirm, you and the seller see each other’s name and mobile number.": "নিশ্চিত করার পর আপনি ও বিক্রেতা একে অপরের নাম ও মোবাইল নম্বর দেখতে পাবেন।"
 }

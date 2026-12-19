@@ -4,9 +4,26 @@ Anyone on the team can release to [the live website](https://3.27.71.206/) throu
 Test locally, merge your PR into staging, then coordinate the release of all staged work
 with the team as described in [the workflow](workflow.md#9-end-of-sprint-friday-and-release-to-main).
 Once the release PR is merged into main and push CI passes, allow about six minutes for
-polling plus build time. Changes to migrations require operator review before rollout.
+polling plus build time. Changes to migrations must be approved in the release PR (below).
 Green CI alone does not confirm deployment. Check the site, confirm the live SHA with the
 operator and report the release to the group. No automatic chat notifications are configured.
+
+## Approve database changes in the release PR
+
+If the release adds or changes files in `database/migrations`, the site is not updated until someone approves them.
+Anyone on the team can:
+
+1. Review every migration that is not live yet, including any from an earlier release that is still waiting. Check
+   for data loss and that the previous app still works with the new tables. If one is destructive, stop and ask the team.
+2. Add this line on its own to the description of the `staging` to `main` PR, with the full SHA of the latest
+   `staging` commit in that PR (`gh pr view <number> --json headRefOid`):
+
+   ```text
+   Migrations reviewed: <40-character SHA>
+   ```
+
+If `staging` gets another commit before the merge, the approval no longer counts: review again and update the SHA.
+The line can also be added after the merge. The watcher reads it on its next check.
 
 ## Production operator
 
@@ -23,9 +40,9 @@ bash ~/kb-release/bin/release.sh check
 ```
 
 The watcher checks the latest main push, remote branch tip, live health and free disk space.
-Changes under database/migrations pause deployment. Review every change for data loss and
-compatibility with the previous app. Stop and consult the team if destructive. For a reviewed,
-backward-compatible change, write the exact 40-character main SHA to ~/kb-release/reviewed.
+Changes under database/migrations pause deployment until the release PR approves them (above). If GitHub's
+answer cannot be used, an operator can approve a reviewed, backward-compatible change by writing the exact
+40-character main SHA to ~/kb-release/reviewed.
 The next run backs up source and MySQL under ~/backups, builds with the existing server Dockerfile,
 checks main again, replaces only the app, runs migrations and requires HTTPS /up to return 200.
 Monitor disk usage and arrange backup retention. Uploads stay on their existing volume.

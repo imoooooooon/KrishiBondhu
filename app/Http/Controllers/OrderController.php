@@ -37,7 +37,7 @@ class OrderController extends Controller
         Gate::authorize('viewAsBuyer', $order);
 
         return view('orders.show', [
-            'order' => $order->load(['items', 'events', 'deliveryArrangement']),
+            'order' => $order->load(['items', 'events', 'deliveryArrangement', 'buyer:id,name,phone', 'seller:id,name,phone']),
             'viewer' => $request->user(),
             'confirmCancel' => $request->query('confirm') === 'cancel' && $order->isPlaced(),
         ]);
