@@ -2,8 +2,9 @@
     Review and confirm one order (route checkout.show, signed in). F5. Controller: CheckoutController@show.
     $review: built on the server from the cart group, F2 award or F3 agreement (CheckoutService), saved in the session
     under its token. $district: the district in the address, kept in the form even while the choice is incomplete. Reading order (spec §8): seller → source → lines (quantity × price per unit = line subtotal) →
-    delivery terms (F2) → delivery choice (F4) → every cost and the total (F4) → cancellation terms → Confirm order.
-    The delivery form (GET) opens this page again with the choice; the confirm form sends only the token.
+    delivery terms (F2) → delivery choice (F4) → every cost and the total (F4) → cancellation terms → delivery address (F4) → Confirm order.
+    The delivery form (GET) opens this page again with the choice; the confirm form sends the token and,
+    when somebody delivers to the buyer, the address.
     Problems (sold out, short, hidden, changed) are listed and there is no button.
 --}}
 @use('App\Models\AgriculturalProduct')
@@ -113,9 +114,15 @@
         <p class="t-callout">{{ __('Confirming sets the stock aside for you. You can cancel the whole order until the seller starts processing it.') }}</p>
 
         @if ($problems === [] && $costs)
-            <form method="POST" action="{{ route('checkout.store') }}" data-submit-once>
+            <form method="POST" action="{{ route('checkout.store') }}" class="stack stack-sm" id="confirm" data-submit-once>
                 @csrf
                 <input type="hidden" name="review_token" value="{{ $review['token'] }}">
+                @if ($quote['needs_district'])
+                    <x-ui.textarea name="delivery_address" :label="__('Full address in :district', ['district' => Districts::label($quote['buyer_district'])])" rows="3"
+                        minlength="10" maxlength="200" required autocomplete="street-address"
+                        :hint="$isCrop ? __('Village or road, house, and a landmark. Only the farmer of this order sees it.') : __('Village or road, house, and a landmark. Only the seller of this order sees it.')" />
+                @endif
+                <p class="t-callout">{{ $isCrop ? __('After you confirm, you and the farmer see each other’s name and mobile number.') : __('After you confirm, you and the seller see each other’s name and mobile number.') }}</p>
                 <x-ui.button type="submit" icon="circle-check" block>{{ __('Confirm order') }}</x-ui.button>
             </form>
             <p class="t-caption t-muted">{{ __('This review is valid for :minutes minutes. If prices or stock change before you confirm, you will see the new terms first.', ['minutes' => CropListing::localiseDigits((string) \App\Services\CheckoutService::REVIEW_MINUTES)]) }}</p>

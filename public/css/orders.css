@@ -37,7 +37,7 @@
 .order-costs dt > span { display: block; }
 .order-costs dd { margin: 0; flex: none; text-align: right; }
 .order-costs__total { padding-top: var(--space-3); border-top: 1px solid var(--border-strong); }
-#costs { scroll-margin-top: calc(var(--header-height) * 2); } /* the signed-in header has two rows on a phone */
+#costs, #confirm { scroll-margin-top: calc(var(--header-height) * 2); } /* the signed-in header has two rows on a phone */
 .order-facts { display: grid; gap: var(--space-3); margin: 0; }
 .order-facts > div { display: grid; grid-template-columns: minmax(104px, 32%) minmax(0, 1fr); gap: var(--space-3); }
 .order-facts dt { color: var(--fg-muted); font-size: var(--fs-callout); }

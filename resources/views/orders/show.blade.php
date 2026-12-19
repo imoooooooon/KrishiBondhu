@@ -1,7 +1,8 @@
 {{--
     One order (F5): the buyer's page (orders.show) or the seller's (farmer.orders.show / seller.orders.show).
     Reading order (spec §8): reference and status → who acts next → the copied lines → the confirmed delivery and
-    costs (F4; orders placed before F4 show the goods only) → delivery terms (F2) → the action this viewer may take → the dated timeline.
+    costs (F4; orders placed before F4 show the goods only) → delivery terms (F2) → how to reach
+    the other side (F4) → the action this viewer may take → the dated timeline.
     Buyer: "Cancel order" while placed (?confirm=cancel shows the confirmation box first).
     Seller: "Start processing" (with its consequence), then "Mark as completed". Forms send the order version.
 --}}
@@ -65,6 +66,8 @@
                         <div><dt>{{ __('Payment') }}</dt><dd>{{ $arrangement ? __('Not handled on the website yet. Settle the payment with the other side.') : __('Not handled on the website yet. Settle the payment and delivery with the other side.') }}</dd></div>
                     </dl>
                 </section>
+
+                @include('orders._contact')
 
                 {{-- Buyer: cancel while placed. --}}
                 @if ($isBuyer && $order->isPlaced())

@@ -81,6 +81,12 @@ class Order extends Model
         return $this->hasOne(DeliveryArrangement::class);
     }
 
+    /** Whether the buyer and the seller see each other's name and phone number (F4): until the order is cancelled. */
+    public function sharesContact(): bool
+    {
+        return $this->status !== self::STATUS_CANCELLED;
+    }
+
     /** The timeline, oldest first. */
     public function events(): HasMany
     {

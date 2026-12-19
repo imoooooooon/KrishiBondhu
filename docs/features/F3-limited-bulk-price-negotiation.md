@@ -352,6 +352,7 @@ Review the final diff independently against R3/R25 and the acceptance matrix. Fi
   confirmation form"). Decline and withdraw open a confirmation box first (`?confirm=decline|withdraw`), like F2.
 - The agreement is shown on the thread page (no separate agreement route), with "Price agreed. Ordering is coming in F5."
 - Parties are shown by role ("the farmer", "the seller", "the buyer"), never by name or phone, like F1/F2.
+  Once the agreement becomes an order, both sides see them there ([F4 spec](F4-delivery-and-cost-calculation.md), D10).
 - When a buyer's open thread is out of date and they send a new valid offer, the old thread is closed as unavailable
   and the new one opened in the same transaction. If the new offer is invalid, nothing changes (the old one still shows
   as unavailable on reading).
