@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { permissionHelp, requestMicrophone } from '../../public/js/market-voice.js';
+import { micAction, permissionHelp, requestMicrophone } from '../../public/js/market-voice.js';
 
 test('requests only audio and releases every temporary track before speaking', async () => {
     const stopped = [];
@@ -41,4 +41,16 @@ test('selects appropriate recovery guidance for Windows, Mac, iPhone and iPad', 
     assert.equal(permissionHelp('(iPhone; CPU iPhone OS 18) Safari'), 'iphone_mic');
     assert.equal(permissionHelp('(Macintosh) Safari', 5), 'iphone_mic');
     assert.equal(permissionHelp('Other'), 'site_mic');
+});
+
+test('microphone access can be requested even without a speech service', () => {
+    assert.equal(micAction(true, false, false), 'permission');
+    assert.equal(micAction(true, true, false), 'keyboard');
+    assert.equal(micAction(false, false, true), 'keyboard');
+});
+
+test('a fresh Speak tap is eligible only after the microphone check', () => {
+    assert.equal(micAction(true, false, true), 'permission');
+    assert.equal(micAction(true, true, true), 'speak');
+    assert.equal(micAction(false, true, true), 'keyboard');
 });

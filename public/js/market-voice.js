@@ -125,6 +125,13 @@ export function permissionHelp(agent, touchPoints = 0) {
     return 'site_mic';
 }
 
+// Permission and recognition are separate capabilities. A grant is never a Speak gesture.
+export function micAction(canRequestMic, microphoneReady, recognitionAvailable) {
+    if (!canRequestMic) return 'keyboard';
+    if (!microphoneReady) return 'permission';
+    return recognitionAvailable ? 'speak' : 'keyboard';
+}
+
 function setupVoice(panel) {
     const form = document.querySelector('[data-market-filters]');
     const item = form?.elements.namedItem('item');
@@ -146,12 +153,20 @@ function setupVoice(panel) {
     const stop = panel.querySelector('[data-stop]');
     const status = panel.querySelector('[role="status"]');
     const support = panel.querySelector('[data-support]');
+    const commandBox = panel.querySelector('[data-command]');
+    const command = commandBox.querySelector('input');
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const synth = window.speechSynthesis;
     let voice;
     let active = null;
     let microphoneReady = false;
-    const help = messages[permissionHelp(navigator.userAgent, navigator.maxTouchPoints)];
+    const platform = permissionHelp(navigator.userAgent, navigator.maxTouchPoints);
+    const help = messages[platform];
+    if (platform === 'windows_mic') {
+        commandBox.querySelector('#voice-keyboard-hint').append(' ' + messages.windows_keyboard);
+    }
+    const speechHelp = ['iphone_mic', 'safari_mac_mic'].includes(platform)
+        ? messages.safari_speech : messages.speech_denied;
     const canRequestMic = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 
     // All answers stay inside the dialog until the farmer accepts the read-back.
@@ -291,7 +306,10 @@ function setupVoice(panel) {
         const listening = !!active && active.lang === 'bn-BD' && !!active.abort;
         dialog.toggleAttribute('data-listening', listening);
         panel.querySelector('.voice-symbol').hidden = !listening;
-        listen.hidden = !Recognition || !canRequestMic || !!active || (!!draft && !editor);
+        const action = micAction(canRequestMic, microphoneReady, !!Recognition);
+        listen.hidden = action === 'keyboard' || !!active || (!!draft && !editor);
+        listen.querySelector('span').textContent = action === 'permission' ? messages.check_mic : messages.listen;
+        commandBox.hidden = !!active || !!draft;
         prompt.hidden = !!active || !!results.childElementCount;
         prices.hidden = !!active || !readings.length;
         example.hidden = !!draft || !!results.childElementCount;
@@ -301,7 +319,7 @@ function setupVoice(panel) {
         prompt.disabled = !voice || !!active;
         prices.disabled = prompt.disabled || !readings.length;
         stop.hidden = !active;
-        const unsupported = !window.isSecureContext ? messages.https : (!Recognition || !canRequestMic) && messages.unavailable;
+        const unsupported = !window.isSecureContext ? messages.https : !canRequestMic && messages.unavailable;
         support.textContent = [unsupported, !voice && messages.no_voice].filter(Boolean).join(' ');
         support.hidden = !support.textContent;
     }
@@ -399,29 +417,38 @@ function setupVoice(panel) {
         finish();
     });
 
-    async function startListening() {
-        if (!Recognition || !canRequestMic || active) return;
+    function resetCommand() {
         heard.textContent = '';
         results.replaceChildren();
         link.href = panel.dataset.search;
-        // Run directly from a tap. Later answers can start synchronously while permission lasts.
-        if (!microphoneReady) {
-            const pending = new AbortController();
-            active = pending;
-            status.textContent = messages.permission;
-            refresh();
-            try {
-                const granted = await requestMicrophone(navigator.mediaDevices, pending.signal);
-                if (!granted || active !== pending || !dialog.open) return;
-                microphoneReady = true;
-            } catch (error) {
-                if (active !== pending) return;
-                if (['NotAllowedError', 'SecurityError'].includes(error.name)) {
-                    return finish(messages.denied + ' ' + help);
-                }
-                return finish(error.name === 'NotFoundError' ? messages.no_mic : messages.busy);
+    }
+
+    async function checkMicrophone() {
+        const pending = new AbortController();
+        active = pending;
+        status.textContent = messages.permission;
+        refresh();
+        try {
+            const granted = await requestMicrophone(navigator.mediaDevices, pending.signal);
+            if (!granted || active !== pending || !dialog.open) return;
+            microphoneReady = true;
+            finish(Recognition ? messages.ready : messages.no_recognition);
+        } catch (error) {
+            if (active !== pending) return;
+            if (['NotAllowedError', 'SecurityError'].includes(error.name)) {
+                return finish(messages.denied + ' ' + help);
             }
+            finish(error.name === 'NotFoundError' ? messages.no_mic : messages.busy);
         }
+    }
+
+    // SpeechRecognition.start must run directly inside the Speak click, with no await.
+    function startListening() {
+        if (active) return;
+        resetCommand();
+        const action = micAction(canRequestMic, microphoneReady, !!Recognition);
+        if (action === 'permission') return checkMicrophone();
+        if (action === 'keyboard') return finish(microphoneReady ? messages.no_recognition : messages.unavailable);
 
         try {
             const input = new Recognition();
@@ -436,7 +463,7 @@ function setupVoice(panel) {
                     return finish(messages.busy);
                 }
                 if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-                    return finish(messages.speech_denied + ' ' + help);
+                    return finish(speechHelp);
                 }
                 if (event.error === 'language-not-supported') return finish(messages.language);
                 if (event.error === 'network') return finish(messages.speech_offline);
@@ -451,14 +478,32 @@ function setupVoice(panel) {
             refresh();
             input.start();
         } catch (error) {
-            finish(error.name === 'NotAllowedError' ? messages.speech_denied + ' ' + help : messages.unavailable);
+            finish(error.name === 'NotAllowedError' ? speechHelp : messages.unavailable);
         }
     }
+
+    function sendCommand() {
+        const text = command.value.trim();
+        if (active || draft || !text || !dialog.open) return;
+        resetCommand();
+        command.value = '';
+        handleCommand(text);
+    }
+
+    commandBox.querySelector('button').addEventListener('click', sendCommand);
+    command.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing) {
+            event.preventDefault();
+            sendCommand();
+        }
+    });
 
     shortcuts.addEventListener('click', cancel);
     panel.querySelector('[data-launch]').addEventListener('click', () => {
         dialog.showModal();
-        startListening();
+        resetCommand();
+        if (canRequestMic) checkMicrophone();
+        else finish(window.isSecureContext ? messages.unavailable : messages.https);
     });
     panel.querySelector('[data-close]').addEventListener('click', () => {
         cancel();
@@ -467,6 +512,7 @@ function setupVoice(panel) {
     dialog.addEventListener('close', () => {
         cancel();
         microphoneReady = false;
+        command.value = '';
         if (draft) {
             draft = null;
             spokenPrompt = [];

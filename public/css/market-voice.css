@@ -78,3 +78,10 @@
 .voice-tools { justify-content: center; }
 .voice-panel [data-question] { overflow-wrap: anywhere; }
 .voice-panel [data-answer] > * { width: 100%; }
+.voice-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    align-items: center;
+}
+.voice-entry .input { min-width: 0; }

@@ -38,6 +38,15 @@
                     </div>
                 </section>
             @endif
+            <div data-command hidden class="stack stack-sm">
+                <label class="field__label" for="voice-command">{{ __('voice.command') }}</label>
+                <div class="voice-entry">
+                    <input class="input" id="voice-command" lang="bn" type="text" maxlength="150" autocomplete="off"
+                        enterkeyhint="go" placeholder="আলুর দাম কত?" aria-describedby="voice-keyboard-hint">
+                    <x-ui.button size="md" variant="secondary">{{ __('voice.go') }}</x-ui.button>
+                </div>
+                <p class="t-caption t-muted" id="voice-keyboard-hint">{{ __('voice.keyboard') }}</p>
+            </div>
             <div data-shortcuts class="voice-shortcuts" lang="bn">
                 <a data-action="prices" href="{{ route('market-prices.index') }}"><x-ui.icon name="trending-up" />বাজারদর</a>
                 <a data-action="markets" href="{{ route('markets.index') }}"><x-ui.icon name="map-pin" />কাছের বাজার</a>

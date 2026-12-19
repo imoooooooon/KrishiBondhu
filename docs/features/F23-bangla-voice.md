@@ -4,16 +4,18 @@ Sprint 4, [issue #90](https://github.com/imoooooooon/KrishiBondhu/issues/90), Me
 
 ## Try it
 
-1. Sign in on localhost or HTTPS. From any page with the app layout, tap the microphone in the bottom right. Allow the microphone when the browser asks.
+1. Sign in on localhost or HTTPS. From any page with the app layout, tap the microphone in the bottom right. Allow the microphone when the browser asks, then tap **Speak**.
 2. Ask “আলুর দাম কত?” or “সরু চালের দাম”. The panel should show today's prices on the first matching page and read them aloud if a Bangla voice is available. No need to submit a search. Use **Stop**, **Hear prices** or close the panel.
 3. Follow **Market prices** for the full search. Starting from the price board keeps the selected market and price type. A conflicting group is omitted. Check that the spoken unit and amount match today's column.
 4. Try “আলু আর পেঁয়াজ”, close during recognition, and deny microphone permission. No new search should run. The manual controls should still work.
 
-## Microphone access (#100)
+## Microphone access (#100 and #103)
 
-Opening a page never requests the microphone. On the first user tap in a supported secure browser, the assistant requests audio only. It releases the temporary stream before starting Bangla recognition. Stop or Close prevents a late grant from starting recognition. Some browsers require a second tap on **Speak** for the speech service.
+Opening a page never requests the microphone. Tapping the corner microphone checks audio access in a secure browser even if its speech service is missing. The browser owns the permission prompt. The assistant immediately releases the temporary stream. It waits for a separate **Speak** tap to start recognition directly from that gesture. Stop or Close discards late grants.
 
-- With the site permission set to Ask, tap the mic. Choose Allow and check that the listening indicator follows permission. A saved Allow can skip the prompt.
+If the microphone works but the browser cannot transcribe Bangla, enter “আলুর দাম কত?” in **Bangla command** and choose **Go** or press Enter. Keyboard dictation is optional and language support depends on the device. The same command parser and permission checks apply. The job guide uses its own editable fields. No new speech provider receives audio from the app.
+
+- With the site permission set to Ask, tap the mic. Choose Allow and check that the panel says the microphone is ready. Only tapping Speak should start listening. A saved Allow can skip the prompt.
 - With the site permission blocked, check the recovery message. A website cannot override a previous denial. Set Microphone to Ask or Allow in the site's controls, check OS privacy settings, reload and tap the mic again.
 - Test denial separately from an unsupported speech service. Buttons and manual fields should remain available. Use HTTPS on the phone. Test Chrome on Windows and Mac and Safari on iPhone and Mac.
 
