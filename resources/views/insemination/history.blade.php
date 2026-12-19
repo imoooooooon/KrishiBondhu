@@ -40,7 +40,10 @@
                 @endforelse
             </x-ui.card>
         @endif
-        <x-ui.alert tone="info">{{ __('f7.read_only') }}</x-ui.alert>
+        @if (! $owner && ! $cattle->isArchived() && $cattle->sex === 'female')
+            <div><x-ui.button icon="plus" :href="route('cattle.inseminations.create', $cattle)">{{ __('f7.record_service') }}</x-ui.button></div>
+        @endif
+        <x-ui.alert tone="info">{{ __('f7.corrections_pending') }}</x-ui.alert>
         @forelse ($records as $record)
             <x-ui.card class="stack stack-sm">
                 <h2 class="t-title-3">{{ $record->service_date->translatedFormat('j M Y') }}</h2>

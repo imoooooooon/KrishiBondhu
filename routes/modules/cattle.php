@@ -5,6 +5,7 @@ use App\Http\Controllers\CattleAgentAccessController;
 use App\Http\Controllers\CattleController;
 use App\Http\Controllers\CattleHealthEntryController;
 use App\Http\Controllers\CattlePhotoController;
+use App\Http\Controllers\InseminationCreateController;
 use App\Http\Controllers\LineageController;
 use App\Http\Controllers\PlannedController;
 use Illuminate\Support\Facades\Route;
@@ -47,7 +48,11 @@ Route::middleware('auth')->group(function () {
 });
 
 // Insemination service records (history kept; no delete) — F7
-Route::resource('cattle.inseminations', PlannedController::class)->shallow()->except(['index', 'destroy']);
+Route::middleware('auth')->group(function () {
+    Route::get('/cattle/{cattle}/inseminations/create', [InseminationCreateController::class, 'create'])->name('cattle.inseminations.create');
+    Route::post('/cattle/{cattle}/inseminations', [InseminationCreateController::class, 'store'])->middleware('throttle:30,1,insemination-create')->name('cattle.inseminations.store');
+});
+Route::resource('cattle.inseminations', PlannedController::class)->shallow()->only(['show', 'edit', 'update']);
 
 // Agent workspace — F7
 Route::get('/agent/cattle', [CattleAgentAccessController::class, 'workspace'])->middleware('auth')->name('agent.cattle.index');
