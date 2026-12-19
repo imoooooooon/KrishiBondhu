@@ -69,6 +69,8 @@
                                     data-cart-item data-subtotal="{{ $line->lineSubtotal() }}" aria-label="{{ __('Order :item', ['item' => $item->offerTitle()]) }}">
                             </label>
                             <div class="order-line__item">
+                                @include('cart._photo')
+                                <div>
                                 @if ($item->isOpenForOffers())
                                     <a href="{{ $item->publicUrl() }}" class="t-body-strong order-text">{{ $item->offerTitle() }}</a>
                                 @else
@@ -80,6 +82,7 @@
                                         {{ ! $item->isOpenForOffers() ? __('No longer available.') : (\Brick\Math\BigDecimal::of($item->offerStock())->isZero() ? __('Sold out.') : __('Only :quantity :unit available now. Lower the quantity.', ['quantity' => CropListing::localiseDigits(CropListing::trimDecimal($item->offerStock())), 'unit' => $unit])) }}
                                     </span>
                                 @endunless
+                                </div>
                             </div>
                             <form method="POST" action="{{ route('cart.items.update', $line) }}" class="order-line__quantity" novalidate>
                                 @csrf

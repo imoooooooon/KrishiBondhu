@@ -334,6 +334,10 @@ signed-in smoke run, §24.6). Not yet checked in a real browser: §24.7.
   "Select all" per seller (`public/js/cart.js`). `checkout.show` takes the ticked lines as `items[]`; without it, the whole group.
   Lines of another seller or cart are ignored. Only the ticked lines are ordered and leave the cart. A sold-out or hidden
   line cannot be ticked and no longer blocks the others.
+- **Cart icon** (added 2026-12-20, Jarif): for a signed-in account the header icon (`cart/_icon`, also on phones) shows how many
+  different items are in the cart, and shows a small window with the newest 4 and their photos while the
+  cursor is on it, or after one tap on a phone; a mouse click goes to the cart (`cart.show?preview=1`,
+  `public/js/cart-preview.js`). Without JavaScript it is a link. A hidden item shows an icon: its photo is private.
 - **Cart** (`CartService`): holds no stock; locks the cart row on every write; an add form's token adds once; PATCH sets
   an absolute quantity and, like DELETE, must send the cart version (a change from another tab is refused).
   Whole units for counted items; more than the stock or a hidden item is refused as early feedback only.

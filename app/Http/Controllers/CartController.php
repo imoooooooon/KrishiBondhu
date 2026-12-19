@@ -21,11 +21,16 @@ class CartController extends Controller
 {
     public function __construct(private readonly CartService $carts) {}
 
+    /** ?preview=1 returns only the small window under the header's cart icon (js/cart-preview.js). */
     public function show(Request $request): View
     {
         $buyer = $request->user();
         $cart = $this->carts->cartFor($buyer);
-        $lines = $cart->items()->with(['cropListing.farmer:id,name', 'agriculturalProduct.seller:id,name'])->get();
+        $lines = $cart->items()->with(['cropListing.farmer:id,name', 'cropListing.coverPhoto', 'agriculturalProduct.seller:id,name'])->get();
+
+        if ($request->boolean('preview')) {
+            return view('cart._preview', ['lines' => $lines]);
+        }
 
         // Agreed bulk deals (F2 awards, F3 agreements) that have not become an order yet: "Review order" links.
         $agreements = PriceOffer::query()->where('buyer_id', $buyer->id)->where('status', PriceOffer::STATUS_AGREED)

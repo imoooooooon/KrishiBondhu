@@ -2512,5 +2512,7 @@
     "Seller · ticked farm supplies are ordered together": "বিক্রেতা · টিক দেওয়া কৃষি উপকরণগুলো একসঙ্গে অর্ডার হবে",
     "Select all (:count)": "সব বাছাই করুন (:countটি)",
     "Order :item": ":item অর্ডার করুন",
-    "Tick at least one item in your cart to order it.": "অর্ডার করতে কার্টের অন্তত একটি পণ্যে টিক দিন।"
+    "Tick at least one item in your cart to order it.": "অর্ডার করতে কার্টের অন্তত একটি পণ্যে টিক দিন।",
+    ":count item|:count items": ":countটি পণ্য|:countটি পণ্য",
+    "and :count more item|and :count more items": "আরও :countটি পণ্য|আরও :countটি পণ্য"
 }
