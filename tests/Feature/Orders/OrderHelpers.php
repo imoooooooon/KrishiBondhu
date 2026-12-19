@@ -75,9 +75,10 @@ trait OrderHelpers
         return $this->review($buyer, ['seller' => $item->offerOwnerId(), 'catalog' => $item instanceof CropListing ? 'crop' : 'supply']);
     }
 
-    protected function confirm(User $buyer, string $token): TestResponse
+    /** The address is only used (and only kept) when somebody delivers to the buyer. */
+    protected function confirm(User $buyer, string $token, ?string $address = 'House 4, Road 2, beside the mosque'): TestResponse
     {
-        return $this->actingAs($buyer)->from(route('checkout.show'))->post(route('checkout.store'), ['review_token' => $token]);
+        return $this->actingAs($buyer)->from(route('checkout.show'))->post(route('checkout.store'), ['review_token' => $token, 'delivery_address' => $address]);
     }
 
     /** Add, review and confirm in one go; returns the new order. */
