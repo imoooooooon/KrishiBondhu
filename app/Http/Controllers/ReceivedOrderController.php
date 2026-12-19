@@ -37,7 +37,7 @@ class ReceivedOrderController extends Controller
     {
         Gate::authorize('viewAsSeller', [$order, $this->catalog($request)]);
 
-        return view('orders.show', ['order' => $order->load(['items', 'events', 'deliveryArrangement']), 'viewer' => $request->user(), 'confirmCancel' => false]);
+        return view('orders.show', ['order' => $order->load(['items', 'events', 'deliveryArrangement', 'buyer:id,name,phone', 'seller:id,name,phone']), 'viewer' => $request->user(), 'confirmCancel' => false]);
     }
 
     /** Start processing or complete (status = processing | completed). */

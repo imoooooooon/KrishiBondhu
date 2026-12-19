@@ -122,6 +122,7 @@
                         minlength="10" maxlength="200" required autocomplete="street-address"
                         :hint="$isCrop ? __('Village or road, house, and a landmark. Only the farmer of this order sees it.') : __('Village or road, house, and a landmark. Only the seller of this order sees it.')" />
                 @endif
+                <p class="t-callout">{{ $isCrop ? __('After you confirm, you and the farmer see each other’s name and mobile number.') : __('After you confirm, you and the seller see each other’s name and mobile number.') }}</p>
                 <x-ui.button type="submit" icon="circle-check" block>{{ __('Confirm order') }}</x-ui.button>
             </form>
             <p class="t-caption t-muted">{{ __('This review is valid for :minutes minutes. If prices or stock change before you confirm, you will see the new terms first.', ['minutes' => CropListing::localiseDigits((string) \App\Services\CheckoutService::REVIEW_MINUTES)]) }}</p>

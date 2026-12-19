@@ -74,7 +74,7 @@ Still on `PlannedController`, waiting for their owner: the shared `payments.*` r
   (name, brand, description; `%` and `_` are searched literally), category, lowest/highest fixed price (exact decimal
   comparison, Bangla digits accepted), in stock only. Invalid filters return to the shop with an error. A hidden or
   removed product is 404, even for its seller (who previews it in the workspace). The seller's name and phone are not
-  shown, like F1.
+  shown, like F1; only a buyer who placed an order sees them, on the order ([F4 spec](F4-delivery-and-cost-calculation.md), D10).
 - **Product page:** two separate sections. "Buy at the fixed price" (small purchases, price per unit, stock, out of
   stock = cannot be bought) and "Bulk order" (only if the seller accepts bulk offers: the public threshold, and a note
   when stock is below it; otherwise "fixed price only"). The private lowest bulk price is never printed. The "Add to
