@@ -48,7 +48,11 @@
 
     <section class="card order-review stack" aria-labelledby="review-title">
         <h2 class="t-title-2" id="review-title">
-            {{ $isCrop ? __('Crops from a farmer') : __('Farm supplies from a seller') }}
+            @if ($review['seller_name'] ?? null)
+                {{ $isCrop ? __('Crops from :name', ['name' => $review['seller_name']]) : __('Farm supplies from :name', ['name' => $review['seller_name']]) }}
+            @else
+                {{ $isCrop ? __('Crops from a farmer') : __('Farm supplies from a seller') }}
+            @endif
         </h2>
         <p class="t-callout t-muted">{{ match ($review['source']) {
             Order::SOURCE_BULK_AWARD => __('From your selected bulk request offer: the agreed quantity and price, in full.'),
@@ -74,11 +78,23 @@
             </dl>
         @endif
 
+        {{-- Say why nobody can deliver. An F2 award keeps the delivery both sides agreed, so it needs no explanation. --}}
+        @if ($problems === [] && $review['source'] !== Order::SOURCE_BULK_AWARD && array_diff($quote['options'], DeliveryCostService::FREE_METHODS) === [])
+            <x-ui.alert tone="info">{{ match (true) {
+                count($review['lines']) > 1 => __('These items cannot be delivered together. If one of them offers delivery, order it separately.'),
+                $isCrop => __('This farmer does not offer delivery for this crop.'),
+                default => __('This seller does not offer delivery for this item.'),
+            } }}</x-ui.alert>
+        @endif
+
         @if ($problems === [] && $mustChoose)
             <form method="GET" action="{{ route('checkout.show') }}#costs" class="order-delivery stack stack-sm">
                 @foreach (request()->only(['seller', 'catalog', 'award', 'agreement']) as $key => $value)
                     <input type="hidden" name="{{ $key }}" value="{{ is_scalar($value) ? $value : '' }}">
                 @endforeach
+                @if (request()->has('items'))
+                    @foreach ($review['lines'] as $line)<input type="hidden" name="items[]" value="{{ $line['cart_item_id'] }}">@endforeach
+                @endif
                 @if (count($quote['options']) > 1)
                     <fieldset class="fieldset">
                         <legend class="field__label">{{ __('How will you get the goods?') }}</legend>

@@ -126,6 +126,30 @@ class CheckoutDeliveryTest extends TestCase
         $this->assertNull($token);
     }
 
+    public function test_the_page_says_when_nobody_can_deliver_the_order(): void
+    {
+        $tania = $this->buyer();
+        $karim = $this->farmer();
+        $one = 'This farmer does not offer delivery for this crop.';
+        $several = 'These items cannot be delivered together.';
+
+        $potato = $this->cartWith($tania, ['pickup', 'farmer_arranged'], [], $karim);
+        $this->choose($tania, $potato, null)[0]->assertDontSee($one)->assertDontSee($several);
+        foreach ([['pickup', 'buyer_arranged'], ['pickup']] as $methods) {
+            $this->offer($potato, $methods);
+            $this->choose($tania, $potato, null)[0]->assertSee($one)->assertDontSee($several);
+        }
+
+        // Two items: the onion could be delivered alone, but not together with the potato.
+        $this->cartWith($tania, ['pickup', 'farmer_arranged'], ['crop_name' => 'Onion'], $karim);
+        $this->choose($tania, $potato, null)[0]->assertSee($several)->assertDontSee($one);
+
+        $supply = $this->supply();
+        $this->offer($supply, ['pickup']);
+        $this->addToCart($tania, $supply, '1');
+        $this->review($tania, ['seller' => $supply->seller_id, 'catalog' => 'supply'])[0]->assertSee('This seller does not offer delivery for this item.');
+    }
+
     public function test_an_old_item_without_a_district_uses_the_other_district_rate_and_says_so(): void
     {
         $tania = $this->buyer();
