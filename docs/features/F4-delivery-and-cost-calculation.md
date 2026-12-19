@@ -37,6 +37,7 @@ Not F4: taking a payment (F26), booking a courier, tracking a delivery, distance
 | D8 | Orders placed before F4 stay **goods only**. | Nobody agreed to other charges for them. |
 | D9 | When the farmer, the seller or a courier delivers, the buyer must give a **full address** (2026-12-20). | A district is not enough to deliver to. |
 | D10 | The buyer and the seller of an order see **each other's name and account phone number** from placing until it is cancelled (2026-12-20). This replaces the rule "no names or phone numbers" of F1, F2, F3 and F25 for placed orders only. | They must agree on the place, the time and the payment, which the website does not handle. |
+| D11 | The cart and the review of a cart order show the **seller's name, never the phone number** (requested by Jarif, 2026-12-20). | The buyer must see which items belong to the same seller and are ordered together. |
 
 ## 3. Rates ([config/delivery.php](../../config/delivery.php))
 
@@ -80,6 +81,7 @@ Example: 50 kg at ৳40, delivered by the farmer from Bogura to Dhaka: 2,000 + (
 - The costs are part of the reviewed terms. On confirming they are calculated again while the items are locked; if a
   rate, a district or an accepted delivery type changed, nothing is saved and the buyer sees the new terms.
 - Items with no delivery type in common cannot be ordered together; the page says so.
+- When nobody can deliver the order (only pickup or the buyer's own transport is left), the page says so too.
 - The order and its `DeliveryArrangement` are saved in one transaction.
 
 ### 4.3 After confirming
@@ -90,7 +92,8 @@ Example: 50 kg at ৳40, delivered by the farmer from Bogura to Dhaka: 2,000 + (
 - **Contact box** (`orders/_contact`): the other side's name and phone (tap to call). The seller also sees the address; for
   pickup or the buyer's own transport, the buyer sees the seller's district and is told to ask for the exact place.
 - A cancelled order hides the other side's name, phone and address again. The buyer still sees the address they typed.
-- Never shown on listings, offers, requests, the cart, the review or the order lists. Other accounts get 404 as before.
+- Phone numbers and addresses are never shown on listings, offers, requests, the cart, the review or the order lists. Only the
+  seller's name is in the cart and the review (D11). Other accounts get 404 as before.
 - Checkout and the listing and product forms say beforehand what will be shared.
 - An order without an address (placed before #108) says to ask by phone.
 - The platform percentage is not shown on an order, because the order saves amounts, not rates.

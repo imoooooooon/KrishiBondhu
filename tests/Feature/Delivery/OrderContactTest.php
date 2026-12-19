@@ -76,8 +76,12 @@ class OrderContactTest extends TestCase
         // The same pages a buyer sees before ordering, and both order lists.
         $this->addToCart($this->tania, $this->crop, '5');
         $review = route('checkout.show', ['seller' => $this->karim->id, 'catalog' => 'crop', 'district' => 'Dhaka']);
-        foreach ([$this->crop->publicUrl(), route('marketplace.index'), route('cart.show'), $review, route('orders.index')] as $url) {
+        foreach ([$this->crop->publicUrl(), route('marketplace.index'), route('orders.index')] as $url) {
             $this->actingAs($this->tania)->get($url)->assertOk()->assertDontSee('Karim Mia')->assertDontSee('01711111111');
+        }
+        // The cart and the review name the seller, never the phone number.
+        foreach ([route('cart.show'), $review] as $url) {
+            $this->actingAs($this->tania)->get($url)->assertOk()->assertSee('Karim Mia')->assertDontSee('01711111111');
         }
         $this->actingAs($this->karim)->get(route('farmer.orders.index'))->assertOk()
             ->assertDontSee('Tania Rahman')->assertDontSee('01722222222')->assertDontSee(self::ADDRESS);
@@ -111,7 +115,7 @@ class OrderContactTest extends TestCase
         $this->order();
         $this->addToCart($this->tania, $this->crop, '5');
         $this->review($this->tania, ['seller' => $this->karim->id, 'catalog' => 'crop', 'district' => 'Dhaka'])[0]->assertSee('you and the farmer see each other’s name and mobile number');
-        $notice = 'A buyer who places an order sees your name and mobile number';
+        $notice = 'Only a buyer who places an order sees your mobile number';
         $this->actingAs($this->karim)->get(route('farmer.listings.create'))->assertSee($notice);
         $this->actingAs($this->seller())->get(route('seller.products.create'))->assertSee($notice);
     }

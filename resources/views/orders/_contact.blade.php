@@ -29,7 +29,7 @@
             @endif
         </dl>
         @if ($other)
-            <p class="t-caption t-muted">{{ __('They see your name and mobile number too. Nobody outside this order sees them.') }}</p>
+            <p class="t-caption t-muted">{{ __('They see your name and mobile number too. Other buyers and sellers do not see your number.') }}</p>
         @endif
     </section>
 @endif

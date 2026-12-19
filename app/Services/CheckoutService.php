@@ -54,19 +54,24 @@ class CheckoutService
     /**
      * The review of one seller group in the buyer's cart ($group like "crop-12" = Karim's crops).
      * $method and $district: the delivery the buyer chose, or null when they have not chosen yet.
+     * $only: the cart lines the buyer ticked, or null for the whole group. Lines of another group or cart are ignored.
      *
+     * @param  list<int>|null  $only
      * @return array<string, mixed>
      */
-    public function reviewCartGroup(User $buyer, string $group, ?string $method = null, ?string $district = null): array
+    public function reviewCartGroup(User $buyer, string $group, ?string $method = null, ?string $district = null, ?array $only = null): array
     {
         $cart = Cart::query()->where('buyer_id', $buyer->id)->first();
-        $lines = $cart ? $cart->items()->with(['cropListing.deliveryOptions', 'agriculturalProduct.deliveryOptions'])->get()->filter(fn (CartItem $l) => $l->groupKey() === $group)->values() : collect();
+        $lines = $cart ? $cart->items()->when($only !== null, fn ($q) => $q->whereKey($only))
+            ->with(['cropListing.deliveryOptions', 'agriculturalProduct.deliveryOptions', 'cropListing.farmer:id,name', 'agriculturalProduct.seller:id,name'])
+            ->get()->filter(fn (CartItem $l) => $l->groupKey() === $group)->values() : collect();
         if ($lines->isEmpty()) {
             throw (new ModelNotFoundException)->setModel(Cart::class);
         }
 
         $first = $lines->first();
         $review = $this->newReview(Order::SOURCE_CART, null, $first->catalog(), $first->item()->offerOwnerId(), $cart->version);
+        $review['seller_name'] = $first->sellerName();
         foreach ($lines as $line) {
             $item = $line->item();
             $entry = $this->line($item, (string) $line->quantity, $item->offerListedPrice(), $item->offerTitle());
@@ -283,10 +288,10 @@ class CheckoutService
         return null;
     }
 
-    /** The cart group must still be exactly what was reviewed: the same lines and quantities. */
+    /** Every reviewed line must still be in the cart with the same quantity. Lines the buyer did not tick are not touched. */
     private function assertCartUnchanged(?Cart $cart, array $review): void
     {
-        $current = $cart ? CartItem::query()->where('cart_id', $cart->id)->with(['cropListing', 'agriculturalProduct'])->get()
+        $current = $cart ? CartItem::query()->where('cart_id', $cart->id)->whereKey(collect($review['lines'])->pluck('cart_item_id'))->with(['cropListing', 'agriculturalProduct'])->get()
             ->filter(fn (CartItem $l) => $l->catalog() === $review['catalog'] && $l->item()?->offerOwnerId() === $review['seller_id'])
             ->mapWithKeys(fn (CartItem $l) => [$l->id => (string) BigDecimal::of((string) $l->quantity)->strippedOfTrailingZeros()])
             ->sortKeys()->all() : [];
