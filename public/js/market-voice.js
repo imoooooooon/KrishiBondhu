@@ -110,6 +110,21 @@ function hasEdits(form) {
     });
 }
 
+// The browser owns permission prompts. Never retain this test stream or pass it to the server.
+export async function requestMicrophone(devices, signal) {
+    const stream = await devices.getUserMedia({ audio: true });
+    // Closing the assistant cannot dismiss a browser prompt. Release even a late grant.
+    for (const track of stream.getTracks()) track.stop();
+    return !signal.aborted;
+}
+
+export function permissionHelp(agent, touchPoints = 0) {
+    if (/iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && touchPoints > 1)) return 'iphone_mic';
+    if (/Windows/.test(agent)) return 'windows_mic';
+    if (/Macintosh/.test(agent)) return /Chrome|Chromium|Edg/.test(agent) ? 'chrome_mac_mic' : 'safari_mac_mic';
+    return 'site_mic';
+}
+
 function setupVoice(panel) {
     const form = document.querySelector('[data-market-filters]');
     const item = form?.elements.namedItem('item');
@@ -135,6 +150,9 @@ function setupVoice(panel) {
     const synth = window.speechSynthesis;
     let voice;
     let active = null;
+    let microphoneReady = false;
+    const help = messages[permissionHelp(navigator.userAgent, navigator.maxTouchPoints)];
+    const canRequestMic = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 
     // All answers stay inside the dialog until the farmer accepts the read-back.
     const guide = panel.querySelector('[data-guide]');
@@ -273,7 +291,7 @@ function setupVoice(panel) {
         const listening = !!active && active.lang === 'bn-BD' && !!active.abort;
         dialog.toggleAttribute('data-listening', listening);
         panel.querySelector('.voice-symbol').hidden = !listening;
-        listen.hidden = !Recognition || !!active || (!!draft && !editor);
+        listen.hidden = !Recognition || !canRequestMic || !!active || (!!draft && !editor);
         prompt.hidden = !!active || !!results.childElementCount;
         prices.hidden = !!active || !readings.length;
         example.hidden = !!draft || !!results.childElementCount;
@@ -283,7 +301,8 @@ function setupVoice(panel) {
         prompt.disabled = !voice || !!active;
         prices.disabled = prompt.disabled || !readings.length;
         stop.hidden = !active;
-        support.textContent = [!Recognition && messages.unavailable, !voice && messages.no_voice].filter(Boolean).join(' ');
+        const unsupported = !window.isSecureContext ? messages.https : (!Recognition || !canRequestMic) && messages.unavailable;
+        support.textContent = [unsupported, !voice && messages.no_voice].filter(Boolean).join(' ');
         support.hidden = !support.textContent;
     }
 
@@ -380,11 +399,30 @@ function setupVoice(panel) {
         finish();
     });
 
-    function startListening() {
-        if (!Recognition || active) return;
+    async function startListening() {
+        if (!Recognition || !canRequestMic || active) return;
         heard.textContent = '';
         results.replaceChildren();
         link.href = panel.dataset.search;
+        // Run directly from a tap. Later answers can start synchronously while permission lasts.
+        if (!microphoneReady) {
+            const pending = new AbortController();
+            active = pending;
+            status.textContent = messages.permission;
+            refresh();
+            try {
+                const granted = await requestMicrophone(navigator.mediaDevices, pending.signal);
+                if (!granted || active !== pending || !dialog.open) return;
+                microphoneReady = true;
+            } catch (error) {
+                if (active !== pending) return;
+                if (['NotAllowedError', 'SecurityError'].includes(error.name)) {
+                    return finish(messages.denied + ' ' + help);
+                }
+                return finish(error.name === 'NotFoundError' ? messages.no_mic : messages.busy);
+            }
+        }
+
         try {
             const input = new Recognition();
             input.lang = 'bn-BD';
@@ -393,8 +431,15 @@ function setupVoice(panel) {
             };
             input.onerror = event => {
                 if (active !== input) return;
-                const denied = ['not-allowed', 'service-not-allowed'].includes(event.error);
-                if (denied) return finish(messages.denied);
+                if (event.error === 'audio-capture') {
+                    microphoneReady = false;
+                    return finish(messages.busy);
+                }
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    return finish(messages.speech_denied + ' ' + help);
+                }
+                if (event.error === 'language-not-supported') return finish(messages.language);
+                if (event.error === 'network') return finish(messages.speech_offline);
                 if (event.error === 'no-speech') return finish(draft ? messages.answer_error : messages.retry);
                 finish(messages.unavailable);
             };
@@ -405,8 +450,8 @@ function setupVoice(panel) {
             status.textContent = messages.listening;
             refresh();
             input.start();
-        } catch {
-            finish(messages.unavailable);
+        } catch (error) {
+            finish(error.name === 'NotAllowedError' ? messages.speech_denied + ' ' + help : messages.unavailable);
         }
     }
 
@@ -421,6 +466,7 @@ function setupVoice(panel) {
     });
     dialog.addEventListener('close', () => {
         cancel();
+        microphoneReady = false;
         if (draft) {
             draft = null;
             spokenPrompt = [];
