@@ -5,17 +5,31 @@ Sprint 4, [issue #90](https://github.com/imoooooooon/KrishiBondhu/issues/90), Me
 ## Try it
 
 1. Sign in on localhost or HTTPS. From any page with the app layout, tap the microphone in the bottom right. Allow the microphone when the browser asks.
-2. Ask “আলুর দাম কত?” or “সরু চালের দাম”. The panel should show today's prices on the first matching page and read them aloud if a Bangla voice is available. No need to submit a search. Use **Stop**, **Hear prices** or close the panel.
+2. Ask “আলুর দাম কত?” or “সরু চালের দাম”. Listening stops when you stop talking. The panel should show today's prices on the first matching page and read them aloud if a Bangla voice is available. No need to submit a search. Use **Stop**, **Hear prices** or close the panel.
 3. Follow **Market prices** for the full search. Starting from the price board keeps the selected market and price type. A conflicting group is omitted. Check that the spoken unit and amount match today's column.
 4. Try “আলু আর পেঁয়াজ”, close during recognition, and deny microphone permission. No new search should run. The manual controls should still work.
 
-## Microphone access (#100)
+## Microphone and transcription (#100 and #103)
 
-Opening a page never requests the microphone. On the first user tap in a supported secure browser, the assistant requests audio only. It releases the temporary stream before starting Bangla recognition. Stop or Close prevents a late grant from starting recognition. Some browsers require a second tap on **Speak** for the speech service.
+Opening a page never requests the microphone. One tap on the corner microphone asks for permission and then listens until the speaker stops, or until **Done** (recordings last 10 seconds at most). The browser owns the permission prompt. Closing the panel discards the recording, including a late grant.
 
-- With the site permission set to Ask, tap the mic. Choose Allow and check that the listening indicator follows permission. A saved Allow can skip the prompt.
-- With the site permission blocked, check the recovery message. A website cannot override a previous denial. Set Microphone to Ask or Allow in the site's controls, check OS privacy settings, reload and tap the mic again.
-- Test denial separately from an unsupported speech service. Buttons and manual fields should remain available. Use HTTPS on the phone. Test Chrome on Windows and Mac and Safari on iPhone and Mac.
+Chrome uses its own speech service first, because it is fastest. If that fails, the panel asks the speaker to repeat and records for Gemini instead. iPhone browsers and Brave always record: Safari's service failed after permission was granted, and Brave does not normally provide one. In our timing Gemini usually took 1.1 to 1.3 seconds, with two of six requests at 2.3 and 5.0 seconds.
+
+When recording for Gemini:
+
+1. `market-voice.js` records with `MediaRecorder`. `speechEnded()` stops it after 0.9 seconds of quiet (2 seconds for the job description). It then converts the clip to 16 kHz mono WAV.
+2. `hasSpeech()` rejects a silent clip. This check matters: in our test Gemini answered a silent clip with “আলুর দাম কত?”.
+3. `POST /voice/transcribe` (signed in, 10 a minute per person) passes it to `VoiceTranscriptionService`, which calls `GeminiClient`. The request includes the likely words: product names and commands, or the job question being answered. Nothing is saved.
+4. The returned text goes through the same command and answer matching as typed text.
+
+If a recording fails, type “আলুর দাম কত?” in **Bangla command** and choose **Go**. The job guide uses its own editable fields.
+
+- No prompt appears when the site was blocked or allowed before, when the operating system blocks the browser, or when there is no microphone. A website cannot override this. Set Microphone to Ask or Allow in the site's controls, check OS privacy settings and reload.
+- Use HTTPS on a phone. Test Chrome and Brave on Windows and Safari on iPhone.
+
+**Limits.** The free Gemini tier allowed 15 requests a minute in our test, shared with F15, F16 and F17. The panel then says that voice is busy. Because of the expected words, an unrelated sentence can be heard as a product question (“আজ আবহাওয়া কেমন” became “আজ আলুর দাম কেমন”), so the panel always shows what it heard.
+
+**Accuracy check, 2026-12-19.** Computer-generated clips (macOS voice “Piya”, Indian Bangla), not real speakers. Without expected words 10 of 15 spoken clips gave the right result. With them 16 of 17 scored answers were right, some clips being sent twice; four more requests failed because Gemini was overloaded. Still to do: real Bangladeshi speakers on real phones.
 
 ## Service commands
 
@@ -54,10 +68,10 @@ For “প্রতি একক” there is one extra question before the amoun
 ## How it works
 
 - The signed-in view renders `BanglaVoiceControls` with product labels. The market page also supplies today’s observations from F11. Laravel switches to Bangla while formatting them and restores the page language.
-- `public/js/market-voice.js` requests a single utterance in `bn-BD`. It matches whole product names and possessive endings. Longer names take priority so হাঁসের ডিম selects duck eggs. It does not interpret markets, quantities or price types.
-- A single match triggers a read-only GET to the existing MarketPriceController. The browser reads the results from the returned page without executing its scripts or navigating away. On the market page it also selects the product. No new backend endpoint is needed for this trial. The two planned voice routes remain placeholders.
-- The browser may send audio to an external provider. Krishi Bondhu does not store raw audio. Dictated form details reach the application when the farmer publishes the job. Playback prefers a Bangladesh voice, then another Bangla voice. Input and playback may be available independently.
+- `public/js/market-voice.js` matches whole product names and possessive endings. Longer names take priority so হাঁসের ডিম selects duck eggs. It does not interpret markets, quantities or price types.
+- A single match triggers a read-only GET to the existing MarketPriceController. The browser reads the results from the returned page without executing its scripts or navigating away. On the market page it also selects the product. The planned `voice.speak` route remains a placeholder.
+- Chrome sends speech to its own service. Other recordings go to Google Gemini through Laravel. Krishi Bondhu does not store it. On the free tier Google may use the content to improve its products, so the panel asks people not to say private details. Dictated form details reach the application when the farmer publishes the job. Playback prefers a Bangladesh voice, then another Bangla voice. Input and playback may be available independently.
 
-Run `php artisan test --filter=BanglaVoiceTest` for rendering and price checks. With Node 22.7+ or 24, run `node --test tests/js/*.test.mjs` for matching, commands, dates and amounts. No JS packages or build step are needed.
+Run `php artisan test --filter=BanglaVoiceTest` for rendering and price checks and `--filter=TranscribeVoiceTest` for transcription (Gemini is faked). With Node 22.7+ or 24, run `node --test tests/js/*.test.mjs` for matching, commands, dates, amounts, the silence check and the WAV format. No JS packages or build step are needed.
 
 Before deciding on a speech provider, try real Bangladeshi speakers on the intended devices. Record browser, device, sample phrase, selected product and whether the spoken amount was clear. Keep recordings and personal information out of the repository.

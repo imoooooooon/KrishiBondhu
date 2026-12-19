@@ -38,11 +38,12 @@ class GeminiClient
      * @param  string  $prompt  the text for this request
      * @param  array<string, mixed>  $schema  JSON Schema the answer must follow
      * @param  array{bytes: string, mime: string}|null  $image  an optional photo
+     * @param  array{bytes: string, mime: string}|null  $audio  an optional short recording (F23)
      * @return string the JSON text written by the model (not checked yet)
      *
      * @throws AiGuidanceException
      */
-    public function generateJson(string $instructions, string $prompt, array $schema, ?array $image = null): string
+    public function generateJson(string $instructions, string $prompt, array $schema, ?array $image = null, ?array $audio = null): string
     {
         $config = config('services.gemini');
 
@@ -54,6 +55,9 @@ class GeminiClient
         $input = [['type' => 'text', 'text' => $prompt]];
         if ($image !== null) {
             $input[] = ['type' => 'image', 'mime_type' => $image['mime'], 'data' => base64_encode($image['bytes'])];
+        }
+        if ($audio !== null) {
+            $input[] = ['type' => 'audio', 'mime_type' => $audio['mime'], 'data' => base64_encode($audio['bytes'])];
         }
 
         $headers = ['x-goog-api-key' => $config['api_key']];

@@ -14,13 +14,15 @@ class BanglaVoiceTest extends TestCase
     public function test_voice_is_for_signed_in_users_and_preserves_the_page_language(): void
     {
         $url = route('market-prices.index');
-        $this->get($url)->assertOk()->assertDontSee('data-price-voice')->assertDontSee('market-voice.js')
+        $this->get($url)->assertOk()->assertDontSee('data-price-voice')->assertDontSee('market-voice.js')->assertDontSee('id="voice-command"', false)
             ->assertSee('name="item"', false);
 
         $buyer = $this->userWith(Role::BUYER);
         foreach (['en' => 'Bangla voice assistant', 'bn' => 'কণ্ঠস্বর সহকারী'] as $locale => $label) {
             $buyer->locale = $locale;
             $this->actingAs($buyer)->get($url)->assertOk()->assertSee('market-voice.js')
+                ->assertSee('id="voice-command"', false)
+                ->assertSee($locale === 'bn' ? 'বাংলায় নির্দেশ দিন' : 'Bangla command')
                 ->assertSee($label)->assertSee('আলু')->assertSee($locale === 'bn' ? 'দাম দেখুন' : 'Show prices');
         }
     }
