@@ -33,6 +33,14 @@
                 <p class="t-callout t-muted mt-4">{{ __('Tools for each role will appear here as they are built.') }}</p>
             </x-ui.card>
 
+            @if ($user->hasRole(\App\Models\Role::INSEMINATION_AGENT))
+                <x-ui.card>
+                    <x-slot:title>{{ __('f7.workspace_title') }}</x-slot:title>
+                    <p class="t-callout t-muted mb-4">{{ __('f7.workspace_help') }}</p>
+                    <x-ui.button size="md" icon="syringe" :href="route('agent.cattle.index')">{{ __('f7.shared_cattle') }}</x-ui.button>
+                </x-ui.card>
+            @endif
+
             @if ($complaintsToReview !== null)
                 {{-- F22: administrators review job complaints. --}}
                 <x-ui.card>
