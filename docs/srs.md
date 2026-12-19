@@ -162,8 +162,8 @@ No faculty-approved exceptions to the course's technology rules have been grante
 
 - AI guidance will depend on Gemini API availability and usage limits.
 - Maps are planned to use Leaflet with OpenStreetMap. The application will follow the map provider's usage rules.
-- The F23 prototype uses the browser Web Speech API. Recognition and playback depend on the browser and device.
-  Test with Bangladeshi speakers before choosing a provider. Azure AI Speech remains an option.
+- F23 sends short recordings to the Gemini API for transcription. Playback uses the browser's speech synthesis and depends
+  on the device. Test with Bangladeshi speakers. Azure AI Speech remains an option.
 - Online payments will initially use a payment provider's test environment. No real money will be transferred
   during these tests. The payment provider has not yet been selected.
 - External services may have free usage limits. Features that use these services may be temporarily unavailable
@@ -384,6 +384,7 @@ that clearly and distinguish it from your individual implementation work.]*
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2026-12-19 | F23 transcription moved from browser speech recognition to the Gemini API (#103), because recognition failed on iPhone and Brave. The R23 requirements are unchanged. Faculty confirmation of Gemini is still pending. | Mehrab (with Claude Code) |
 | 2026-12-19 | F23 started in Sprint 4 (#90). Trial browser speech for market prices. The R23 requirements are unchanged. | Mehrab (with Codex) |
 | 2026-12-19 | F4 assigned to Jarif (Sprint 4, issue #96) and completed, which also completes F25 (its last open part was delivery costs at checkout). Scope decisions: the delivery charge depends on weight and on same or another district, with project rates, not a courier's; pickup and buyer-arranged transport cost nothing here; F1 and F25 forms now require the farmer's or seller's district; orders placed before F4 stay goods only. No feature added or removed. Details in [features/F4-delivery-and-cost-calculation.md](features/F4-delivery-and-cost-calculation.md). | Jarif (with Claude Code) |
 | 2026-12-18 | F14 assigned to Jarif (Sprint 4, issue #86) and completed. Scope note: like F11 and F13, it covers all 34 F11 products in their own unit, not only crops. It shows both a chart and a table (the SRS asks for one of them), one market and one price type at a time, for four fixed periods. No forecasts. No feature added or removed. Details in [features/F14-market-price-trends.md](features/F14-market-price-trends.md). | Jarif (with Claude Code) |
