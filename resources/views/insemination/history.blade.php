@@ -43,7 +43,6 @@
         @if (! $owner && ! $cattle->isArchived() && $cattle->sex === 'female')
             <div><x-ui.button icon="plus" :href="route('cattle.inseminations.create', $cattle)">{{ __('f7.record_service') }}</x-ui.button></div>
         @endif
-        <x-ui.alert tone="info">{{ __('f7.corrections_pending') }}</x-ui.alert>
         @forelse ($records as $record)
             <x-ui.card class="stack stack-sm">
                 <h2 class="t-title-3">{{ $record->service_date->translatedFormat('j M Y') }}</h2>
@@ -52,6 +51,7 @@
                 <p>{{ __('f7.agent') }}: {{ $record->agent_name }}</p>
                 @if ($record->notes)<p>{{ $record->notes }}</p>@endif
                 <p class="t-caption t-muted">{{ __('f7.version', ['version' => $record->version]) }}</p>
+                <div><x-ui.button size="md" variant="secondary" :href="route('inseminations.show', $record)">{{ __('f7.view_versions') }}</x-ui.button></div>
             </x-ui.card>
         @empty
             <x-ui.empty-state icon="syringe" :title="__('f7.no_records')" />

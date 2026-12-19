@@ -5,6 +5,7 @@ use App\Http\Controllers\CattleAgentAccessController;
 use App\Http\Controllers\CattleController;
 use App\Http\Controllers\CattleHealthEntryController;
 use App\Http\Controllers\CattlePhotoController;
+use App\Http\Controllers\InseminationCorrectionController;
 use App\Http\Controllers\InseminationCreateController;
 use App\Http\Controllers\LineageController;
 use App\Http\Controllers\PlannedController;
@@ -52,7 +53,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/cattle/{cattle}/inseminations/create', [InseminationCreateController::class, 'create'])->name('cattle.inseminations.create');
     Route::post('/cattle/{cattle}/inseminations', [InseminationCreateController::class, 'store'])->middleware('throttle:30,1,insemination-create')->name('cattle.inseminations.store');
 });
-Route::resource('cattle.inseminations', PlannedController::class)->shallow()->only(['show', 'edit', 'update']);
+Route::middleware('auth')->group(function () {
+    Route::get('/inseminations/{insemination}', [InseminationCorrectionController::class, 'show'])->name('inseminations.show');
+    Route::get('/inseminations/{insemination}/edit', [InseminationCorrectionController::class, 'edit'])->name('inseminations.edit');
+    Route::match(['put', 'patch'], '/inseminations/{insemination}', [InseminationCorrectionController::class, 'update'])->middleware('throttle:30,1,insemination-correction')->name('inseminations.update');
+});
 
 // Agent workspace — F7
 Route::get('/agent/cattle', [CattleAgentAccessController::class, 'workspace'])->middleware('auth')->name('agent.cattle.index');
@@ -60,7 +65,7 @@ Route::get('/agent/inseminations', PlannedController::class)->name('agent.insemi
 
 // Inbreeding warnings before a service — F9. Signed in here; the farmer checks their own cow and bull (or an
 // external bull/semen reference). Nothing is saved. 30 checks per minute per account.
-// The F7 service form (not built yet) must run the same check: BreedingCheckService::confirmForRecording.
+// The F7 service form runs the same check: BreedingCheckService::confirmForRecording.
 Route::middleware('auth')->group(function () {
     Route::get('/breeding-check', [BreedingCheckController::class, 'create'])->name('breeding-check.create');
     Route::post('/breeding-check', [BreedingCheckController::class, 'store'])
