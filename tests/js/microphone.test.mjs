@@ -1,17 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { micAction, permissionHelp, requestMicrophone } from '../../public/js/market-voice.js';
+import { encodeWav, hasSpeech, permissionHelp, requestMicrophone } from '../../public/js/market-voice.js';
 
-test('requests only audio and releases every temporary track before speaking', async () => {
-    const stopped = [];
+test('requests only audio and keeps the microphone open for the recording', async () => {
+    let stopped = false;
+    const stream = { getTracks: () => [{ stop() { stopped = true; } }] };
     const devices = {
         async getUserMedia(options) {
             assert.deepEqual(options, { audio: true });
-            return { getTracks: () => [1, 2].map(id => ({ stop: () => stopped.push(id) })) };
+            return stream;
         },
     };
-    assert.equal(await requestMicrophone(devices, new AbortController().signal), true);
-    assert.deepEqual(stopped, [1, 2]);
+    assert.equal(await requestMicrophone(devices, new AbortController().signal), stream);
+    assert.equal(stopped, false);
 });
 
 test('closing while the permission prompt is pending prevents a late start', async () => {
@@ -23,7 +24,7 @@ test('closing while the permission prompt is pending prevents a late start', asy
     }, cancel.signal);
     cancel.abort();
     grant({ getTracks: () => [{ stop() { stopped = true; } }] });
-    assert.equal(await pending, false);
+    assert.equal(await pending, null);
     assert.equal(stopped, true);
 });
 
@@ -43,14 +44,29 @@ test('selects appropriate recovery guidance for Windows, Mac, iPhone and iPad', 
     assert.equal(permissionHelp('Other'), 'site_mic');
 });
 
-test('microphone access can be requested even without a speech service', () => {
-    assert.equal(micAction(true, false, false), 'permission');
-    assert.equal(micAction(true, true, false), 'keyboard');
-    assert.equal(micAction(false, false, true), 'keyboard');
+const tone = (seconds, level) => Float32Array.from({ length: 16000 * seconds }, (_, i) => level * Math.sin(i / 10));
+
+test('silence, faint noise and a short click are not sent as speech', () => {
+    assert.equal(hasSpeech(new Float32Array(32000)), false);
+    assert.equal(hasSpeech(tone(2, 0.005)), false);
+    const click = new Float32Array(32000);
+    click.set(tone(0.05, 0.8), 8000);
+    assert.equal(hasSpeech(click), false);
+    assert.equal(hasSpeech(new Float32Array()), false);
 });
 
-test('a fresh Speak tap is eligible only after the microphone check', () => {
-    assert.equal(micAction(true, false, true), 'permission');
-    assert.equal(micAction(true, true, true), 'speak');
-    assert.equal(micAction(false, true, true), 'keyboard');
+test('a short spoken word inside a quiet recording counts as speech', () => {
+    const clip = new Float32Array(32000);
+    clip.set(tone(0.4, 0.1), 12000);
+    assert.equal(hasSpeech(clip), true);
+});
+
+test('writes a 16 kHz mono WAV and clips samples that are too loud', () => {
+    const view = new DataView(encodeWav(Float32Array.from([0, 1, -2])));
+    const text = (at, size) => String.fromCharCode(...new Uint8Array(view.buffer, at, size));
+    assert.equal(text(0, 4) + text(8, 8) + text(36, 4), 'RIFFWAVEfmt data');
+    assert.equal(view.getUint16(22, true), 1);
+    assert.equal(view.getUint32(24, true), 16000);
+    assert.equal(view.getUint32(40, true), 6);
+    assert.deepEqual([44, 46, 48].map(at => view.getInt16(at, true)), [0, 32767, -32767]);
 });

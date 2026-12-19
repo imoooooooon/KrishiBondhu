@@ -2,6 +2,8 @@
     @if (request()->routeIs('farmer.jobs.create'))
         data-job-form="{{ route('farmer.jobs.store') }}"
     @endif
+    data-transcribe="{{ route('voice.transcribe') }}"
+    data-csrf="{{ csrf_token() }}"
     data-search="{{ route('market-prices.index') }}"
     data-products="{{ json_encode($products, JSON_UNESCAPED_UNICODE) }}"
     data-readings="{{ json_encode($readings, JSON_UNESCAPED_UNICODE) }}"
@@ -21,6 +23,7 @@
             </div>
             <div class="cluster voice-tools">
                 <x-ui.button data-stop variant="secondary">{{ __('voice.stop') }}</x-ui.button>
+                <x-ui.button data-done hidden icon="check">{{ __('voice.done') }}</x-ui.button>
                 <x-ui.button data-listen icon="mic">{{ __('voice.listen') }}</x-ui.button>
                 <x-ui.button data-prices variant="secondary" icon="volume-2">{{ __('voice.prices') }}</x-ui.button>
                 <x-ui.button data-prompt variant="tertiary" icon="volume-2">{{ __('voice.prompt') }}</x-ui.button>
