@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Orders\ChangeOrderRequest;
 use App\Models\Order;
 use App\Services\OrderService;
+use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -16,7 +17,7 @@ use Illuminate\View\View;
  */
 class OrderController extends Controller
 {
-    public function __construct(private readonly OrderService $orders) {}
+    public function __construct(private readonly OrderService $orders, private readonly PaymentService $payments) {}
 
     public function index(Request $request): View
     {
@@ -39,6 +40,7 @@ class OrderController extends Controller
         return view('orders.show', [
             'order' => $order->load(['items', 'events', 'deliveryArrangement', 'buyer:id,name,phone', 'seller:id,name,phone']),
             'viewer' => $request->user(),
+            'paymentBlocker' => $this->payments->blocker($order),
             'confirmCancel' => $request->query('confirm') === 'cancel' && $order->isPlaced(),
         ]);
     }

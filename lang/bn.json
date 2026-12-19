@@ -2514,5 +2514,19 @@
     "Order :item": ":item অর্ডার করুন",
     "Tick at least one item in your cart to order it.": "অর্ডার করতে কার্টের অন্তত একটি পণ্যে টিক দিন।",
     ":count item|:count items": ":countটি পণ্য|:countটি পণ্য",
-    "and :count more item|and :count more items": "আরও :countটি পণ্য|আরও :countটি পণ্য"
+    "and :count more item|and :count more items": "আরও :countটি পণ্য|আরও :countটি পণ্য",
+    "Pay online": "অনলাইনে পরিশোধ করুন",
+    "Amount to pay:": "পরিশোধের পরিমাণ:",
+    "Card, mobile banking (such as bKash) or internet banking. You choose on the secure page of SSLCommerz.": "কার্ড, মোবাইল ব্যাংকিং (যেমন বিকাশ) বা ইন্টারনেট ব্যাংকিং। SSLCommerz-এর নিরাপদ পাতায় গিয়ে বেছে নেবেন।",
+    "This is a test: no real money is taken": "এটি পরীক্ষামূলক: আসল টাকা কাটা হয় না",
+    "Do not enter the details of a real card or account.": "আসল কার্ড বা অ্যাকাউন্টের তথ্য দেবেন না।",
+    "Paying online is optional. You can still settle the payment directly.": "অনলাইনে পরিশোধ করা বাধ্যতামূলক নয়। আপনি চাইলে সরাসরিও টাকা দিতে পারেন।",
+    "Pay online below, or settle it with the other side.": "নিচে অনলাইনে পরিশোধ করুন, অথবা সরাসরি টাকা দিন।",
+    "This order is already paid.": "এই অর্ডারের টাকা আগেই পরিশোধ হয়েছে।",
+    "A cancelled order cannot be paid.": "বাতিল করা অর্ডারের টাকা পরিশোধ করা যায় না।",
+    "You can pay online after the farmer starts processing the order.": "কৃষক অর্ডারের কাজ শুরু করলে আপনি অনলাইনে পরিশোধ করতে পারবেন।",
+    "You can pay online after the seller starts processing the order.": "বিক্রেতা অর্ডারের কাজ শুরু করলে আপনি অনলাইনে পরিশোধ করতে পারবেন।",
+    "Only orders from ৳10 to ৳5,00,000 can be paid online. Settle this payment directly.": "শুধু ৳১০ থেকে ৳৫,০০,০০০ টাকার অর্ডার অনলাইনে পরিশোধ করা যায়। এই টাকা সরাসরি দিন।",
+    "Online payment is not available for this order. Settle the payment directly.": "এই অর্ডারে অনলাইনে পরিশোধ করা যায় না। সরাসরি টাকা দিন।",
+    "The payment page could not be opened. No money was taken. Try again in a few minutes, or settle the payment directly.": "টাকা পরিশোধের পাতা খোলা যায়নি। কোনো টাকা কাটা হয়নি। কয়েক মিনিট পর আবার চেষ্টা করুন, অথবা সরাসরি টাকা দিন।"
 }

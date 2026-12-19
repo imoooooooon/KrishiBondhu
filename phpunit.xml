@@ -27,6 +27,9 @@
         <!-- Tests always start in English, whatever APP_LOCALE your .env sets; Bangla tests switch language themselves. -->
         <env name="APP_LOCALE" value="en" force="true"/>
         <env name="APP_FALLBACK_LOCALE" value="en" force="true"/>
+        <!-- Tests never use your own test store; payment tests set a pretend one and fake the provider. -->
+        <env name="SSLCOMMERZ_STORE_ID" value="" force="true"/>
+        <env name="SSLCOMMERZ_STORE_PASSWORD" value="" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

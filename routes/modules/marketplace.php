@@ -9,6 +9,7 @@ use App\Http\Controllers\Farmer\CropListingController;
 use App\Http\Controllers\MarketplaceController;
 use App\Http\Controllers\NegotiationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PlannedController;
 use App\Http\Controllers\ReceivedOrderController;
 use Illuminate\Support\Facades\Route;
@@ -102,8 +103,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->middleware('throttle:30,1,order-change')->name('orders.cancel');
 });
 
-// Online payments (provider sandbox) — F26
-Route::post('/orders/{order}/payments', PlannedController::class)->name('payments.store');
+// Online payments (provider sandbox) — F26. Starting one needs the order's buyer (OrderPolicy): 10 per minute per account.
+Route::post('/orders/{order}/payments', [PaymentController::class, 'store'])->whereNumber('order')
+    ->middleware(['auth', 'throttle:10,1,payment-start'])->name('payments.store');
 Route::get('/payments/{payment}', PlannedController::class)->name('payments.show');
 // Provider callbacks: exclude from CSRF in bootstrap/app.php when implemented (IA.md §6).
 Route::post('/payments/callback/success', PlannedController::class)->name('payments.callback.success');

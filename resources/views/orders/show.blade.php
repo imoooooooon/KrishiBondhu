@@ -63,9 +63,13 @@
                             <div><dt>{{ __('Available from') }}</dt><dd>{{ CropListing::localiseDigits($order->available_on->translatedFormat('j M Y')) }}</dd></div>
                         @endif
                         <div><dt>{{ __('Placed') }}</dt><dd><time datetime="{{ $order->placed_at->toIso8601String() }}">{{ PriceOffer::timestampForDisplay($order->placed_at) }}</time></dd></div>
-                        <div><dt>{{ __('Payment') }}</dt><dd>{{ $arrangement ? __('Not handled on the website yet. Settle the payment with the other side.') : __('Not handled on the website yet. Settle the payment and delivery with the other side.') }}</dd></div>
+                        <div><dt>{{ __('Payment') }}</dt><dd>{{ $isBuyer && $paymentBlocker === null ? __('Pay online below, or settle it with the other side.') : ($arrangement ? __('Not handled on the website yet. Settle the payment with the other side.') : __('Not handled on the website yet. Settle the payment and delivery with the other side.')) }}</dd></div>
                     </dl>
                 </section>
+
+                @if ($isBuyer)
+                    @include('payments._pay')
+                @endif
 
                 @include('orders._contact')
 

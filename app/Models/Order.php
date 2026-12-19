@@ -81,6 +81,12 @@ class Order extends Model
         return $this->hasOne(DeliveryArrangement::class);
     }
 
+    /** F26: every attempt to pay online, newest first. At most one of them is paid. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderByDesc('id');
+    }
+
     /** Whether the buyer and the seller see each other's name and phone number (F4): until the order is cancelled. */
     public function sharesContact(): bool
     {
