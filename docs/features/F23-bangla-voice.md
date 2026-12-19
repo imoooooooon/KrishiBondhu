@@ -9,6 +9,14 @@ Sprint 4, [issue #90](https://github.com/imoooooooon/KrishiBondhu/issues/90), Me
 3. Follow **Market prices** for the full search. Starting from the price board keeps the selected market and price type. A conflicting group is omitted. Check that the spoken unit and amount match today's column.
 4. Try “আলু আর পেঁয়াজ”, close during recognition, and deny microphone permission. No new search should run. The manual controls should still work.
 
+## Microphone access (#100)
+
+Opening a page never requests the microphone. On the first user tap in a supported secure browser, the assistant requests audio only. It releases the temporary stream before starting Bangla recognition. Stop or Close prevents a late grant from starting recognition. Some browsers require a second tap on **Speak** for the speech service.
+
+- With the site permission set to Ask, tap the mic. Choose Allow and check that the listening indicator follows permission. A saved Allow can skip the prompt.
+- With the site permission blocked, check the recovery message. A website cannot override a previous denial. Set Microphone to Ask or Allow in the site's controls, check OS privacy settings, reload and tap the mic again.
+- Test denial separately from an unsupported speech service. Buttons and manual fields should remain available. Use HTTPS on the phone. Test Chrome on Windows and Mac and Safari on iPhone and Mac.
+
 ## Service commands
 
 Say a phrase or tap its shortcut. A spoken navigation command on a page with unsaved edits asks you to use the link before leaving.
@@ -50,6 +58,6 @@ For “প্রতি একক” there is one extra question before the amoun
 - A single match triggers a read-only GET to the existing MarketPriceController. The browser reads the results from the returned page without executing its scripts or navigating away. On the market page it also selects the product. No new backend endpoint is needed for this trial. The two planned voice routes remain placeholders.
 - The browser may send audio to an external provider. Krishi Bondhu does not store raw audio. Dictated form details reach the application when the farmer publishes the job. Playback prefers a Bangladesh voice, then another Bangla voice. Input and playback may be available independently.
 
-Run `php artisan test --filter=BanglaVoiceTest` for rendering and price checks. With Node 22.7+ or 24, run `node --test tests/js/market-voice.test.mjs` for matching, commands, dates and amounts. No JS packages or build step are needed.
+Run `php artisan test --filter=BanglaVoiceTest` for rendering and price checks. With Node 22.7+ or 24, run `node --test tests/js/*.test.mjs` for matching, commands, dates and amounts. No JS packages or build step are needed.
 
 Before deciding on a speech provider, try real Bangladeshi speakers on the intended devices. Record browser, device, sample phrase, selected product and whether the spoken amount was clear. Keep recordings and personal information out of the repository.
