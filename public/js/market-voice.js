@@ -134,6 +134,19 @@ export function hasSpeech(samples, rate = SAMPLE_RATE) {
     return loud >= 3;
 }
 
+// Decide from 50 ms loudness levels whether the speaker has finished, so nobody has to tap Done.
+// The limit follows the loudest sound, because a field or a market is never fully quiet.
+export function speechEnded(levels, quietMs) {
+    const limit = Math.max(0.01, 0.15 * levels.reduce((a, b) => Math.max(a, b), 0));
+    const last = levels.findLastIndex(level => level > limit);
+    return levels.filter(level => level > limit).length >= 3 && (levels.length - 1 - last) * 50 >= quietMs;
+}
+
+// Chrome's own speech service answers fastest. iPhone browsers and Brave have it in name only.
+export function hasFastSpeech(agent, isBrave) {
+    return /Chrome\//.test(agent) && !isBrave;
+}
+
 // Browsers record different formats (WebM, MP4). 16-bit mono WAV is the one format we upload.
 export function encodeWav(samples, rate = SAMPLE_RATE) {
     const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
@@ -154,8 +167,36 @@ export function encodeWav(samples, rate = SAMPLE_RATE) {
     return view.buffer;
 }
 
-// Resolves with the recording after recorder.stop(), the time limit or a cancel. Always releases the microphone.
-function recordClip(stream, signal, started) {
+// Chrome listens, notices the end of the sentence and returns the words. Rejects when its service is unusable.
+function browserSpeech(Recognition, signal, started) {
+    return new Promise((resolve, reject) => {
+        const input = new Recognition();
+        // Some browsers offer the service but never start it.
+        const timer = setTimeout(() => {
+            reject(new Error('no-start'));
+            input.abort();
+        }, 3000);
+        signal.addEventListener('abort', () => input.abort());
+        input.lang = 'bn-BD';
+        input.onaudiostart = () => clearTimeout(timer);
+        input.onresult = event => resolve(event.results[0][0].transcript.trim());
+        input.onerror = event => {
+            clearTimeout(timer);
+            if (event.error === 'no-speech' || event.error === 'aborted') resolve('');
+            else reject(new Error(event.error));
+        };
+        input.onend = () => {
+            clearTimeout(timer);
+            resolve('');
+        };
+        input.start();
+        started(() => input.stop());
+    });
+}
+
+// Resolves with the recording when the speaker finishes, on Done, at the time limit or on cancel.
+// Always releases the microphone. Without a running meter, Done and the time limit still work.
+function recordClip(stream, signal, meter, quietMs, started) {
     return new Promise((resolve, reject) => {
         const release = () => stream.getTracks().forEach(track => track.stop());
         try {
@@ -163,10 +204,20 @@ function recordClip(stream, signal, started) {
             const recorder = new MediaRecorder(stream);
             const stop = () => recorder.state !== 'inactive' && recorder.stop();
             const timer = setTimeout(stop, MAX_SECONDS * 1000);
+            const levels = [];
+            const analyser = meter.createAnalyser();
+            const wave = new Float32Array(analyser.fftSize);
+            meter.createMediaStreamSource(stream).connect(analyser);
+            const listener = setInterval(() => {
+                analyser.getFloatTimeDomainData(wave);
+                levels.push(Math.sqrt(wave.reduce((sum, value) => sum + value * value, 0) / wave.length));
+                if (speechEnded(levels, quietMs)) stop();
+            }, 50);
             signal.addEventListener('abort', stop);
             recorder.ondataavailable = event => chunks.push(event.data);
             recorder.onstop = () => {
                 clearTimeout(timer);
+                clearInterval(listener);
                 release();
                 resolve(new Blob(chunks, { type: recorder.mimeType }));
             };
@@ -226,6 +277,8 @@ function setupVoice(panel) {
     }
     const canRecord = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia
         && !!window.MediaRecorder && !!window.OfflineAudioContext;
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let fastSpeech = !!Recognition && hasFastSpeech(navigator.userAgent, !!navigator.brave);
 
     // All answers stay inside the dialog until the farmer accepts the read-back.
     const guide = panel.querySelector('[data-guide]');
@@ -480,7 +533,8 @@ function setupVoice(panel) {
         link.href = panel.dataset.search;
     }
 
-    // One tap: ask for the microphone, record, then let Laravel and Gemini write down the words.
+    // One tap: ask for the microphone, then listen until the speaker stops.
+    // Chrome writes down the words itself. Everywhere else, or if that fails, Laravel and Gemini do it.
     // Every step checks that this attempt is still the active one, because Close or Stop may come first.
     async function startListening() {
         if (active) return;
@@ -490,39 +544,62 @@ function setupVoice(panel) {
         active = attempt;
         status.textContent = messages.permission;
         refresh();
+        const listening = message => stopRecording => {
+            attempt.stopRecording = stopRecording;
+            status.textContent = message;
+            refresh();
+        };
+        // Safari only lets a sound meter run when it is created directly in the tap.
+        const meter = new AudioContext();
 
-        let clip;
         try {
-            const stream = await requestMicrophone(navigator.mediaDevices, attempt.signal);
+            let stream = await requestMicrophone(navigator.mediaDevices, attempt.signal);
             if (!stream) return;
-            clip = await recordClip(stream, attempt.signal, stopRecording => {
-                attempt.stopRecording = stopRecording;
-                status.textContent = messages.listening;
-                refresh();
-            });
-        } catch (error) {
-            if (active !== attempt) return;
-            if (['NotAllowedError', 'SecurityError'].includes(error.name)) {
-                return finish(messages.denied + ' ' + help);
+            let text = null;
+            let invitation = messages.listening;
+            if (fastSpeech) {
+                stream.getTracks().forEach(track => track.stop());
+                try {
+                    text = await browserSpeech(Recognition, attempt.signal, listening(invitation));
+                } catch {
+                    fastSpeech = false; // do not try it again on this page
+                    invitation = messages.repeat;
+                    if (active !== attempt) return;
+                    stream = await requestMicrophone(navigator.mediaDevices, attempt.signal);
+                    if (!stream) return;
+                }
             }
-            return finish(error.name === 'NotFoundError' ? messages.no_mic : messages.busy);
-        }
-        if (active !== attempt) return;
-
-        attempt.stopRecording = null;
-        status.textContent = messages.transcribing;
-        refresh();
-        try {
-            const samples = await toSamples(clip);
-            if (active !== attempt) return;
-            if (!hasSpeech(samples)) return finish(messages.silent);
-            const text = await transcribe(samples, attempt.signal);
+            if (text === null) {
+                // People pause while describing a job. Other answers are only a few words.
+                const quietMs = draft && steps()[step][0] === 'description' ? 2000 : 900;
+                const clip = await recordClip(stream, attempt.signal, meter, quietMs, listening(invitation));
+                if (active !== attempt) return;
+                text = await writeDown(clip, attempt);
+            }
             if (active !== attempt || !dialog.open) return;
             if (!text) return finish(messages.silent);
             finish();
             handleCommand(text);
         } catch (error) {
-            if (active === attempt) finish(error.message === '429' ? messages.too_many : messages.speech_failed);
+            if (active !== attempt) return;
+            if (['NotAllowedError', 'SecurityError'].includes(error.name)) {
+                return finish(messages.denied + ' ' + help);
+            }
+            finish(error.name === 'NotFoundError' ? messages.no_mic : (messages[error.message] || messages.busy));
+        } finally {
+            meter.close();
+        }
+    }
+
+    async function writeDown(clip, attempt) {
+        attempt.stopRecording = null;
+        status.textContent = messages.transcribing;
+        refresh();
+        try {
+            const samples = await toSamples(clip);
+            return hasSpeech(samples) && active === attempt ? await transcribe(samples, attempt.signal) : '';
+        } catch (error) {
+            throw new Error(error.message === '429' ? 'too_many' : 'speech_failed');
         }
     }
 

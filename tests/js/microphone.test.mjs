@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { encodeWav, hasSpeech, permissionHelp, requestMicrophone } from '../../public/js/market-voice.js';
+import { encodeWav, hasFastSpeech, hasSpeech, permissionHelp, requestMicrophone, speechEnded } from '../../public/js/market-voice.js';
 
 test('requests only audio and keeps the microphone open for the recording', async () => {
     let stopped = false;
@@ -69,4 +69,24 @@ test('writes a 16 kHz mono WAV and clips samples that are too loud', () => {
     assert.equal(view.getUint32(24, true), 16000);
     assert.equal(view.getUint32(40, true), 6);
     assert.deepEqual([44, 46, 48].map(at => view.getInt16(at, true)), [0, 32767, -32767]);
+});
+
+const levels = (...parts) => parts.flatMap(([count, level]) => Array(count).fill(level));
+
+test('recording ends after the speaker stops, not before speaking or in a short pause', () => {
+    assert.equal(speechEnded(levels([60, 0.001]), 900), false);
+    assert.equal(speechEnded(levels([10, 0], [20, 0.2], [8, 0]), 900), false);
+    assert.equal(speechEnded(levels([10, 0], [20, 0.2], [18, 0]), 900), true);
+    assert.equal(speechEnded(levels([10, 0], [20, 0.2], [18, 0]), 2000), false);
+});
+
+test('recording also ends when there is steady background noise', () => {
+    assert.equal(speechEnded(levels([10, 0.02], [20, 0.2], [18, 0.02]), 900), true);
+});
+
+test('only Chrome uses the fast browser speech service', () => {
+    assert.equal(hasFastSpeech('(Windows NT 10.0) Chrome/130 Safari/537.36', false), true);
+    assert.equal(hasFastSpeech('(Windows NT 10.0) Chrome/130 Safari/537.36', true), false);
+    assert.equal(hasFastSpeech('(iPhone; CPU iPhone OS 18) Version/18 Safari', false), false);
+    assert.equal(hasFastSpeech('(iPhone; CPU iPhone OS 18) CriOS/130 Safari', false), false);
 });

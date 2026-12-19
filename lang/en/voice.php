@@ -6,8 +6,8 @@ return [
     'prompt' => 'Hear instructions',
     'prices' => 'Hear prices',
     'stop' => 'Stop',
-    'privacy' => 'Your recording goes to Google Gemini to be written as text. Krishi Bondhu does not save it. Do not say phone numbers or other private details.',
-    'listening' => 'Listening… speak in Bangla, then tap Done.',
+    'privacy' => 'Your voice goes to Google Gemini or your browser’s speech service to be written as text. Krishi Bondhu does not save it. Do not say phone numbers or other private details.',
+    'listening' => 'Listening… speak in Bangla.',
     'retry' => 'Say one product name or one of the commands below.',
     'permission' => 'Choose Allow when your browser asks to use the microphone.',
     'denied' => 'Microphone permission was not granted.',
@@ -38,4 +38,5 @@ return [
     'silent' => 'Nothing was heard. Tap Speak and talk close to the microphone.',
     'too_many' => 'Voice is busy. Wait a minute, or type instead.',
     'speech_failed' => 'Your words could not be written down. Tap Speak and repeat, or type instead.',
+    'repeat' => 'Please say that again in Bangla.',
 ];
