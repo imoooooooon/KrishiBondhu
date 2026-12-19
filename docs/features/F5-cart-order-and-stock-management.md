@@ -330,6 +330,10 @@ signed-in smoke run, §24.6). Not yet checked in a real browser: §24.7.
 
 ### 24.3 Rules as built
 
+- **Choosing items** (added 2026-12-20, Jarif): the cart groups lines under the seller's name, with a tick box per line and
+  "Select all" per seller (`public/js/cart.js`). `checkout.show` takes the ticked lines as `items[]`; without it, the whole group.
+  Lines of another seller or cart are ignored. Only the ticked lines are ordered and leave the cart. A sold-out or hidden
+  line cannot be ticked and no longer blocks the others.
 - **Cart** (`CartService`): holds no stock; locks the cart row on every write; an add form's token adds once; PATCH sets
   an absolute quantity and, like DELETE, must send the cart version (a change from another tab is refused).
   Whole units for counted items; more than the stock or a hidden item is refused as early feedback only.
@@ -339,7 +343,7 @@ signed-in smoke run, §24.6). Not yet checked in a real browser: §24.7.
   needed-by date passed, a line under one poisha) are listed and there is no Confirm button.
 - **Confirm** (`CheckoutService::confirm`, one transaction): same token = the same order (fingerprint must match);
   a converted F2/F3 source = its existing order. Lock the cart, then the items (crops before products, each by id),
-  re-check everything on the locked rows (and, for cart orders, the same lines, quantities and prices as reviewed),
+  re-check everything on the locked rows (and, for cart orders, the reviewed lines still in the cart with the same quantities and prices),
   write the order, lines and "placed" event, subtract each quantity and add 1 to the item's version, remove the bought
   cart lines. Any difference → no order, nothing changed, back to a fresh review that names what changed.
 - **Cancel** (buyer, only while placed): item rows (same order), then the order row; each line's exact quantity goes
