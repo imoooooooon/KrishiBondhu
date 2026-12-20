@@ -51,9 +51,10 @@ Route::middleware('auth')->group(function () {
 Route::post('/preferences/locale', LocaleController::class)->name('preferences.locale');     // F24
 
 // In-site notifications and reminders (auth)
-Route::get('/notifications', PlannedController::class)->name('notifications.index');
-Route::patch('/notifications/{notification}/read', PlannedController::class)->name('notifications.read');
-Route::post('/notifications/read-all', PlannedController::class)->name('notifications.read-all');
+// The bell currently opens the existing private F10/F19 reminder center.
+Route::get('/notifications', [ReminderController::class, 'index'])->middleware('auth')->name('notifications.index');
+Route::patch('/notifications/{notification}/read', PlannedController::class)->middleware('auth')->name('notifications.read');
+Route::post('/notifications/read-all', PlannedController::class)->middleware('auth')->name('notifications.read-all');
 Route::middleware('auth')->group(function () {
     Route::get('/reminders', [ReminderController::class, 'index'])->name('reminders.index');                  // F10, F19
     Route::patch('/reminders/{reminder}/done', [ReminderController::class, 'complete'])->name('reminders.complete'); // F10, F19

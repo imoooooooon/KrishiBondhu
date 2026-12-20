@@ -68,6 +68,20 @@ class CattleAgentAccessController extends Controller
         return redirect()->route('cattle.inseminations.index', $cattle)->with('status', __('f7.revoked'));
     }
 
+    public function agentHistory(Request $request): View
+    {
+        $actor = $request->user();
+        abort_unless($actor->hasRole(Role::INSEMINATION_AGENT), 403);
+
+        $sharedCattle = CattleAgentPermission::query()->where('agent_id', $actor->id)
+            ->active()->select('cattle_id');
+        $records = InseminationRecord::query()->where('agent_id', $actor->id)
+            ->whereIn('cattle_id', $sharedCattle)->with('cattle')
+            ->orderByDesc('service_date')->orderByDesc('id')->paginate(12);
+
+        return view('insemination.agent-history', ['records' => $records]);
+    }
+
     public function workspace(Request $request): View
     {
         $actor = $request->user();
