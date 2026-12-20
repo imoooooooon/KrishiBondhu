@@ -31,6 +31,8 @@ class JobActivity extends Notification
     public function toDatabase(User $recipient): array
     {
         return [
+            // Laravel stores created_at to the second. Keep the order of rapid changes within it.
+            'sent_at' => now()->format('U.u'),
             'event' => $this->event,
             'context' => $this->context,
             'route' => $this->route,
@@ -91,6 +93,6 @@ class JobActivity extends Notification
 
                 $visible->where('data->route', '!=', 'admin.complaints.show')
                     ->orWhereIn('data->parameters[0]', $reviewable);
-            })->orderByDesc('id');
+            })->orderByDesc('data->sent_at')->orderByDesc('id');
     }
 }

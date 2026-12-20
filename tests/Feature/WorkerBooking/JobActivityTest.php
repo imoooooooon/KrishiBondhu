@@ -4,6 +4,7 @@ namespace Tests\Feature\WorkerBooking;
 
 use App\Models\Booking;
 use App\Models\User;
+use App\Notifications\JobActivity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -114,6 +115,22 @@ class JobActivityTest extends TestCase
         $confirmation = $worker->notifications()->get()->firstWhere('data.event', 'confirmed');
         $this->actingAs($worker)->patch(route('notifications.read', $confirmation), ['open' => 1])
             ->assertRedirect(route('bookings.show', $booking));
+    }
+
+    public function test_a_confirmation_appears_above_an_offer_received_in_the_same_second(): void
+    {
+        $start = now()->startOfSecond();
+        $this->travelTo($start);
+        $job = $this->job($farmer = $this->farmer());
+        $application = $this->agreedApplication($farmer, $job, $worker = $this->worker());
+        // Force the earlier alert to sort first if the implementation relies only on random UUIDs.
+        $worker->notifications()->update(['id' => 'ffffffff-ffff-4fff-bfff-ffffffffffff']);
+        $this->travelTo($start->copy()->addMilliseconds(100));
+        $this->confirm($farmer, $application)->assertSessionHasNoErrors();
+
+        $this->actingAs($worker)->get(route('notifications.index'))->assertOk()
+            ->assertSeeInOrder(['The farmer confirmed your booking.', 'The other side accepted your wage offer.']);
+        $this->assertSame('confirmed', JobActivity::inbox($worker)->first()->data['event']);
     }
 
     public function test_the_bell_previews_five_and_the_center_paginates_the_full_history(): void
