@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\WageOffer;
 use App\Models\WorkerGroup;
+use App\Services\BookingLifecycleService;
 use App\Services\WorkerBookingService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -200,6 +201,53 @@ class BookingConcurrencyTest extends TestCase
 
         $this->assertSame(0, $this->job->bookedWorkers());
         $this->assertSame(JobApplication::STATUS_AGREED, $here->fresh()->status);
+    }
+
+    public function test_both_sides_cancelling_at_the_same_moment_keeps_the_first_reason(): void
+    {
+        $application = $this->agreed(1);
+        $booking = app(WorkerBookingService::class)->confirm($this->job->farmer, $this->job, $application->id);
+
+        $this->startOtherRequest([
+            ['SELECT id FROM farm_jobs WHERE id = ? FOR UPDATE', [$this->job->id]],
+            ['UPDATE bookings SET status = ?, cancelled_by_id = ?, cancelled_at = NOW(), cancel_reason = ? WHERE id = ?',
+                ['cancelled', $this->job->farmer_id, 'The farmer was first.', $booking->id]],
+        ]);
+
+        $started = microtime(true);
+        try {
+            app(BookingLifecycleService::class)->cancel($application->applicant, $booking, 'The worker was second.');
+            $this->fail('a cancelled booking must not be cancelled again');
+        } catch (ValidationException $e) {
+            $this->assertSame('This booking was already cancelled.', $e->errors()['booking'][0]);
+        }
+        $this->assertWaited($started);
+        $this->assertSame('The farmer was first.', $booking->fresh()->cancel_reason);
+    }
+
+    public function test_units_changed_while_they_are_being_confirmed_are_not_confirmed(): void
+    {
+        $service = app(BookingLifecycleService::class);
+        $application = $this->agreed(1);
+        $booking = app(WorkerBookingService::class)->confirm($this->job->farmer, $this->job, $application->id);
+        $booking->forceFill(['wage_basis' => 'unit', 'unit_label' => 'bag', 'work_date' => FarmJob::today()])->save();
+        $service->reportCompletion($application->applicant, $booking, '20');
+
+        // The worker corrects 20 to 200 in the same moment as the farmer confirms the 20 on their page.
+        $this->startOtherRequest([
+            ['SELECT id FROM farm_jobs WHERE id = ? FOR UPDATE', [$this->job->id]],
+            ['UPDATE bookings SET units_completed = 200 WHERE id = ?', [$booking->id]],
+        ]);
+
+        $started = microtime(true);
+        try {
+            $service->confirmCompletion($this->job->farmer, $booking, '20');
+            $this->fail('a number the farmer never saw must not be confirmed');
+        } catch (ValidationException $e) {
+            $this->assertSame('The number of units was changed. Check it and confirm again.', $e->errors()['booking'][0]);
+        }
+        $this->assertWaited($started);
+        $this->assertNull($booking->fresh()->final_wage);
     }
 
     private function user(string $role): User

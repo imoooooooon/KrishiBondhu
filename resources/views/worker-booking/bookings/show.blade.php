@@ -1,18 +1,36 @@
 {{--
-    One confirmed booking (route bookings.show). F21. Controller: BookingController@show.
+    One booking (route bookings.show). F21. Controller: BookingController@show.
     Shows the COPY of the agreed terms made at confirmation, so it never changes when the job is edited later.
-    F22 complaints can quote the reference (BK-<id>).
+    F22 complaints can quote the reference (BK-<id>). What can be done next (cancel, finish) is in _next-step.
 --}}
 <x-layouts.app :title="$booking->reference()" narrow>
     <x-slot:head><link rel="stylesheet" href="{{ asset('css/farm-jobs.css') }}"></x-slot:head>
 
     <x-ui.page-header :title="$booking->job->title" :eyebrow="$booking->reference()" class="job-text">
         <x-slot:breadcrumbs><a href="{{ route('bookings.index') }}">{{ __('My bookings') }}</a></x-slot:breadcrumbs>
-        <x-slot:actions><x-ui.badge tone="success" icon="circle-check">{{ __('Confirmed') }}</x-ui.badge></x-slot:actions>
+        <x-slot:actions><x-ui.badge :tone="$booking->statusTone()">{{ $booking->statusLabel() }}</x-ui.badge></x-slot:actions>
     </x-ui.page-header>
 
+    @include('worker-booking._errors')
+
     <div class="stack stack-lg">
-        <x-ui.card class="stack booking-agreed">
+        @if ($booking->isCancelled())
+            <x-ui.alert tone="warning" :title="__('This booking was cancelled')">
+                <p>{{ __('By :name on :date.', ['name' => $booking->canceller->name, 'date' => $booking->cancelled_at->timezone(\App\Models\FarmJob::TIMEZONE)->translatedFormat('j F Y, g:i a')]) }}</p>
+                <p class="job-text job-text--lines"><strong>{{ __('Reason') }}:</strong> {{ $booking->cancel_reason }}</p>
+            </x-ui.alert>
+        @elseif ($booking->isCompleted())
+            <x-ui.card class="stack booking-agreed">
+                <x-slot:title>{{ __('Final wage') }}</x-slot:title>
+                <p class="booking-amount"><x-ui.price :amount="$booking->final_wage" :decimals="2" /></p>
+                @if ($booking->needsUnits())
+                    <p>{{ __('For :units', ['units' => $booking->unitsLabel()]) }}</p>
+                @endif
+                <p class="t-callout t-muted">{{ __('Both sides confirmed on :date that the work is finished. Pay the wage directly: this website does not pay it.', ['date' => $booking->completed_at->timezone(\App\Models\FarmJob::TIMEZONE)->translatedFormat('j F Y')]) }}</p>
+            </x-ui.card>
+        @endif
+
+        <x-ui.card @class(['stack', 'booking-agreed' => ! $booking->isCancelled() && ! $booking->isCompleted()])>
             <x-slot:title>{{ __('Agreed wage') }}</x-slot:title>
             <p class="booking-amount"><x-ui.price :amount="$booking->wage_amount" :decimals="2" /></p>
             <p>{{ $booking->termsLabel() }}</p>
@@ -46,6 +64,8 @@
             </ul>
         </x-ui.card>
 
+        @include('worker-booking.bookings._next-step')
+
         <div class="cluster">
             @if ($viewer->id === $booking->farmer_id)
                 <x-ui.button size="md" variant="secondary" :href="route('farmer.jobs.applications.show', [$booking->job, $booking->application])">{{ __('Negotiation history') }}</x-ui.button>
@@ -56,4 +76,6 @@
             <x-ui.button size="md" variant="tertiary" icon="flag" :href="route('complaints.create', ['booking' => $booking->id])">{{ __('Report a problem') }}</x-ui.button>
         </div>
     </div>
+
+    <x-slot:scripts><script src="{{ asset('js/farm-jobs.js') }}" defer></script></x-slot:scripts>
 </x-layouts.app>

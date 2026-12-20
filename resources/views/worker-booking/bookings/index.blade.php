@@ -15,7 +15,7 @@
                 @foreach ($bookings as $booking)
                     <x-ui.list-row icon="badge-check" :href="route('bookings.show', $booking)" :title="$booking->job->title"
                         :subtitle="$booking->reference().' · '.$booking->work_date->translatedFormat('j M Y').' · '.trans_choice('{1} :count worker|[2,*] :count workers', $booking->headcount, ['count' => $booking->headcount])">
-                        <x-ui.badge tone="success">{{ __('Confirmed') }}</x-ui.badge>
+                        <x-ui.badge :tone="$booking->statusTone()">{{ $booking->statusLabel() }}</x-ui.badge>
                     </x-ui.list-row>
                 @endforeach
             </div>
