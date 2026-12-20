@@ -125,9 +125,9 @@ File: `routes/modules/account.php` · 25 routes
 | `GET` | `/login` | `login` | Supporting (not a feature) | Guest |
 | `POST` | `/login` | `login.store` | Supporting (not a feature) | Guest |
 | `POST` | `/logout` | `logout` | Supporting | Auth |
-| `GET` | `/notifications` | `notifications.index` | Supporting (F5, F10, F19 status updates) | Auth |
-| `POST` | `/notifications/read-all` | `notifications.read-all` | Supporting (F5, F10, F19 status updates) | Auth |
-| `PATCH` | `/notifications/{notification}/read` | `notifications.read` | Supporting (F5, F10, F19 status updates) | Auth |
+| `GET` | `/notifications` | `notifications.index` | F21/F22 alerts with F10/F19 reminders | Auth |
+| `POST` | `/notifications/read-all` | `notifications.read-all` | F21/F22 alerts, recipient only | Auth |
+| `PATCH` | `/notifications/{notification}/read` | `notifications.read` | F21/F22 alerts, recipient only | Auth |
 | `POST` | `/preferences/locale` | `preferences.locale` | F24 | Public |
 | `GET` | `/register` | `register` | Supporting (not a feature) | Guest |
 | `POST` | `/register` | `register.store` | Supporting (not a feature) | Guest |

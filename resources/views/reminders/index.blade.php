@@ -1,15 +1,29 @@
-<x-layouts.app :title="__('Follow-up Reminders')">
+<x-layouts.app :title="$updates ? __('Notifications') : __('Follow-up Reminders')">
     <div class="container">
-        <x-ui.page-header :title="__('Follow-up Reminders')" :subtitle="__('Upcoming and completed checkup, calving and treatment follow-up dates.')">
-            <x-slot:breadcrumbs><a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a></x-slot:breadcrumbs>
-            <x-slot:actions>
-                @can('viewAny', \App\Models\TreatmentRecord::class)
-                    <x-ui.button size="md" variant="secondary" icon="arrow-left" :href="route('treatments.index')">{{ __('Back to Treatment History') }}</x-ui.button>
-                @else
-                    <x-ui.button size="md" variant="secondary" icon="arrow-left" :href="route('dashboard')">{{ __('Dashboard') }}</x-ui.button>
-                @endcan
-            </x-slot:actions>
-        </x-ui.page-header>
+        @if ($updates)
+            <x-ui.page-header :title="__('Notifications')" :subtitle="__('job_activity.title')">
+                <x-slot:actions>
+                    <x-ui.button size="md" variant="secondary" :href="route('reminders.index')">{{ __('Follow-up Reminders') }}</x-ui.button>
+                    @if ($updates->total())
+                        @include('notifications._read-all')
+                    @endif
+                </x-slot:actions>
+            </x-ui.page-header>
+            @include('notifications._items', ['preview' => false])
+            {{ $updates->links('partials.pagination') }}
+            <h2 class="t-title-2 mt-8 mb-4">{{ __('Follow-up Reminders') }}</h2>
+        @else
+            <x-ui.page-header :title="__('Follow-up Reminders')" :subtitle="__('Upcoming and completed checkup, calving and treatment follow-up dates.')">
+                <x-slot:breadcrumbs><a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a></x-slot:breadcrumbs>
+                <x-slot:actions>
+                    @can('viewAny', \App\Models\TreatmentRecord::class)
+                        <x-ui.button size="md" variant="secondary" icon="arrow-left" :href="route('treatments.index')">{{ __('Back to Treatment History') }}</x-ui.button>
+                    @else
+                        <x-ui.button size="md" variant="secondary" icon="arrow-left" :href="route('dashboard')">{{ __('Dashboard') }}</x-ui.button>
+                    @endcan
+                </x-slot:actions>
+            </x-ui.page-header>
+        @endif
 
         @if (session('status'))
             <x-ui.alert tone="success" role="status" class="mb-4">{{ session('status') }}</x-ui.alert>
@@ -63,7 +77,7 @@
                     </x-ui.card>
                 @endforeach
             </div>
-            <div class="mt-4">{{ $reminders->links() }}</div>
+            <div class="mt-4">{{ $reminders->links('partials.pagination') }}</div>
         @endif
     </div>
 </x-layouts.app>

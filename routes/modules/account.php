@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlannedController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\ReminderController;
@@ -51,10 +52,10 @@ Route::middleware('auth')->group(function () {
 Route::post('/preferences/locale', LocaleController::class)->name('preferences.locale');     // F24
 
 // In-site notifications and reminders (auth)
-// The bell currently opens the existing private F10/F19 reminder center.
+// Keep F10/F19 reminders in the notification center alongside job activity.
 Route::get('/notifications', [ReminderController::class, 'index'])->middleware('auth')->name('notifications.index');
-Route::patch('/notifications/{notification}/read', PlannedController::class)->middleware('auth')->name('notifications.read');
-Route::post('/notifications/read-all', PlannedController::class)->middleware('auth')->name('notifications.read-all');
+Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->middleware('auth')->name('notifications.read');
+Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->middleware('auth')->name('notifications.read-all');
 Route::middleware('auth')->group(function () {
     Route::get('/reminders', [ReminderController::class, 'index'])->name('reminders.index');                  // F10, F19
     Route::patch('/reminders/{reminder}/done', [ReminderController::class, 'complete'])->name('reminders.complete'); // F10, F19

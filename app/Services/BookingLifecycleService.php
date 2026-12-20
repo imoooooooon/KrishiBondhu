@@ -8,6 +8,7 @@ use App\Models\JobApplication;
 use App\Models\JobApplicationWorker;
 use App\Models\User;
 use App\Models\WageOffer;
+use App\Notifications\JobActivity;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +49,7 @@ class BookingLifecycleService
                 'ended_at' => now(),
             ])->save();
             JobApplicationWorker::query()->where('job_application_id', $application->id)->update(['active_slot' => null]);
+            JobActivity::booking($locked, $actor, 'cancelled');
         });
     }
 
@@ -74,6 +76,7 @@ class BookingLifecycleService
                 'completion_reported_at' => now(),
                 'units_completed' => $locked->needsUnits() ? $units : null,
             ])->save();
+            JobActivity::booking($locked, $actor, 'reported');
         });
     }
 
@@ -100,6 +103,7 @@ class BookingLifecycleService
                 'final_wage' => WageOffer::finalTotal((string) $locked->wage_amount, $locked->wage_basis, $locked->task_scope,
                     $locked->headcount, $locked->units_completed),
             ])->save();
+            JobActivity::booking($locked, $actor, 'completed');
         });
     }
 
