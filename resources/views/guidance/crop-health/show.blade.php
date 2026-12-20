@@ -152,7 +152,7 @@
                     <div><dt>{{ __('Describe what you see') }}</dt><dd class="crop-health-text crop-health-text--lines">{{ $record->description }}</dd></div>
                 </dl>
                 <figure class="crop-health-photo">
-                    <img src="{{ $record->photoUrl() }}" alt="{{ __('The crop photo you added') }}" loading="lazy">
+                    <x-ui.large-photo :src="$record->photoUrl()" :alt="__('The crop photo you added')" loading="lazy" />
                     <figcaption class="t-caption t-muted">{{ __('Your photo. Only you can see it.') }}</figcaption>
                 </figure>
             </x-ui.card>

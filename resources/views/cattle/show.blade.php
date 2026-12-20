@@ -50,8 +50,8 @@
 
         <div class="cattle-layout">
             <figure class="cattle-photo">
-                <img src="{{ $cattle->photoUrl('display') }}" width="{{ $cattle->photo_width }}" height="{{ $cattle->photo_height }}"
-                    alt="{{ __('Photo of :name', ['name' => $cattle->title()]) }}">
+                <x-ui.large-photo :src="$cattle->photoUrl('display')" :small-src="$cattle->photoUrl('thumb')" :width="$cattle->photo_width" :height="$cattle->photo_height"
+                    :alt="__('Photo of :name', ['name' => $cattle->title()])" />
             </figure>
 
             <div class="stack">
