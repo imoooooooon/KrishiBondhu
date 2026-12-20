@@ -60,14 +60,14 @@ class NegotiationDemoSeeder extends Seeder
             $potato = $this->lot($listings, $karim, 1, 'Potato%', 'potato_pile', [
                 'crop_name' => 'Potato — Cardinal (red)', 'quality_grade' => 'sorted', 'quantity' => '400', 'unit_code' => 'kg',
                 'price_per_unit' => '40', 'bulk_min_quantity' => '50', 'bulk_min_unit_price' => '32',
-                'harvest_date' => $today->copy()->subDays(5)->toDateString(), 'public_area' => 'Kalai, Joypurhat',
+                'harvest_date' => $today->copy()->subDays(5)->toDateString(), 'district' => 'Joypurhat', 'public_area' => 'Kalai, Joypurhat',
                 'quality_description' => 'Red-skinned Cardinal, sorted by size. Dry and cured, no cuts.',
                 'delivery_notes' => 'Bulk buyers: I can load a truck at Kalai bazaar.',
             ], ['pickup', 'farmer_arranged']);
             $onion = $this->lot($listings, $salma, 2, 'Red onion%', 'onion_pile', [
                 'crop_name' => 'Red onion — Taherpuri', 'quality_grade' => 'mixed', 'quantity' => '900', 'unit_code' => 'kg',
                 'price_per_unit' => '58', 'bulk_min_quantity' => '100', 'bulk_min_unit_price' => '50',
-                'harvest_date' => $today->copy()->subDays(9)->toDateString(), 'public_area' => 'Shibganj, Bogura',
+                'harvest_date' => $today->copy()->subDays(9)->toDateString(), 'district' => 'Bogura', 'public_area' => 'Shibganj, Bogura',
                 'quality_description' => 'Mixed sizes, dried for three weeks. Packed in 40 kg net bags.',
                 'delivery_notes' => null,
             ], ['pickup', 'buyer_arranged']);

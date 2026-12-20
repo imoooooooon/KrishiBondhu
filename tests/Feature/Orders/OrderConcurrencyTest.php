@@ -55,6 +55,7 @@ class OrderConcurrencyTest extends TestCase
         $orders = Order::query()->whereIn('buyer_id', $ids)->pluck('id');
         DB::table('order_status_events')->whereIn('order_id', $orders)->delete();
         DB::table('order_items')->whereIn('order_id', $orders)->delete();
+        DB::table('delivery_arrangements')->whereIn('order_id', $orders)->delete();
         DB::table('orders')->whereIn('id', $orders)->delete();
         $offers = PriceOffer::query()->whereIn('buyer_id', $ids)->pluck('id');
         DB::table('price_offers')->whereIn('id', $offers)->update(['accepted_event_id' => null, 'agreed_unit_price' => null, 'agreed_at' => null, 'status' => 'declined', 'open_slot' => null, 'closed_at' => now()]);

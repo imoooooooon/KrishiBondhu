@@ -61,12 +61,12 @@ class OrderDemoSeeder extends Seeder
         try {
             $potato = $this->crop($listings, $karim, 1, [
                 'crop_name' => 'Potato — Diamant (12.5 kg lot)', 'quality_grade' => 'unspecified', 'quantity' => '12.5', 'unit_code' => 'kg',
-                'price_per_unit' => '40', 'harvest_date' => $today->copy()->subDays(3)->toDateString(), 'public_area' => 'Kalai, Joypurhat',
+                'price_per_unit' => '40', 'harvest_date' => $today->copy()->subDays(3)->toDateString(), 'district' => 'Joypurhat', 'public_area' => 'Kalai, Joypurhat',
                 'quality_description' => 'A small lot of medium Diamant potatoes, dry and clean.', 'delivery_notes' => null,
             ]);
             $tomato = $this->crop($listings, $salma, 2, [
                 'crop_name' => 'Tomato — local (F5 demo)', 'quality_grade' => 'mixed', 'quantity' => '200', 'unit_code' => 'kg',
-                'price_per_unit' => '45', 'harvest_date' => $today->copy()->subDays(2)->toDateString(), 'public_area' => 'Shibganj, Bogura',
+                'price_per_unit' => '45', 'harvest_date' => $today->copy()->subDays(2)->toDateString(), 'district' => 'Bogura', 'public_area' => 'Shibganj, Bogura',
                 'quality_description' => 'Firm red tomatoes, mixed sizes, packed in crates.', 'delivery_notes' => null,
             ]);
             $gypsum = $this->product($products, $mitu, 3);
@@ -123,7 +123,7 @@ class OrderDemoSeeder extends Seeder
         [$product] = $products->create($seller, [
             'name' => 'Gypsum fertilizer (F5 demo)', 'brand' => null, 'category' => 'fertilizer', 'unit_code' => 'bag',
             'description' => 'Agricultural gypsum in 25 kg bags, for sulphur and calcium. A small stock for the order demo.',
-            'public_area' => 'Sherpur, Bogura', 'delivery_notes' => null, 'unit_price' => '600', 'stock_quantity' => '5',
+            'district' => 'Bogura', 'public_area' => 'Sherpur, Bogura', 'delivery_notes' => null, 'unit_price' => '600', 'stock_quantity' => '5',
             'bulk_min_quantity' => null, 'bulk_min_unit_price' => null,
         ], ['pickup', 'seller_arranged'], $this->token($n));
 
@@ -144,7 +144,7 @@ class OrderDemoSeeder extends Seeder
         try {
             $carts->add($buyer, $item->fresh(), $quantity, $this->token(100 + $n));
             $group = ($item instanceof CropListing ? Order::CATALOG_CROP : Order::CATALOG_SUPPLY).'-'.$item->offerOwnerId();
-            $review = $checkout->reviewCartGroup($buyer, $group);
+            $review = $checkout->reviewCartGroup($buyer, $group, 'pickup');
             $review['token'] = $this->token($n);
             [$order] = $checkout->confirm($buyer, $review['token'], $review);
             if ($after) {

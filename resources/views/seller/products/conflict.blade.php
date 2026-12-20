@@ -11,6 +11,7 @@
         'brand' => __('Brand'),
         'category' => __('Category'),
         'description' => __('Description'),
+        'district' => __('District'),
         'public_area' => __('Area'),
         'delivery_options' => __('Delivery options'),
         'delivery_notes' => __('Delivery notes'),
@@ -24,6 +25,7 @@
     $display = function (string $key, mixed $value) {
         return match ($key) {
             'category' => \App\Models\AgriculturalProduct::categoryLabels()[$value] ?? (is_scalar($value) ? (string) $value : ''),
+            'district' => \App\Services\Districts::label(is_string($value) ? $value : ''),
             'unit_code' => \App\Models\AgriculturalProduct::unitLabels()[$value] ?? (is_scalar($value) ? (string) $value : ''),
             'accepts_bulk_offers' => (string) $value === '1' ? __('Yes') : __('No'),
             'delivery_options' => collect((array) $value)->map(fn ($code) => \App\Models\AgriculturalProduct::deliveryLabels()[$code] ?? $code)->implode(', '),

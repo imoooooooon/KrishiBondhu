@@ -274,6 +274,7 @@ All limits below are proposed product defaults. Keep shared values in an F1 conf
 | `unit_code` | Required allowlist: `kg`, `tonne`, `piece`; piece requires an integer quantity | `VARCHAR(10)`; localized label, stable code |
 | `price_per_unit` | Required, positive plain decimal, max 1,000,000 BDT; up to 2 fractional digits | `DECIMAL(10,2)`; display using `x-ui.price` plus localized “per unit” |
 | `public_area` | Required, 2–120 characters; approximate upazila/district description, not an exact address | `VARCHAR(120)`; e.g. “Shibganj, Bogura”; not geocoded |
+| `district` | Required since F4 (one of the 64 districts); decides the delivery rate | `VARCHAR(30)` nullable; empty only on listings from before F4 whose area names no district |
 | `delivery_options[]` | Required, 1–4 distinct allowed codes; reject unknown codes | Child rows, not comma-separated text |
 | `delivery_notes` | Optional, max 300 characters; instructions/limitations, not a guaranteed fee | Nullable `VARCHAR(300)`; escaped plain text |
 | `photos[]` | Effective final total 1–5; each ≤5 MiB; JPEG or PNG by validated content and allowed extension; decode must succeed | Private generated files, metadata rows; limits detailed in §14 |

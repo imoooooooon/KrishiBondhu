@@ -35,11 +35,11 @@
     @endif
 </fieldset>
 
-<x-ui.select name="market_id" :label="__('Market')" :options="$markets" :placeholder="__('Choose a market')" required
+<x-ui.select name="market_id" :label="__('Market')" :options="$markets" :keywords="$marketWords" :placeholder="__('Choose a market')" required
     :hint="__('The market where you saw this price.')" />
 
 <div class="grid-2">
-    <x-ui.select name="item_code" :label="__('Product')" :options="\App\Models\MarketPrice::itemOptions()" :placeholder="__('Choose a product')" required
+    <x-ui.select name="item_code" :label="__('Product')" :options="\App\Models\MarketPrice::itemOptions()" :keywords="\App\Models\MarketPrice::itemSearchWords()" :placeholder="__('Choose a product')" required
         :hint="__('Crops, vegetables, fish, meat, poultry, eggs, milk or oil. The unit is shown next to each product.')" />
 
     <fieldset class="fieldset" id="field-price_type" tabindex="-1">

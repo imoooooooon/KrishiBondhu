@@ -14,7 +14,11 @@
             </x-slot:actions>
         </x-ui.page-header>
 
-        @if ($applications->isEmpty())
+        @include('worker-booking._your-turn-filter', ['route' => 'worker.applications.index'])
+
+        @if ($applications->isEmpty() && $yourTurn)
+            <x-ui.empty-state icon="bell" :title="__('Nothing is waiting for your answer')" :description="__('When a farmer makes a counteroffer, it appears here.')" />
+        @elseif ($applications->isEmpty())
             <x-ui.empty-state icon="briefcase" :title="__('You have not applied for a job yet')" :description="__('Find a job and apply from its details page.')">
                 <x-ui.button size="md" icon="search" :href="route('jobs.index')">{{ __('Find jobs') }}</x-ui.button>
             </x-ui.empty-state>

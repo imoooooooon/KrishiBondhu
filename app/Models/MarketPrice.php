@@ -52,6 +52,24 @@ class MarketPrice extends Model
         'oil_mustard' => ['oil', 'litre'], 'oil_soybean' => ['oil', 'litre'],
     ];
 
+    /** Common ways to type each product's Bangla name in English letters. Only used to search the product list. */
+    public const ITEM_SPELLINGS = [
+        'rice_coarse' => 'mota chal chaul', 'rice_medium' => 'majhari chal chaul', 'rice_fine' => 'shoru soru chikon chal chaul',
+        'wheat' => 'gom', 'maize' => 'bhutta vutta corn', 'lentil' => 'moshur mosur dal daal',
+        'potato' => 'alu aloo', 'onion' => 'peyaj piyaj peaj piaj', 'garlic' => 'roshun rosun',
+        'ginger' => 'ada', 'green_chilli' => 'kacha kancha morich marich', 'tomato' => 'tometo',
+        'brinjal' => 'begun eggplant', 'pumpkin' => 'mishti misti kumra', 'cucumber' => 'shosha sosha',
+        'cauliflower' => 'fulkopi phulkopi ful kopi', 'cabbage' => 'badhakopi bandhakopi patakopi badha kopi',
+        'fish_rui' => 'ruhi mach', 'fish_katla' => 'katol mach', 'fish_pangas' => 'pangash mach',
+        'fish_tilapia' => 'telapia mach', 'fish_hilsa' => 'ilish elish mach', 'fish_prawn' => 'golda chingri mach shrimp',
+        'beef' => 'gorur goru mangsho mangso', 'mutton' => 'khasir khashir khasi mangsho mangso',
+        'chicken_broiler' => 'murgi boiler', 'chicken_sonali' => 'shonali murgi',
+        'chicken_deshi' => 'desi murgi', 'duck' => 'hash hans',
+        'egg_chicken' => 'murgir dim', 'egg_duck' => 'hasher dim',
+        'milk_cow' => 'gorur dudh dud',
+        'oil_mustard' => 'shorishar sorisar shorisha sorisha tel', 'oil_soybean' => 'soyabin soyabean tel',
+    ];
+
     public const GROUPS = ['grain', 'vegetable', 'fish', 'meat', 'poultry', 'egg', 'dairy', 'oil'];
 
     /** Groups whose price changes during the day, possibly several times. All others have one price per day. */
@@ -162,44 +180,44 @@ class MarketPrice extends Model
         return in_array(self::ITEMS[$itemCode ?? ''][0] ?? null, self::INTRADAY_GROUPS, true);
     }
 
-    /** @return array<string, string> code => item name, in the page language */
-    public static function itemNames(): array
+    /** @return array<string, string> code => item name, in the page language or the given one */
+    public static function itemNames(?string $locale = null): array
     {
         return [
-            'rice_coarse' => __('Rice (coarse)'),
-            'rice_medium' => __('Rice (medium)'),
-            'rice_fine' => __('Rice (fine)'),
-            'wheat' => __('Wheat'),
-            'maize' => __('Maize'),
-            'lentil' => __('Lentil (masur)'),
-            'potato' => __('Potato'),
-            'onion' => __('Onion'),
-            'garlic' => __('Garlic'),
-            'ginger' => __('Ginger'),
-            'green_chilli' => __('Green chilli'),
-            'tomato' => __('Tomato'),
-            'brinjal' => __('Brinjal'),
-            'pumpkin' => __('Pumpkin'),
-            'cucumber' => __('Cucumber'),
-            'cauliflower' => __('Cauliflower'),
-            'cabbage' => __('Cabbage'),
-            'fish_rui' => __('Rui (fish)'),
-            'fish_katla' => __('Katla (fish)'),
-            'fish_pangas' => __('Pangas (fish)'),
-            'fish_tilapia' => __('Tilapia (fish)'),
-            'fish_hilsa' => __('Hilsa (fish)'),
-            'fish_prawn' => __('Galda prawn'),
-            'beef' => __('Beef'),
-            'mutton' => __('Mutton (goat)'),
-            'chicken_broiler' => __('Chicken (broiler)'),
-            'chicken_sonali' => __('Chicken (sonali)'),
-            'chicken_deshi' => __('Chicken (deshi)'),
-            'duck' => __('Duck'),
-            'egg_chicken' => __('Chicken eggs'),
-            'egg_duck' => __('Duck eggs'),
-            'milk_cow' => __('Cow milk'),
-            'oil_mustard' => __('Mustard oil'),
-            'oil_soybean' => __('Soybean oil'),
+            'rice_coarse' => __('Rice (coarse)', [], $locale),
+            'rice_medium' => __('Rice (medium)', [], $locale),
+            'rice_fine' => __('Rice (fine)', [], $locale),
+            'wheat' => __('Wheat', [], $locale),
+            'maize' => __('Maize', [], $locale),
+            'lentil' => __('Lentil (masur)', [], $locale),
+            'potato' => __('Potato', [], $locale),
+            'onion' => __('Onion', [], $locale),
+            'garlic' => __('Garlic', [], $locale),
+            'ginger' => __('Ginger', [], $locale),
+            'green_chilli' => __('Green chilli', [], $locale),
+            'tomato' => __('Tomato', [], $locale),
+            'brinjal' => __('Brinjal', [], $locale),
+            'pumpkin' => __('Pumpkin', [], $locale),
+            'cucumber' => __('Cucumber', [], $locale),
+            'cauliflower' => __('Cauliflower', [], $locale),
+            'cabbage' => __('Cabbage', [], $locale),
+            'fish_rui' => __('Rui (fish)', [], $locale),
+            'fish_katla' => __('Katla (fish)', [], $locale),
+            'fish_pangas' => __('Pangas (fish)', [], $locale),
+            'fish_tilapia' => __('Tilapia (fish)', [], $locale),
+            'fish_hilsa' => __('Hilsa (fish)', [], $locale),
+            'fish_prawn' => __('Galda prawn', [], $locale),
+            'beef' => __('Beef', [], $locale),
+            'mutton' => __('Mutton (goat)', [], $locale),
+            'chicken_broiler' => __('Chicken (broiler)', [], $locale),
+            'chicken_sonali' => __('Chicken (sonali)', [], $locale),
+            'chicken_deshi' => __('Chicken (deshi)', [], $locale),
+            'duck' => __('Duck', [], $locale),
+            'egg_chicken' => __('Chicken eggs', [], $locale),
+            'egg_duck' => __('Duck eggs', [], $locale),
+            'milk_cow' => __('Cow milk', [], $locale),
+            'oil_mustard' => __('Mustard oil', [], $locale),
+            'oil_soybean' => __('Soybean oil', [], $locale),
         ];
     }
 
@@ -215,6 +233,22 @@ class MarketPrice extends Model
 
         return collect(self::ITEMS)
             ->mapWithKeys(fn (array $meta, string $code) => [$code => __(':item (per :unit)', ['item' => $names[$code], 'unit' => self::unitName($meta[1])])])
+            ->all();
+    }
+
+    /**
+     * code => the words that find this product when someone types in the select box: its English and Bangla names,
+     * and Bangla typed in English letters. The same words work whatever the page language is.
+     *
+     * @return array<string, string>
+     */
+    public static function itemSearchWords(): array
+    {
+        $english = self::itemNames('en');
+        $bangla = self::itemNames('bn');
+
+        return collect(self::ITEM_SPELLINGS)
+            ->map(fn (string $spellings, string $code) => $english[$code].' '.$bangla[$code].' '.$spellings)
             ->all();
     }
 

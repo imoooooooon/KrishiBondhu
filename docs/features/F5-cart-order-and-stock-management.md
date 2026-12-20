@@ -53,6 +53,9 @@ F2 selection and F3 acceptance do not consume stock. A buyer's bid, rejected off
 
 Link **Add to cart** from both item detail pages, **Cart** from the existing authenticated navigation, **My purchases** from the buyer area, and **Orders received** from farmer/seller dashboards. Put **Review order** directly on the F2 winning award and F3 accepted agreement for the purchaser. After conversion that link becomes **View order**, including after cancellation. Never make a buyer locate the original item again to find their order.
 
+**Contact details** (added by F4, 2026-12-20): on the order page the buyer and the seller see each other's name and phone, and the
+seller the delivery address, until the order is cancelled. See the [F4 spec](F4-delivery-and-cost-calculation.md), D9 and D10.
+
 ## 6. Route and navigation contract
 
 The handoff identifies `cart.items.store` as an existing planned route. It does not give the complete F5 route registry. Start with `php artisan route:list`, `routes/modules/`, F25 §5 and `docs/IA.md` §5. Keep existing route names, verbs, parameters and URLs. The paths below are **fallback proposals** for missing capabilities. Bind either a concrete catalog item or a known source type with an allowlisted resolver.
@@ -310,7 +313,7 @@ signed-in smoke run, §24.6). Not yet checked in a real browser: §24.7.
   the farmer area (Farmer role), farm-supply orders in the seller area (Seller role); other roles 403, other sellers 404.
 - **Sources:** F2 `bulk_request_awards` (key `bulk_request_id`; buyer = the request's buyer, seller = the bid's farmer,
   lot = the bid's listing); F3 `price_offers` with status `agreed`, read through `NegotiationService::acceptedForOrder`.
-- **F4, F26:** not built. Only the goods subtotal is shown; no delivery fee, payable total, payment or refund state.
+- **F4, F26:** not built when F5 was (F4 was added later, see §24.7). Only the goods subtotal is shown; no delivery fee, payable total, payment or refund state.
 
 ### 24.2 Schema (migration `2026_12_05_100000_create_cart_and_order_tables`)
 
@@ -327,6 +330,14 @@ signed-in smoke run, §24.6). Not yet checked in a real browser: §24.7.
 
 ### 24.3 Rules as built
 
+- **Choosing items** (added 2026-12-20, Jarif): the cart groups lines under the seller's name, with a tick box per line and
+  "Select all" per seller (`public/js/cart.js`). `checkout.show` takes the ticked lines as `items[]`; without it, the whole group.
+  Lines of another seller or cart are ignored. Only the ticked lines are ordered and leave the cart. A sold-out or hidden
+  line cannot be ticked and no longer blocks the others.
+- **Cart icon** (added 2026-12-20, Jarif): for a signed-in account the header icon (`cart/_icon`, also on phones) shows how many
+  different items are in the cart, and shows a small window with the newest 4 and their photos while the
+  cursor is on it, or after one tap on a phone; a mouse click goes to the cart (`cart.show?preview=1`,
+  `public/js/cart-preview.js`). Without JavaScript it is a link. A hidden item shows an icon: its photo is private.
 - **Cart** (`CartService`): holds no stock; locks the cart row on every write; an add form's token adds once; PATCH sets
   an absolute quantity and, like DELETE, must send the cart version (a change from another tab is refused).
   Whole units for counted items; more than the stock or a hidden item is refused as early feedback only.
@@ -336,7 +347,7 @@ signed-in smoke run, §24.6). Not yet checked in a real browser: §24.7.
   needed-by date passed, a line under one poisha) are listed and there is no Confirm button.
 - **Confirm** (`CheckoutService::confirm`, one transaction): same token = the same order (fingerprint must match);
   a converted F2/F3 source = its existing order. Lock the cart, then the items (crops before products, each by id),
-  re-check everything on the locked rows (and, for cart orders, the same lines, quantities and prices as reviewed),
+  re-check everything on the locked rows (and, for cart orders, the reviewed lines still in the cart with the same quantities and prices),
   write the order, lines and "placed" event, subtract each quantity and add 1 to the item's version, remove the bought
   cart lines. Any difference → no order, nothing changed, back to a fresh review that names what changed.
 - **Cancel** (buyer, only while placed): item rows (same order), then the order row; each line's exact quantity goes
@@ -395,5 +406,5 @@ Nasrin). Details: [demo-assets.md](../demo-assets.md#f5-demo-orders). On this co
 - Bangla strings (133 new) are drafts for a fluent reader.
 - Jarif to be told: F5 uses F4's `checkout.*` routes for the goods review, and changes F25 files
   (`AgriculturalProductService` calls the order stock guard, `ShopController`, `shop/show`, `ShopBrowseTest`).
-- F4 must add delivery choice and costs to `checkout.show` and store an explicit reviewed quote; F26 needs a payable
-  total from F4 first. Neither may change a confirmed order's goods prices.
+- **Done by F4** (2026-12-19, [F4 spec](F4-delivery-and-cost-calculation.md)): delivery choice and costs on `checkout.show`,
+  saved with the order in `delivery_arrangements`. F26 uses that total. Neither may change a confirmed order's goods prices.

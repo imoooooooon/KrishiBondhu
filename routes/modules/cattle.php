@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\BreedingCheckController;
+use App\Http\Controllers\CattleAgentAccessController;
 use App\Http\Controllers\CattleController;
 use App\Http\Controllers\CattleHealthEntryController;
 use App\Http\Controllers\CattlePhotoController;
+use App\Http\Controllers\InseminationCorrectionController;
+use App\Http\Controllers\InseminationCreateController;
 use App\Http\Controllers\LineageController;
 use App\Http\Controllers\PlannedController;
 use Illuminate\Support\Facades\Route;
@@ -39,19 +42,30 @@ Route::middleware('auth')->group(function () {
 });
 
 // Farmer shares a cow with an insemination agent — F7
-Route::post('/cattle/{cattle}/agents', PlannedController::class)->name('cattle.agents.store');
-Route::delete('/cattle/{cattle}/agents/{agent}', PlannedController::class)->name('cattle.agents.destroy');
+Route::middleware('auth')->group(function () {
+    Route::post('/cattle/{cattle}/agents', [CattleAgentAccessController::class, 'store'])->middleware('throttle:30,1,cattle-agent')->name('cattle.agents.store');
+    Route::delete('/cattle/{cattle}/agents/{agent}', [CattleAgentAccessController::class, 'destroy'])->middleware('throttle:30,1,cattle-agent')->name('cattle.agents.destroy');
+    Route::get('/cattle/{cattle}/inseminations', [CattleAgentAccessController::class, 'history'])->name('cattle.inseminations.index');
+});
 
 // Insemination service records (history kept; no delete) — F7
-Route::resource('cattle.inseminations', PlannedController::class)->shallow()->except(['destroy']);
+Route::middleware('auth')->group(function () {
+    Route::get('/cattle/{cattle}/inseminations/create', [InseminationCreateController::class, 'create'])->name('cattle.inseminations.create');
+    Route::post('/cattle/{cattle}/inseminations', [InseminationCreateController::class, 'store'])->middleware('throttle:30,1,insemination-create')->name('cattle.inseminations.store');
+});
+Route::middleware('auth')->group(function () {
+    Route::get('/inseminations/{insemination}', [InseminationCorrectionController::class, 'show'])->name('inseminations.show');
+    Route::get('/inseminations/{insemination}/edit', [InseminationCorrectionController::class, 'edit'])->name('inseminations.edit');
+    Route::match(['put', 'patch'], '/inseminations/{insemination}', [InseminationCorrectionController::class, 'update'])->middleware('throttle:30,1,insemination-correction')->name('inseminations.update');
+});
 
 // Agent workspace — F7
-Route::get('/agent/cattle', PlannedController::class)->name('agent.cattle.index');
+Route::get('/agent/cattle', [CattleAgentAccessController::class, 'workspace'])->middleware('auth')->name('agent.cattle.index');
 Route::get('/agent/inseminations', PlannedController::class)->name('agent.inseminations.index');
 
 // Inbreeding warnings before a service — F9. Signed in here; the farmer checks their own cow and bull (or an
 // external bull/semen reference). Nothing is saved. 30 checks per minute per account.
-// The F7 service form (not built yet) must run the same check: BreedingCheckService::confirmForRecording.
+// The F7 service form runs the same check: BreedingCheckService::confirmForRecording.
 Route::middleware('auth')->group(function () {
     Route::get('/breeding-check', [BreedingCheckController::class, 'create'])->name('breeding-check.create');
     Route::post('/breeding-check', [BreedingCheckController::class, 'store'])

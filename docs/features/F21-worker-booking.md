@@ -21,7 +21,7 @@ Decided with Mehrab on 2026-12-05 before building:
 | --- | --- |
 | How does a worker join a group? | **Invite + accept.** The leader invites a registered worker by mobile number; the worker must accept before they can be put on any roster. Members can leave; the leader can remove them. |
 | Cancelling a confirmed booking? | **Out of scope.** The SRS does not ask for it. `bookings.cancel` stays a planned route. |
-| Same worker booked on two jobs on the same date? | **Not enforced.** No existing rule; recorded as a limitation (§14). |
+| Same worker booked on two jobs on the same date? | First not enforced. **Changed on 2026-12-19: refused** (§9.1). |
 
 Other decisions made while building (all reversible):
 
@@ -43,7 +43,7 @@ Other decisions made while building (all reversible):
 ## 3. Scope boundaries
 
 Not part of F21: payroll or payment (F26), attendance, counting completed units, cancellation, penalties, refunds,
-automatic expiry of offers, notifications, schedule-overlap checks, and complaints (F22, see §15).
+automatic expiry of offers, notifications, and complaints (F22, see §15).
 
 ## 4. Data model
 
@@ -168,6 +168,26 @@ The unique key on `bookings.job_application_id` is the last guard against a doub
 that error into "already confirmed". The F20 edit (`FarmJobController::update`) takes the same job lock and refuses to
 go below the booked headcount.
 
+### 9.1 One booking per worker per day (added 2026-12-19)
+
+A job has one work date and no hours, so a confirmed booking takes the worker's whole day. `confirm()` refuses the
+booking if anyone on the roster has a confirmed booking on that date, and names them (a group is never partly booked).
+`apply()` makes the same check early. Applying to several jobs on one date stays allowed until one is confirmed, and a
+leader who only represents the group is not counted as working.
+
+Two farmers confirming the same worker lock two different job rows, so the job lock cannot stop them. `confirm()`
+therefore also locks the user rows of the roster, the applicant and the farmer, in id order. Full lock order:
+job → application → roster → users → offers / bookings. No plain `SELECT` may run before the users are locked: in MySQL
+the first one fixes the snapshot, and the check could miss a booking committed during the wait.
+
+Bookings made before this rule are not changed.
+
+### 9.2 "Your turn" (added 2026-12-19)
+
+`JobApplication::waitingForWorker` (a farmer's counteroffer) and `waitingForFarmer` (a worker's offer to answer, or an
+agreed wage to confirm) count applications on open jobs only. They feed the dashboard card, the number on each card in
+My posted jobs, and the `?filter=your-turn` tab in My posted jobs and My applications. Nothing is stored or sent.
+
 ## 10. Evidence (what actually ran, 2026-12-05, MySQL 8.4 test database `krishibondhu_test`)
 
 `tests/Feature/WorkerBooking/`: 42 tests. Full suite `php artisan test`: **971 passed** (929 before F21). `pint`: passed.
@@ -255,9 +275,10 @@ Also check each page in light and dark theme, English and Bangla, and at phone w
 ## 14. Known limitations and open questions
 
 - Confirmed bookings cannot be cancelled (decided). A booked worker who cannot come has no in-app way out yet.
-- A worker can be booked on two jobs on the same date (decided not to check).
+- A worker cannot take two short jobs on one date, because jobs have no hours (§9.1). With no cancelling, a wrong
+  booking blocks that worker's day.
 - A member who leaves a group stays on rosters already sent; the leader must withdraw that application.
-- No notifications: people see changes when they open the pages.
+- No notifications are sent: "Your turn" (§9.2) shows when people open the site.
 - No expiry: an unanswered offer stays pending until answered or the job closes.
 - How unit wages are counted and paid after the work is not defined (no settlement in F21).
 - The Bangla text (178 strings) was written with Claude and needs a check by a Bangla speaker in the team.

@@ -79,57 +79,57 @@ class CropListingDemoSeeder extends Seeder
             [$karim, ['potato_pile', 'potato_field'], 6, 5, true, [
                 'crop_name' => 'Potato — Diamant', 'quantity' => '2500', 'unit_code' => 'kg', 'price_per_unit' => '22',
                 'quality_description' => "Medium to large size, sorted by hand. No rot or green skin.\nStored in a dry, shaded room since harvest.",
-                'public_area' => 'Sirajdikhan, Munshiganj', 'delivery_notes' => 'Truck loading help available at the farm road.',
+                'district' => 'Munshiganj', 'public_area' => 'Sirajdikhan, Munshiganj', 'delivery_notes' => 'Truck loading help available at the farm road.',
             ], ['pickup', 'buyer_arranged']],
             [$karim, ['paddy_drying', 'paddy_stalks'], 10, 8, true, [
                 'crop_name' => 'Aman paddy — BR-11', 'quantity' => '3', 'unit_code' => 'tonne', 'price_per_unit' => '30000',
                 'quality_description' => 'Sun-dried for three days, about 14% moisture. Cleaned with a fan, few empty grains.',
-                'public_area' => 'Dhamrai, Dhaka', 'delivery_notes' => null,
+                'district' => 'Dhaka', 'public_area' => 'Dhamrai, Dhaka', 'delivery_notes' => null,
             ], ['pickup', 'farmer_arranged']],
             [$karim, ['cauliflower_market', 'cauliflower_field'], 1, 1, true, [
                 'crop_name' => 'Cauliflower (early winter)', 'quantity' => '400', 'unit_code' => 'piece', 'price_per_unit' => '35',
                 'quality_description' => 'White, tight heads of about 700–900 g each. Cut yesterday morning, kept in shade.',
-                'public_area' => 'Savar, Dhaka', 'delivery_notes' => 'Best collected within two days of the order.',
+                'district' => 'Dhaka', 'public_area' => 'Savar, Dhaka', 'delivery_notes' => 'Best collected within two days of the order.',
             ], ['pickup', 'farmer_arranged', 'third_party']],
             [$salma, ['chilli_pile', 'chilli_market'], 2, 2, true, [
                 'crop_name' => 'Green chilli — Bogura local', 'quantity' => '300', 'unit_code' => 'kg', 'price_per_unit' => '80',
                 'quality_description' => 'Fresh, firm and fully green. Sorted, broken ones removed.',
-                'public_area' => 'Shibganj, Bogura', 'delivery_notes' => 'Packed in 20 kg net bags.',
+                'district' => 'Bogura', 'public_area' => 'Shibganj, Bogura', 'delivery_notes' => 'Packed in 20 kg net bags.',
             ], ['pickup', 'buyer_arranged', 'third_party']],
             [$salma, ['pumpkin_pile'], 12, 11, true, [
                 'crop_name' => 'Sweet pumpkin (mishti kumra)', 'quantity' => '150', 'unit_code' => 'piece', 'price_per_unit' => '60',
                 'quality_description' => 'Ripe, hard skin, 3–5 kg each. Keeps for several weeks in a dry place.',
-                'public_area' => 'Shibganj, Bogura', 'delivery_notes' => null,
+                'district' => 'Bogura', 'public_area' => 'Shibganj, Bogura', 'delivery_notes' => null,
             ], ['pickup', 'farmer_arranged']],
             [$salma, ['potato_dug'], 20, 18, false, [ // hidden from buyers: shows the "Hidden" state in her listings
                 'crop_name' => 'Potato — Granola (seed size)', 'quantity' => '600', 'unit_code' => 'kg', 'price_per_unit' => '28',
                 'quality_description' => 'Small, even seed-size tubers with some soil on them. Not washed.',
-                'public_area' => 'Shibganj, Bogura', 'delivery_notes' => null,
+                'district' => 'Bogura', 'public_area' => 'Shibganj, Bogura', 'delivery_notes' => null,
             ], ['pickup']],
             [$hamid, ['mango_pile'], 3, 3, true, [
                 'crop_name' => 'Mango — Gourmati (late variety)', 'quantity' => '800', 'unit_code' => 'kg', 'price_per_unit' => '120',
                 'quality_description' => 'Naturally ripened, no carbide. Medium size, a few with small skin marks.',
-                'public_area' => 'Shibganj, Chapainawabganj', 'delivery_notes' => 'Packed in 20 kg crates. Courier booking possible on request.',
+                'district' => 'Chapainawabganj', 'public_area' => 'Shibganj, Chapainawabganj', 'delivery_notes' => 'Packed in 20 kg crates. Courier booking possible on request.',
             ], ['buyer_arranged', 'farmer_arranged', 'third_party']],
             [$hamid, ['onion_pile', 'onion_dark', 'onion_market'], 25, 21, true, [
                 'crop_name' => 'Red onion — Faridpuri', 'quantity' => '1200', 'unit_code' => 'kg', 'price_per_unit' => '55',
                 'quality_description' => 'Dry, cured for three weeks. Medium bulbs, tops and roots cut.',
-                'public_area' => 'Sujanagar, Pabna', 'delivery_notes' => '40 kg jute bags.',
+                'district' => 'Pabna', 'public_area' => 'Sujanagar, Pabna', 'delivery_notes' => '40 kg jute bags.',
             ], ['pickup', 'buyer_arranged']],
             [$nasrin, ['tomato_crate'], 1, 0, true, [
                 'crop_name' => 'Tomato — mixed local varieties', 'quantity' => '250', 'unit_code' => 'kg', 'price_per_unit' => '45.50',
                 'quality_description' => 'Red and yellow, ripe to half-ripe. Packed in plastic crates to avoid bruising.',
-                'public_area' => 'Kaliganj, Jhenaidah', 'delivery_notes' => null,
+                'district' => 'Jhenaidah', 'public_area' => 'Kaliganj, Jhenaidah', 'delivery_notes' => null,
             ], ['pickup', 'third_party']],
             [$nasrin, ['paddy_field'], 15, 14, true, [
                 'crop_name' => 'Paddy — BRRI dhan49', 'quantity' => '5', 'unit_code' => 'tonne', 'price_per_unit' => '29000',
                 'quality_description' => 'Harvested by machine, dried and stored in sacks. Grain is long and slender.',
-                'public_area' => 'Kaliganj, Jhenaidah', 'delivery_notes' => 'Loading from the village road only.',
+                'district' => 'Jhenaidah', 'public_area' => 'Kaliganj, Jhenaidah', 'delivery_notes' => 'Loading from the village road only.',
             ], ['pickup', 'buyer_arranged']],
             [$nasrin, ['cauliflower_leaves'], 2, 1, true, [
                 'crop_name' => 'Cauliflower with leaves', 'quantity' => '200', 'unit_code' => 'piece', 'price_per_unit' => '30',
                 'quality_description' => 'Heads still in their leaves, which keeps them fresh longer. Mixed sizes.',
-                'public_area' => 'Jhikargacha, Jashore', 'delivery_notes' => null,
+                'district' => 'Jashore', 'public_area' => 'Jhikargacha, Jashore', 'delivery_notes' => null,
             ], ['pickup']],
         ];
 
