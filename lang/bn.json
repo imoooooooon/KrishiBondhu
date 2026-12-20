@@ -2555,5 +2555,15 @@
     "Not paid online. Pay online below, or settle it with the other side.": "অনলাইনে পরিশোধ করা হয়নি। নিচে অনলাইনে পরিশোধ করুন, অথবা সরাসরি টাকা দিন।",
     "Not paid online. Settle the payment with the other side.": "অনলাইনে পরিশোধ করা হয়নি। টাকার বিষয়ে অন্য পক্ষের সঙ্গে কথা বলে নিন।",
     "Paid online": "অনলাইনে পরিশোধিত",
-    "Payment being checked": "পেমেন্ট যাচাই হচ্ছে"
+    "Payment being checked": "পেমেন্ট যাচাই হচ্ছে",
+    "Filter the list": "তালিকা বাছাই করুন",
+    "Wage offers from workers, and agreed wages you can confirm, appear here.": "শ্রমিকদের মজুরির প্রস্তাব এবং নিশ্চিত করার মতো ঠিক হওয়া মজুরি এখানে দেখা যাবে।",
+    "When a farmer makes a counteroffer, it appears here.": "কোনো কৃষক পাল্টা প্রস্তাব দিলে তা এখানে দেখা যাবে।",
+    ":count application is waiting for you|:count applications are waiting for you": ":countটি আবেদন আপনার অপেক্ষায় আছে|:countটি আবেদন আপনার অপেক্ষায় আছে",
+    ":count job application is waiting for you.|:count job applications are waiting for you.": "কাজের :countটি আবেদন আপনার অপেক্ষায় আছে।|কাজের :countটি আবেদন আপনার অপেক্ষায় আছে।",
+    "Farm jobs and wages": "কৃষি কাজ ও মজুরি",
+    "Jobs, applications and wage offers. Anything that needs your answer is shown here.": "কাজ, আবেদন ও মজুরির প্রস্তাব। আপনার উত্তর লাগবে এমন কিছু থাকলে এখানে দেখা যাবে।",
+    "Already booked on another job on this date: :names. Nothing was saved.": "এই তারিখে অন্য কাজে আগেই বুকিং আছে: :names। কিছুই সংরক্ষণ করা হয়নি।",
+    "Already booked on another job on this date": "এই তারিখে অন্য কাজে আগেই বুকিং আছে",
+    ":names cannot be booked for this job, so this application cannot be confirmed.": ":names-কে এই কাজে বুক করা যাবে না, তাই এই আবেদন নিশ্চিত করা যাবে না।"
 }
