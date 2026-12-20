@@ -20,6 +20,7 @@
  | Worker booking (F21): application, group and booking pages.
  */
 .booking-stats { --grid-min: 180px; }
+.booking-tabs { --cluster-gap: var(--space-2); margin-bottom: var(--space-6); }
 .booking-errors { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-1); }
 .booking-amount { font-size: var(--fs-title-2); font-weight: 600; color: var(--accent-fg); }
 .booking-section { padding-top: var(--space-4); border-top: 1px solid var(--border); }

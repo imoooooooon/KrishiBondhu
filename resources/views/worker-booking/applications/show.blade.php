@@ -4,6 +4,7 @@
 
     $side: "farmer", "worker" (applicant / group leader) or null (a worker on a group's roster: read only).
     $pending: the offer waiting for an answer, or null. $remaining: places left on the job right now.
+    $busyWorkers: roster workers already booked on another job that day (the booking cannot be confirmed).
     Only the side that did NOT make the pending offer sees Accept and Counter. Every answer form sends the id of the
     offer it answers, so an answer to an older offer (another tab, a slow phone) is refused by the server.
 --}}
@@ -56,6 +57,10 @@
             @endif
             @if (! $jobOpen && $application->isOpen())
                 <x-ui.alert tone="warning" :title="__('This job is closed or its date has passed')">{{ __('The wage can no longer be changed and the booking cannot be confirmed. The application can still be withdrawn or rejected.') }}</x-ui.alert>
+            @endif
+
+            @if ($busyWorkers->isNotEmpty())
+                <x-ui.alert tone="warning" :title="__('Already booked on another job on this date')">{{ __(':names cannot be booked for this job, so this application cannot be confirmed.', ['names' => $busyWorkers->map(fn ($row) => $row->worker->name)->implode(', ')]) }}</x-ui.alert>
             @endif
 
             @if ($application->status === JobApplication::STATUS_CONFIRMED && $application->booking)
@@ -115,7 +120,7 @@
                 <p>{{ __(':left of :total places are left. This application needs :count.', ['left' => $remaining, 'total' => $job->required_workers, 'count' => $application->headcount]) }}</p>
                 @if ($application->headcount > $remaining)
                     <x-ui.alert tone="warning">{{ __('Not enough places are left. A group is never partly booked.') }}</x-ui.alert>
-                @else
+                @elseif ($busyWorkers->isEmpty())
                     <form method="POST" action="{{ route('farmer.jobs.bookings.store', $job) }}"
                         data-confirm="{{ __('Confirm this booking for :count worker(s)? It cannot be cancelled here.', ['count' => $application->headcount]) }}">
                         @csrf
