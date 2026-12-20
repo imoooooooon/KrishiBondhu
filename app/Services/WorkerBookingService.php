@@ -73,6 +73,9 @@ class WorkerBookingService
                     ]));
                 }
 
+                // An early, friendly check. confirm() checks again under a lock, because a booking can be made in between.
+                $this->assertNobodyBookedElsewhere($roster, $locked, 'members');
+
                 $remaining = $this->remainingWorkers($locked);
                 if (count($roster) > $remaining) {
                     $this->fail('members', __('This job has :remaining place(s) left, but your application has :count worker(s).', [
@@ -220,10 +223,15 @@ class WorkerBookingService
                 }
                 $this->assertJobTakesWork($locked);
 
-                $offer = WageOffer::query()->where('job_application_id', $application->id)->where('status', WageOffer::STATUS_ACCEPTED)->firstOrFail();
-                $headcount = JobApplicationWorker::query()->where('job_application_id', $application->id)->count();
+                // 4. Nobody on the roster may be booked on another job that day. Two farmers lock two different JOB rows,
+                //    so the job lock does not stop them booking one worker at the same moment: lock the people too.
+                $roster = $this->lockPeople($application, $locked);
+                $this->assertNobodyBookedElsewhere($roster, $locked, 'booking');
 
-                // 4. The whole roster must fit. No partial group bookings.
+                $offer = WageOffer::query()->where('job_application_id', $application->id)->where('status', WageOffer::STATUS_ACCEPTED)->firstOrFail();
+                $headcount = count($roster);
+
+                // 5. The whole roster must fit. No partial group bookings.
                 $remaining = $this->remainingWorkers($locked);
                 if ($headcount > $remaining) {
                     $this->fail('booking', __('Only :remaining place(s) are left, but this application has :count worker(s). Nothing was booked.', [
@@ -231,7 +239,7 @@ class WorkerBookingService
                     ]));
                 }
 
-                // 5. Create the booking (terms copied) and mark the application, in the same transaction.
+                // 6. Create the booking (terms copied) and mark the application, in the same transaction.
                 $booking = new Booking;
                 $booking->forceFill([
                     'job_application_id' => $application->id,
@@ -275,6 +283,39 @@ class WorkerBookingService
             ->where('status', Booking::STATUS_CONFIRMED)->lockForUpdate()->sum('headcount');
 
         return max(0, $lockedJob->required_workers - $booked);
+    }
+
+    /**
+     * Lock the user rows of everyone in this application and return the roster's worker ids. A second confirmation
+     * that shares a worker waits here until the first one commits, and then sees its booking.
+     *
+     * - Always in id order, so two confirmations never wait for each other (deadlock). The applicant and the farmer are
+     *   included because inserting the booking locks their rows too (foreign keys).
+     * - The roster is read with a LOCKING read on purpose. In MySQL the first plain SELECT of a transaction fixes the
+     *   snapshot that later plain SELECTs see. Nothing before this point may be a plain SELECT, or the check that
+     *   follows could miss a booking committed while we waited (BookingConcurrencyTest covers this).
+     *
+     * @return list<int>
+     */
+    private function lockPeople(JobApplication $application, FarmJob $job): array
+    {
+        $roster = JobApplicationWorker::query()->where('job_application_id', $application->id)
+            ->lockForUpdate()->pluck('worker_id')->all();
+        $people = array_unique([...$roster, $application->applicant_id, $job->farmer_id]);
+        User::query()->whereKey($people)->orderBy('id')->lockForUpdate()->pluck('id');
+
+        return $roster;
+    }
+
+    /** @param  list<int>  $workerIds */
+    private function assertNobodyBookedElsewhere(array $workerIds, FarmJob $job, string $errorKey): void
+    {
+        $busy = JobApplicationWorker::alreadyBookedOn($workerIds, $job->work_date->toDateString());
+        if ($busy->isNotEmpty()) {
+            $this->fail($errorKey, __('Already booked on another job on this date: :names. Nothing was saved.', [
+                'names' => $busy->map(fn ($row) => $row->worker->name)->implode(', '),
+            ]));
+        }
     }
 
     /**

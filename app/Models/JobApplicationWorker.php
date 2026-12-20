@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,6 +16,22 @@ class JobApplicationWorker extends Model
 {
     /** Nothing is mass-assignable: WorkerBookingService sets every column itself. */
     protected $guarded = ['*'];
+
+    /**
+     * Which of these workers already have a confirmed booking on this date, on any job (one row per worker).
+     * A job has one work date and no hours, so a booking takes the worker's whole day.
+     *
+     * @param  list<int>  $workerIds
+     * @return Collection<int, self>
+     */
+    public static function alreadyBookedOn(array $workerIds, string $date): Collection
+    {
+        return self::query()->with('worker')
+            ->whereIn('worker_id', $workerIds)
+            ->whereHas('application.booking', fn (Builder $booking) => $booking
+                ->where('status', Booking::STATUS_CONFIRMED)->where('work_date', $date))
+            ->get()->unique('worker_id')->values();
+    }
 
     public function application(): BelongsTo
     {

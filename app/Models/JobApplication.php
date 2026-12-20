@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -70,6 +71,27 @@ class JobApplication extends Model
     public function booking(): HasOne
     {
         return $this->hasOne(Booking::class);
+    }
+
+    /**
+     * "Your turn" on the worker side: applications this person sent (alone or as group leader) where the farmer's
+     * counteroffer waits for an answer. Jobs that are closed or past are left out: nothing can be answered there.
+     */
+    public function scopeWaitingForWorker(Builder $query, User $user): void
+    {
+        $query->where('applicant_id', $user->id)
+            ->where('status', self::STATUS_NEGOTIATING)
+            ->whereHas('job', fn (Builder $job) => $job->available())
+            ->whereHas('offers', fn (Builder $offer) => $offer->where('status', WageOffer::STATUS_PENDING)->where('side', WageOffer::SIDE_FARMER));
+    }
+
+    /** "Your turn" on the farmer side: a worker's offer waits for an answer, or an agreed wage waits for confirmation. */
+    public function scopeWaitingForFarmer(Builder $query, User $user): void
+    {
+        $query->whereHas('job', fn (Builder $job) => $job->available()->where('farmer_id', $user->id))
+            ->where(fn (Builder $query) => $query->where('status', self::STATUS_AGREED)
+                ->orWhere(fn (Builder $query) => $query->where('status', self::STATUS_NEGOTIATING)
+                    ->whereHas('offers', fn (Builder $offer) => $offer->where('status', WageOffer::STATUS_PENDING)->where('side', WageOffer::SIDE_WORKER))));
     }
 
     public function isGroup(): bool
