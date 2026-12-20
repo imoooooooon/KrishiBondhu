@@ -34,6 +34,8 @@ class BookingConcurrencyTest extends TestCase
 
     private ?FarmJob $job = null;
 
+    private ?FarmJob $otherJob = null;
+
     /** @var array{0: resource, 1: array<int, resource>}|null the helper process and its pipes */
     private ?array $other = null;
 
@@ -49,14 +51,14 @@ class BookingConcurrencyTest extends TestCase
     protected function tearDown(): void
     {
         $this->finishOtherRequest();
-        if ($this->job) {
-            $applicationIds = JobApplication::where('farm_job_id', $this->job->id)->pluck('id');
-            Booking::where('farm_job_id', $this->job->id)->delete();
+        foreach (array_filter([$this->job, $this->otherJob]) as $job) {
+            $applicationIds = JobApplication::where('farm_job_id', $job->id)->pluck('id');
+            Booking::where('farm_job_id', $job->id)->delete();
             WageOffer::whereIn('job_application_id', $applicationIds)->delete();
             DB::table('job_application_workers')->whereIn('job_application_id', $applicationIds)->delete();
             JobApplication::whereKey($applicationIds)->delete();
             WorkerGroup::whereIn('leader_id', array_map(fn (User $user) => $user->id, $this->users))->delete();
-            $this->job->delete();
+            $job->delete();
         }
         foreach (array_reverse($this->users) as $user) {
             $user->roles()->detach();
@@ -167,6 +169,39 @@ class BookingConcurrencyTest extends TestCase
         $this->assertSame(3, $this->job->fresh()->required_workers);
     }
 
+    public function test_two_farmers_cannot_book_the_same_worker_for_the_same_day_at_the_same_moment(): void
+    {
+        $service = app(WorkerBookingService::class);
+        $this->otherJob = FarmJob::factory()->for($this->user(Role::FARMER), 'farmer')->create()->fresh(); // the same work date
+        $worker = $this->user(Role::WORKER);
+        [$here, $there] = array_map(function (FarmJob $job) use ($service, $worker) {
+            $application = $service->apply($worker, $job, $this->daily('700'), null);
+
+            return $service->respond($job->farmer, $application, 'accept', $application->pendingOffer()->id);
+        }, [$this->job, $this->otherJob]);
+
+        // The other farmer confirms first, in the app's lock order: their own job, then the people, then the booking.
+        $this->startOtherRequest([
+            ['SELECT id FROM farm_jobs WHERE id = ? FOR UPDATE', [$this->otherJob->id]],
+            ['SELECT id FROM users WHERE id IN (?, ?) ORDER BY id FOR UPDATE', [$this->otherJob->farmer_id, $worker->id]],
+            $this->insertBooking($there, 1, $this->otherJob),
+            ['UPDATE job_applications SET status = ? WHERE id = ?', ['confirmed', $there->id]],
+        ]);
+
+        // This farmer locks a different job row, so only the lock on the worker makes them wait and see that booking.
+        $started = microtime(true);
+        try {
+            $service->confirm($this->job->farmer, $this->job, $here->id);
+            $this->fail('the worker must not be booked twice for one day');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('Already booked on another job on this date', $e->errors()['booking'][0]);
+        }
+        $this->assertWaited($started);
+
+        $this->assertSame(0, $this->job->bookedWorkers());
+        $this->assertSame(JobApplication::STATUS_AGREED, $here->fresh()->status);
+    }
+
     private function user(string $role): User
     {
         $user = User::factory()->create(['phone' => '017'.random_int(10000000, 99999999)]);
@@ -198,13 +233,15 @@ class BookingConcurrencyTest extends TestCase
     }
 
     /** @return array{0: string, 1: list<mixed>} the INSERT the other request's confirmation makes */
-    private function insertBooking(JobApplication $application, int $headcount): array
+    private function insertBooking(JobApplication $application, int $headcount, ?FarmJob $job = null): array
     {
+        $job ??= $this->job;
+
         return ['INSERT INTO bookings (job_application_id, farm_job_id, farmer_id, applicant_id, wage_offer_id, headcount, wage_amount,
                 wage_basis, work_date, status, confirmed_at, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), NOW())', [
-            $application->id, $this->job->id, $this->job->farmer_id, $application->applicant_id,
-            $application->acceptedOffer()->id, $headcount, '700.00', 'daily', $this->job->work_date->toDateString(), 'confirmed',
+            $application->id, $job->id, $job->farmer_id, $application->applicant_id,
+            $application->acceptedOffer()->id, $headcount, '700.00', 'daily', $job->work_date->toDateString(), 'confirmed',
         ]];
     }
 

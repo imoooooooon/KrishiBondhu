@@ -8,6 +8,7 @@ use App\Http\Requests\WorkerBooking\RespondToApplicationRequest;
 use App\Http\Requests\WorkerBooking\WorkerRespondRequest;
 use App\Models\FarmJob;
 use App\Models\JobApplication;
+use App\Models\JobApplicationWorker;
 use App\Models\WorkerGroup;
 use App\Services\WorkerBookingService;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,20 +46,27 @@ class JobApplicationController extends Controller
             ->with('status', __('Application sent. The farmer can now accept your wage or make a counteroffer.'));
     }
 
-    /** Applications I sent, and group applications I am on (worker.applications.index). */
+    /** Applications I sent, and group applications I am on; ?filter=your-turn: only those waiting for my answer (worker.applications.index). */
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', JobApplication::class);
         $user = $request->user();
+        $yourTurn = $request->query('filter') === 'your-turn';
 
         $applications = JobApplication::query()
             ->where(fn (Builder $query) => $query->where('applicant_id', $user->id)
                 ->orWhereHas('workers', fn (Builder $roster) => $roster->where('worker_id', $user->id)))
+            ->when($yourTurn, fn (Builder $query) => $query->waitingForWorker($user))
             ->with(['job', 'applicant', 'offers'])
             ->latest('id')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
-        return view('worker-booking.applications.index', ['applications' => $applications]);
+        return view('worker-booking.applications.index', [
+            'applications' => $applications,
+            'yourTurn' => $yourTurn,
+            'yourTurnCount' => JobApplication::query()->waitingForWorker($user)->count(),
+        ]);
     }
 
     /** One application with its roster and negotiation history, for the worker side (worker.applications.show). */
@@ -150,6 +158,10 @@ class JobApplicationController extends Controller
             'side' => $application->sideOf($request->user()),
             'pending' => $application->pendingOffer(),
             'remaining' => $job->remainingWorkers(),
+            // Roster workers with a booking on another job that day: the farmer cannot confirm while there are any.
+            'busyWorkers' => $application->isOpen()
+                ? JobApplicationWorker::alreadyBookedOn($application->workers->pluck('worker_id')->all(), $job->work_date->toDateString())
+                : collect(),
         ]);
     }
 }

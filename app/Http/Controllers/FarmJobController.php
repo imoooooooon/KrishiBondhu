@@ -7,6 +7,7 @@ use App\Http\Requests\FarmJobs\StoreFarmJobRequest;
 use App\Http\Requests\FarmJobs\UpdateFarmJobRequest;
 use App\Models\Booking;
 use App\Models\FarmJob;
+use App\Models\JobApplication;
 use App\Models\Role;
 use App\Models\WorkerGroup;
 use Illuminate\Database\Eloquent\Builder;
@@ -65,17 +66,31 @@ class FarmJobController extends Controller
         return view('farm-jobs.show', $data);
     }
 
-    /** The signed-in farmer's own jobs: open, closed and past (farmer.jobs.index). */
+    /**
+     * The signed-in farmer's own jobs: open, closed and past (farmer.jobs.index).
+     * F21: each card says how many applications wait for the farmer; ?filter=your-turn shows only those jobs.
+     */
     public function myJobs(Request $request): View
     {
         Gate::authorize('create', FarmJob::class); // the farmer workspace needs the Farmer role
 
-        $jobs = $request->user()->farmJobs()
+        $farmer = $request->user();
+        $waiting = fn (Builder $application) => $application->waitingForFarmer($farmer);
+        $yourTurn = $request->query('filter') === 'your-turn';
+
+        $jobs = $farmer->farmJobs()
+            ->withCount(['applications as waiting_count' => $waiting])
+            ->when($yourTurn, fn (Builder $query) => $query->whereHas('applications', $waiting))
             ->orderByDesc('work_date')
             ->orderByDesc('id')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
-        return view('farm-jobs.mine', ['jobs' => $jobs]);
+        return view('farm-jobs.mine', [
+            'jobs' => $jobs,
+            'yourTurn' => $yourTurn,
+            'yourTurnCount' => JobApplication::query()->waitingForFarmer($farmer)->count(),
+        ]);
     }
 
     /** The "Post a job" form (farmer.jobs.create). */

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Complaint;
+use App\Models\JobApplication;
 use App\Models\MarketPrice;
 use App\Models\Order;
 use App\Models\PriceOffer;
@@ -32,6 +33,11 @@ class DashboardController extends Controller
                 : null,
             // F3: how many negotiations wait for this account's answer (one count query).
             'negotiationsYourTurn' => PriceOffer::query()->involving($user)->turnOf($user)->count(),
+            // F21: wage offers to answer and agreed wages to confirm, per side (an account can be farmer and worker).
+            'jobsYourTurn' => [
+                'farmer' => $user->hasRole(Role::FARMER) ? JobApplication::query()->waitingForFarmer($user)->count() : 0,
+                'worker' => $user->hasRole(Role::WORKER) ? JobApplication::query()->waitingForWorker($user)->count() : 0,
+            ],
             // F5: received orders still waiting for "Start processing", per area (one grouped query).
             'ordersToProcess' => array_merge(['crop' => 0, 'supply' => 0], Order::query()->where('seller_id', $user->id)
                 ->where('status', Order::STATUS_PLACED)->toBase()->selectRaw('catalog, count(*) as total')->groupBy('catalog')
