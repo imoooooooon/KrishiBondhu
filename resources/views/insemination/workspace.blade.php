@@ -2,6 +2,9 @@
     <div class="container stack">
         <x-ui.page-header :title="__('f7.shared_cattle')" :subtitle="__('f7.workspace_help')">
             <x-slot:breadcrumbs><a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a></x-slot:breadcrumbs>
+            <x-slot:actions>
+                <x-ui.button variant="secondary" icon="syringe" :href="route('agent.inseminations.index')">{{ __('f7.history') }}</x-ui.button>
+            </x-slot:actions>
         </x-ui.page-header>
         @forelse ($shares as $share)
             <x-ui.card class="stack stack-sm">
