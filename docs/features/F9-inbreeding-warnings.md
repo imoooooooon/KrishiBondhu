@@ -288,11 +288,10 @@ Independently review your diff and fix material issues. Update living docs, AI d
 
 ## 24. Implementation record
 
-**Status: partially implemented (issue #57), 2026-12-05, built with Claude Code at Emon's request (see
-[ai-usage.md](../ai-usage.md)). Merged into `staging` by PR #58.** The farmer's check and the recording
-contract are built and tested. **F9 does not yet meet the pre-recording requirement end to end, because F7 is not
-built** (§4): no service form exists to call the check, and there are no agent shares. That remaining hook is listed in
-§24.6, with its owner.
+**Status: completed (issue #57), built 2026-12-05 with Claude Code at Emon's request (see
+[ai-usage.md](../ai-usage.md)), merged into `staging` by PR #58.** The farmer's check and the recording contract are
+built and tested. Since F7 (Sajedul, PR #106) the check also runs before a service is recorded or its pair corrected,
+in F7's own form, with agent access through F7's shares (§24.7). One limitation remains, listed in §24.6.
 
 ### 24.1 What was found before building
 
@@ -369,8 +368,17 @@ incomplete. Details: [demo-assets.md](../demo-assets.md#f9-breeding-check-karim-
 
 ### 24.6 Not done or still open
 
-- **F7 integration (Sajedul):** the service create form and every pair-changing edit must call
-  `BreedingCheckService::confirmForRecording()` inside the save transaction, show `summaryFor(..., owner: false)` to an
-  agent, keep draft fields on `BreedingCheckException`, and store the returned summary with the service revision
-  (legacy services: "No check recorded"). Agent access to a cow and the bull/semen input are F7's.
+- **Linked bull inside the service form:** F7's sire input is a text reference only, so in the service form the sire
+  side is always reported as not checkable (the cow's side is still checked for gaps). A recorded bull's family is
+  compared on the farmer's breeding check page. Adding a linked-bull choice is F7's input (Sajedul).
+- **Older services without a check** show no check section in F7's history, instead of "No check recorded" (§8).
 - **No real-browser check yet** (360 px, light/dark, keyboard, screen reader). Bangla strings (54) are drafts.
+
+### 24.7 F7 integration (added 2026-12-20, after PR #106)
+
+Verified in the code, not written by Emon: `InseminationRecordService` (new service) and `InseminationCorrectionService`
+(pair-changing correction) call `assess()` and `summaryFor(..., owner: false)` for the agent's review,
+`rememberReview()` / `reviewedDigest()` to bind it, and `confirmForRecording()` inside the save transaction; the
+returned summary is stored as `breeding_check` on each version and shown in the service history as the check at the
+time of recording. F7's tests cover review and acknowledgement before saving, changed references needing a new review,
+stale versions, and revoked agents (`tests/Feature/Insemination/`).
