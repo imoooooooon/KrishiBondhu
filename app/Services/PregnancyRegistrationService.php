@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Cattle;
 use App\Models\InseminationRecord;
 use App\Models\PregnancyRecord;
+use App\Models\Reminder;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -60,6 +61,26 @@ class PregnancyRegistrationService
                 'notes' => $data['notes'] ?? null,
                 'version' => 1,
             ])->save();
+
+            if ($record->isActive() && $record->next_check_on !== null) {
+                $reminder = new Reminder([
+                    'title' => __('Pregnancy checkup: :animal', ['animal' => $locked->title()]),
+                    'remind_on' => $record->next_check_on,
+                ]);
+                $reminder->user_id = $locked->farmer_id;
+                $reminder->source_event = 'pregnancy_checkup';
+                $record->reminders()->save($reminder);
+            }
+
+            if ($record->isConfirmed() && $record->expected_calving_on !== null) {
+                $reminder = new Reminder([
+                    'title' => __('Expected calving: :animal', ['animal' => $locked->title()]),
+                    'remind_on' => $record->expected_calving_on,
+                ]);
+                $reminder->user_id = $locked->farmer_id;
+                $reminder->source_event = 'pregnancy_calving';
+                $record->reminders()->save($reminder);
+            }
 
             return $record;
         });
