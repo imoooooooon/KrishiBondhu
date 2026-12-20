@@ -9,6 +9,7 @@ use App\Http\Controllers\InseminationCorrectionController;
 use App\Http\Controllers\InseminationCreateController;
 use App\Http\Controllers\LineageController;
 use App\Http\Controllers\PlannedController;
+use App\Http\Controllers\PregnancyWriteController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -73,5 +74,10 @@ Route::middleware('auth')->group(function () {
 });
 
 // Pregnancy and calving — F10 (reminders: reminders.index in account.php)
-Route::resource('cattle.pregnancies', PlannedController::class)->shallow()->except(['destroy']);
-Route::post('/pregnancies/{pregnancy}/calving', PlannedController::class)->name('pregnancies.calving');
+Route::middleware('auth')->group(function () {
+    // Read pages remain planned until their controller and views are implemented.
+    Route::resource('cattle.pregnancies', PlannedController::class)->shallow()->only(['index', 'create', 'show', 'edit']);
+    Route::post('/cattle/{cattle}/pregnancies', [PregnancyWriteController::class, 'store'])->middleware('throttle:30,1,pregnancy-change')->name('cattle.pregnancies.store');
+    Route::match(['put', 'patch'], '/pregnancies/{pregnancy}', [PregnancyWriteController::class, 'update'])->middleware('throttle:30,1,pregnancy-change')->name('pregnancies.update');
+    Route::post('/pregnancies/{pregnancy}/calving', [PregnancyWriteController::class, 'calving'])->middleware('throttle:30,1,pregnancy-change')->name('pregnancies.calving');
+});
