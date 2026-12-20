@@ -7,6 +7,7 @@ use App\Models\Complaint;
 use App\Models\ComplaintUpdate;
 use App\Models\FarmJob;
 use App\Models\User;
+use App\Notifications\JobActivity;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -44,6 +45,8 @@ class ComplaintService
                 $complaint->save();
 
                 $this->record($complaint, $complainant, null, Complaint::STATUS_SUBMITTED, null);
+
+                JobActivity::submitted($complaint);
 
                 return [$complaint, true];
             });
@@ -95,6 +98,7 @@ class ComplaintService
                 $locked->resolved_at = now();
             }
             $locked->save();
+            JobActivity::answered($locked, $locked->wasChanged('status'));
 
             return $locked;
         });

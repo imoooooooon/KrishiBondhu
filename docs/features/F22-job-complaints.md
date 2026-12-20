@@ -25,7 +25,7 @@ form was opened before that update, it is refused and the first answer is kept.
 | Statuses | `submitted` → `under_review` → `resolved`, or `submitted` → `resolved` directly. While under review, an administrator can add more responses. `resolved` is final. There is no rejected, withdrawn or reopened state. | Brief |
 | What "resolved" means | An administrator finished handling the report and explained the outcome, which may be that the complaint was not upheld. It changes nothing else: no booking, wage, order or balance. | Brief |
 | Duplicates | A server-made `submission_token` per form, so a double click makes one complaint. There is no "one complaint per booking" rule, because a separate incident deserves a separate complaint. | Brief, existing convention |
-| Attachments, notifications, editing, withdrawal | Not built. | Brief |
+| Attachments, editing, withdrawal | Not built. | Brief |
 
 ## 3. Scope
 
@@ -34,6 +34,7 @@ form was opened before that update, it is refused and the first answer is kept.
 - "My complaints", with a list and a detail page.
 - The administrator list with a status filter, and the detail and response page.
 - Append-only history.
+- Private in-app notifications for eligible administrators and authors (#136).
 - Stale-form protection.
 - The conflict-of-interest rule.
 - Bangla text.
@@ -41,7 +42,7 @@ form was opened before that update, it is refused and the first answer is kept.
 
 **Out of scope:**
 - Attachments.
-- E-mail, SMS or in-app notifications.
+- E-mail, SMS and push notifications.
 - Chat.
 - Penalties, refunds and account suspension.
 - Ratings and attendance.
@@ -154,7 +155,10 @@ only offers the allowed choices. The complainant has no form that can change a s
 
 Other rules that keep complaints private:
 - **No public pages:** complaints never appear on job, application or booking pages for other people (tested).
-- **No notifications:** nothing tells the reported person.
+- **Private alerts (#136)** go to eligible administrators once on submission. The author receives status changes
+  and further responses. The reported person receives nothing. The preview contains the complaint reference and
+  event only. The inbox rechecks administrator eligibility, including later job participation, for the list, badge
+  and read actions. See `ComplaintNotificationTest`.
 - **No JSON:** there are no JSON endpoints, and `submission_token` is hidden on the model.
 - **The administrator page shows only what handling needs:**
   - the complainant's name, mobile number and role;
@@ -294,8 +298,7 @@ php artisan tinker --execute="App\Models\User::where('phone','01XXXXXXXXX')->fir
 
 - **One administrator cannot handle complaints about their own jobs.** If the only administrator is involved, the
   complaint waits until the team gives another account the role.
-- **There is no notification.** The complainant checks "My complaints". The dashboard card for administrators shows
-  the number that need action.
+- **No automatic reassignment.** A newly eligible administrator can check the complaint list. Submission alerts are sent once.
 - **A resolved complaint cannot be reopened.** A new problem needs a new complaint.
 - **The rest of the administration area is not built.** There is no `admin.dashboard`, and no role management in the
   app.

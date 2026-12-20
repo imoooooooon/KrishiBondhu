@@ -43,7 +43,21 @@ Other decisions made while building (all reversible):
 ## 3. Scope boundaries
 
 Not part of F21: payroll or payment (F26 covers orders only), attendance of single workers, penalties, refunds,
-notifications, and complaints (F22, see §15).
+external messaging and complaints (F22, see §15).
+
+### In-app job activity (#136)
+
+The farmer receives each new application. Counteroffers, acceptance, withdrawal and rejection notify the other
+negotiating party. Booking confirmation, cancellation and confirmed completion include the booked roster.
+A completion report goes to the person who can confirm it. The action's author never receives their own alert.
+
+The signed-in bell shows the unread count and five recent alerts. **View all notifications** shows ten per
+page above the existing private follow-up reminders. Opening an alert marks it read and takes the user to the
+current application or booking. Marking one or all alerts read does not answer an offer or complete a reminder.
+Your turn still shows only actionable items. Alerts refresh on page load.
+
+Laravel's database channel writes to `notifications` in the same transaction as each change. There is no external
+service, background worker or backfill. See `JobActivityTest` for recipient and privacy checks.
 
 ## 4. Data model
 
@@ -325,8 +339,7 @@ Also check each page in light and dark theme, English and Bangla, and at phone w
 - A worker cannot take two short jobs on one date, because jobs have no hours (§9.1). A wrong
   booking must be cancelled first.
 - A member who leaves a group stays on rosters already sent; the leader must withdraw that application.
-- No notifications are sent: "Your turn" (§9.2) shows when people open the site. A cancellation or a report of finished
-  work shows only on the booking and in My bookings.
+- Job alerts are in-app only. No SMS, email or push messages are sent.
 - Paying the final wage is not recorded.
 - The Bangla text (178 strings) was written with Claude and needs a check by a Bangla speaker in the team.
 

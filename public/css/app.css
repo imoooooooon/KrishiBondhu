@@ -581,3 +581,25 @@ code { overflow-wrap: anywhere; }
 @media (max-width: 849px) { .steps { grid-template-columns: minmax(0, 1fr); } }
 
 .cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-6); background: var(--accent-bg); }
+
+/* Shared notification bell. Older browsers go straight to the inbox. */
+.alerts-trigger, .alerts-panel { display: none; }
+@supports selector(:popover-open) {
+    .alerts-trigger { display: inline-flex; }
+    .alerts-fallback { display: none; }
+    .alerts-panel:popover-open {
+        display: block; position: fixed; inset: var(--header-height) var(--gutter) auto auto;
+        width: min(25rem, 100% - 2 * var(--gutter)); max-height: calc(100dvh - var(--header-height) - var(--space-4));
+        margin: 0; padding: var(--space-4); overflow: auto; overscroll-behavior: contain;
+        color: var(--fg); background: var(--surface-raised); border: 1px solid var(--divider);
+        border-radius: var(--radius-lg); box-shadow: var(--shadow-popup);
+    }
+}
+.alert-entry { display: flex; align-items: center; flex-wrap: wrap; }
+.alert-entry + .alert-entry { border-top: 1px solid var(--divider); }
+.alert-entry__open {
+    display: grid; justify-items: start; gap: var(--space-1); flex: 1 1 16rem;
+    min-width: 0; padding: var(--space-3); color: inherit; background: transparent;
+    border: 0; text-align: start; font: inherit; overflow-wrap: anywhere; cursor: pointer;
+}
+.alert-entry__open:hover { background: var(--active); }

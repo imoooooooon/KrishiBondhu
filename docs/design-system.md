@@ -158,6 +158,9 @@ Rules:
   folded (per browser). The current page is `aria-current="page"` with the `--accent-bg` selected state. The person and
   Log out sit at the bottom. Below 1050 px it becomes a drawer opened from the top bar.
 - **Top bar** (`partials/app-topbar`): marketplace search, language, theme, cart, notifications. Sticky, translucent canvas.
+- **Notification bell** (`<x-notification-bell />`) appears for signed-in users in both headers. A native popover
+  shows up to five alerts, a text label for unread items, and links to the notification center and reminders.
+  The badge caps at 99+. Browsers without popover support get a direct link to the center.
 - Link only built routes, and role workspaces only for that role. Labels reuse each page's own title.
 - The footer keeps the Lipighor webfont credit (§3).
 

@@ -36,7 +36,7 @@
             </button>
             @auth
                 @include('cart._icon')
-                <x-ui.icon-button icon="bell" :label="__('Follow-up Reminders')" :href="route('notifications.index')" />
+                <x-notification-bell />
                 <x-ui.button size="md" variant="secondary" :href="route('dashboard')" icon="layout-dashboard">{{ __('Dashboard') }}</x-ui.button>
             @else
                 <x-ui.icon-button icon="shopping-cart" :label="__('Cart')" :href="route('cart.show')" class="hide-sm" />
