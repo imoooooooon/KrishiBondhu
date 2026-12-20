@@ -72,6 +72,14 @@ class PregnancyUpdateService
                         ->delete();
                 }
 
+                if ($locked->isActive() && $locked->wasChanged('next_check_on') && $locked->next_check_on === null) {
+                    $locked->reminders()
+                        ->where('user_id', $cattle->farmer_id)
+                        ->where('source_event', 'pregnancy_checkup')
+                        ->whereNull('completed_at')
+                        ->delete();
+                }
+
                 if ($locked->isActive() && $locked->wasChanged('next_check_on') && $locked->next_check_on !== null) {
                     $this->syncReminder($locked, $cattle, 'pregnancy_checkup', __('Pregnancy checkup: :animal', ['animal' => $cattle->title()]), $locked->next_check_on->toDateString());
                 }
