@@ -233,7 +233,7 @@
                 </dl>
                 @if ($record->photo_path !== null)
                     <figure class="animal-health-photo">
-                        <img src="{{ $record->photoUrl() }}" alt="{{ __('The animal photo you added') }}" loading="lazy">
+                        <x-ui.large-photo :src="$record->photoUrl()" :alt="__('The animal photo you added')" loading="lazy" />
                         <figcaption class="t-caption t-muted">
                             {{ __('Your photo. Only you can see it on this website.') }}
                             @if ($record->isEmergency())

@@ -114,6 +114,7 @@
     document.querySelectorAll('[data-gallery]').forEach(function (gallery) {
         var main = gallery.querySelector('[data-gallery-main]');
         var caption = gallery.querySelector('[data-gallery-caption]');
+        var fullPhoto = gallery.querySelector('[data-full-photo]'); // only in low-data mode (F24)
         if (!main) { return; }
         gallery.addEventListener('click', function (event) {
             var link = event.target.closest('[data-gallery-thumb]');
@@ -123,6 +124,7 @@
             main.width = parseInt(link.getAttribute('data-width'), 10);
             main.height = parseInt(link.getAttribute('data-height'), 10);
             main.alt = link.getAttribute('data-alt');
+            if (fullPhoto) { fullPhoto.href = link.getAttribute('data-full'); }
             if (caption) { caption.textContent = link.getAttribute('data-caption'); }
             gallery.querySelectorAll('[data-gallery-thumb]').forEach(function (other) { other.removeAttribute('aria-current'); });
             link.setAttribute('aria-current', 'true');

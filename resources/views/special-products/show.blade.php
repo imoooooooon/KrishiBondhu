@@ -16,8 +16,8 @@
         <article class="special-product stack stack-lg">
             <figure class="special-product__media">
                 @if ($special->hasPhoto())
-                    <img src="{{ $special->photoUrl('display') }}" alt="{{ $special->product_name }}"
-                        width="{{ $special->photo_width }}" height="{{ $special->photo_height }}">
+                    <x-ui.large-photo :src="$special->photoUrl('display')" :small-src="$special->photoUrl('thumb')" :alt="$special->product_name"
+                        :width="$special->photo_width" :height="$special->photo_height" />
                 @else
                     <div class="special-product__placeholder" aria-hidden="true"><x-ui.icon name="star" size="64" /></div>
                 @endif

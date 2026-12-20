@@ -17,7 +17,7 @@
     $shell = ! $embedded && auth()->check() && ! request()->routeIs('home');
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light" @class(['has-shell' => $shell, 'is-embedded' => $embedded])>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light" @class(['has-shell' => $shell, 'is-embedded' => $embedded]) @if (auth()->user()?->low_data_mode) data-low-data @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
