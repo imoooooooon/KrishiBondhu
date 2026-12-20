@@ -3,7 +3,11 @@
         <x-ui.page-header :title="__('Follow-up Reminders')" :subtitle="__('Upcoming and completed checkup, calving and treatment follow-up dates.')">
             <x-slot:breadcrumbs><a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a></x-slot:breadcrumbs>
             <x-slot:actions>
-                <x-ui.button size="md" variant="secondary" icon="arrow-left" :href="route('treatments.index')">{{ __('Back to Treatment History') }}</x-ui.button>
+                @can('viewAny', \App\Models\TreatmentRecord::class)
+                    <x-ui.button size="md" variant="secondary" icon="arrow-left" :href="route('treatments.index')">{{ __('Back to Treatment History') }}</x-ui.button>
+                @else
+                    <x-ui.button size="md" variant="secondary" icon="arrow-left" :href="route('dashboard')">{{ __('Dashboard') }}</x-ui.button>
+                @endcan
             </x-slot:actions>
         </x-ui.page-header>
 
@@ -13,7 +17,11 @@
 
         @if($reminders->isEmpty())
             <x-ui.empty-state icon="bell" :title="__('No reminders scheduled.')" :description="__('Add a pregnancy checkup, expected calving or treatment follow-up date to schedule a reminder.')">
-                <x-ui.button size="md" :href="route('treatments.index')">{{ __('Back to Treatment History') }}</x-ui.button>
+                @can('viewAny', \App\Models\TreatmentRecord::class)
+                    <x-ui.button size="md" :href="route('treatments.index')">{{ __('Back to Treatment History') }}</x-ui.button>
+                @else
+                    <x-ui.button size="md" :href="route('dashboard')">{{ __('Dashboard') }}</x-ui.button>
+                @endcan
             </x-ui.empty-state>
         @else
             <div class="grid-2">

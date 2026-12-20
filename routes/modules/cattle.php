@@ -8,7 +8,6 @@ use App\Http\Controllers\CattlePhotoController;
 use App\Http\Controllers\InseminationCorrectionController;
 use App\Http\Controllers\InseminationCreateController;
 use App\Http\Controllers\LineageController;
-use App\Http\Controllers\PlannedController;
 use App\Http\Controllers\PregnancyReadController;
 use App\Http\Controllers\PregnancyWriteController;
 use Illuminate\Support\Facades\Route;
@@ -63,7 +62,7 @@ Route::middleware('auth')->group(function () {
 
 // Agent workspace — F7
 Route::get('/agent/cattle', [CattleAgentAccessController::class, 'workspace'])->middleware('auth')->name('agent.cattle.index');
-Route::get('/agent/inseminations', PlannedController::class)->name('agent.inseminations.index');
+Route::get('/agent/inseminations', [CattleAgentAccessController::class, 'agentHistory'])->middleware('auth')->name('agent.inseminations.index');
 
 // Inbreeding warnings before a service — F9. Signed in here; the farmer checks their own cow and bull (or an
 // external bull/semen reference). Nothing is saved. 30 checks per minute per account.
