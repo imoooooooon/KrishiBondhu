@@ -384,6 +384,7 @@ that clearly and distinguish it from your individual implementation work.]*
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2026-12-19 | **F21 rule change** (Mehrab): a worker can have only one confirmed booking per work date, which was not checked before. F21 also shows which applications wait for the farmer or the worker. Details in [features/F21-worker-booking.md](features/F21-worker-booking.md) §9.1 and §9.2. No feature added or removed. | Mehrab (with Claude Code) |
 | 2026-12-19 | F23 uses the Gemini API for transcription where browser speech recognition fails, such as on iPhone (#103). Chrome keeps its faster built-in service. The R23 requirements are unchanged. Faculty confirmation of Gemini is still pending. | Mehrab (with Claude Code) |
 | 2026-12-19 | F23 started in Sprint 4 (#90). Trial browser speech for market prices. The R23 requirements are unchanged. | Mehrab (with Codex) |
 | 2026-12-19 | F4 assigned to Jarif (Sprint 4, issue #96) and completed, which also completes F25 (its last open part was delivery costs at checkout). Scope decisions: the delivery charge depends on weight and on same or another district, with project rates, not a courier's; pickup and buyer-arranged transport cost nothing here; F1 and F25 forms now require the farmer's or seller's district; orders placed before F4 stay goods only. No feature added or removed. Details in [features/F4-delivery-and-cost-calculation.md](features/F4-delivery-and-cost-calculation.md). | Jarif (with Claude Code) |
