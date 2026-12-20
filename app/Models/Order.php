@@ -81,6 +81,25 @@ class Order extends Model
         return $this->hasOne(DeliveryArrangement::class);
     }
 
+    /** F26: every attempt to pay online, newest first. At most one of them is paid. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderByDesc('id');
+    }
+
+    /** F26: the attempt where money was taken: the paid one, otherwise one that a person must check. */
+    public function settledPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)->whereIn('status', [Payment::STATUS_PAID, Payment::STATUS_REVIEW])
+            ->orderByRaw('status = ? desc', [Payment::STATUS_PAID])->orderBy('id');
+    }
+
+    /** Whether the buyer and the seller see each other's name and phone number (F4): until the order is cancelled. */
+    public function sharesContact(): bool
+    {
+        return $this->status !== self::STATUS_CANCELLED;
+    }
+
     /** The timeline, oldest first. */
     public function events(): HasMany
     {

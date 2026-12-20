@@ -1,6 +1,7 @@
 {{--
     One job in a list (F20). Used by the public job list and by "My posted jobs".
-    $job: the FarmJob. $manage: true on the farmer's own list (adds the status badge, Edit and Close).
+    $job: the FarmJob. $manage: true on the farmer's own list (adds the status badge, Edit and Close, and for F21 a link
+    to the applications when some wait for the farmer: waiting_count from FarmJobController@myJobs).
 --}}
 @php
     $manage = $manage ?? false;
@@ -28,6 +29,9 @@
     </dl>
 
     <div class="cluster">
+        @if ($manage && $job->waiting_count > 0)
+            <x-ui.button size="md" icon="bell" :href="route('farmer.jobs.applications.index', $job)">{{ trans_choice(':count application is waiting for you|:count applications are waiting for you', $job->waiting_count, ['count' => \App\Models\CropListing::localiseDigits((string) $job->waiting_count)]) }}</x-ui.button>
+        @endif
         <x-ui.button size="md" variant="secondary" icon="eye" :href="route($manage ? 'farmer.jobs.show' : 'jobs.show', $job)">{{ __('View details') }}</x-ui.button>
         @if ($manage)
             <x-ui.button size="md" variant="tertiary" icon="pencil" :href="route('farmer.jobs.edit', $job)">{{ __('Edit') }}</x-ui.button>

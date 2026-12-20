@@ -22,6 +22,7 @@ class CheckoutChangedException extends RuntimeException
 
     public function render(Request $request): RedirectResponse
     {
-        return redirect()->to(url()->previous(route('cart.show')))->with('checkout_problems', $this->problems);
+        return redirect()->to(url()->previous(route('cart.show')))->with('checkout_problems', $this->problems)
+            ->withInput($request->only('delivery_address')); // F4: not typed twice
     }
 }

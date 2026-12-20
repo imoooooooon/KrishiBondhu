@@ -212,6 +212,8 @@ gh pr create --base main --head staging --title "Release: Sprint N" --body "Feat
 
 - Tell the team, wait for CI, then merge with a merge commit (`gh pr merge --merge`). **Never delete `staging`.**
 - This PR releases **everything** currently in staging.
+- If it changes `database/migrations`, review them and add the approval line to the PR description
+  ([deployment.md](deployment.md#approve-database-changes-in-the-release-pr)). Without it the live site is not updated.
 
 Sprint start (Saturday): agree on specific, measurable goals. Create or assign the issues and put them in the
 sprint milestone.

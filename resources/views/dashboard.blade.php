@@ -90,6 +90,29 @@
                 </div>
             </x-ui.card>
 
+            @if ($user->hasRole(\App\Models\Role::FARMER) || $user->hasRole(\App\Models\Role::WORKER))
+                {{-- F20 & F21: farm jobs, with the wage offers and agreed wages waiting for this account. --}}
+                @php $jobsWaiting = array_sum($jobsYourTurn); @endphp
+                <x-ui.card>
+                    <x-slot:title>{{ __('Farm jobs and wages') }}</x-slot:title>
+                    <p class="t-callout t-muted mb-4">
+                        {{ $jobsWaiting > 0
+                            ? trans_choice(':count job application is waiting for you.|:count job applications are waiting for you.', $jobsWaiting, ['count' => \App\Models\CropListing::localiseDigits((string) $jobsWaiting)])
+                            : __('Jobs, applications and wage offers. Anything that needs your answer is shown here.') }}
+                    </p>
+                    <div class="cluster">
+                        @if ($user->hasRole(\App\Models\Role::FARMER))
+                            <x-ui.button size="md" icon="tractor" :href="route('farmer.jobs.index', $jobsYourTurn['farmer'] > 0 ? ['filter' => 'your-turn'] : [])">{{ __('My posted jobs') }}</x-ui.button>
+                        @endif
+                        @if ($user->hasRole(\App\Models\Role::WORKER))
+                            <x-ui.button size="md" icon="briefcase" :href="route('worker.applications.index', $jobsYourTurn['worker'] > 0 ? ['filter' => 'your-turn'] : [])">{{ __('My applications') }}</x-ui.button>
+                            <x-ui.button size="md" variant="secondary" icon="search" :href="route('jobs.index')">{{ __('Find jobs') }}</x-ui.button>
+                        @endif
+                        <x-ui.button size="md" variant="secondary" icon="badge-check" :href="route('bookings.index')">{{ __('My bookings') }}</x-ui.button>
+                    </div>
+                </x-ui.card>
+            @endif
+
             @if ($user->hasRole(\App\Models\Role::FARMER))
                 {{-- F1: crop listings (farmer workspace) --}}
                 <x-ui.card>

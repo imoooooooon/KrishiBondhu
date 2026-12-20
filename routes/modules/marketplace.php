@@ -9,7 +9,7 @@ use App\Http\Controllers\Farmer\CropListingController;
 use App\Http\Controllers\MarketplaceController;
 use App\Http\Controllers\NegotiationController;
 use App\Http\Controllers\OrderController;
-use App\Http\Controllers\PlannedController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ReceivedOrderController;
 use Illuminate\Support\Facades\Route;
 
@@ -102,11 +102,20 @@ Route::middleware('auth')->group(function () {
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->middleware('throttle:30,1,order-change')->name('orders.cancel');
 });
 
-// Online payments (provider sandbox) — F26
-Route::post('/orders/{order}/payments', PlannedController::class)->name('payments.store');
-Route::get('/payments/{payment}', PlannedController::class)->name('payments.show');
-// Provider callbacks: exclude from CSRF in bootstrap/app.php when implemented (IA.md §6).
-Route::post('/payments/callback/success', PlannedController::class)->name('payments.callback.success');
-Route::post('/payments/callback/fail', PlannedController::class)->name('payments.callback.fail');
-Route::post('/payments/callback/cancel', PlannedController::class)->name('payments.callback.cancel');
-Route::post('/payments/ipn', PlannedController::class)->name('payments.ipn');
+// Online payments (provider sandbox) — F26. Starting one needs the order's buyer (OrderPolicy): 10 per minute per account.
+Route::post('/orders/{order}/payments', [PaymentController::class, 'store'])->whereNumber('order')
+    ->middleware(['auth', 'throttle:10,1,payment-start'])->name('payments.store');
+Route::middleware('auth')->group(function () {
+    Route::get('/payments/{payment}', [PaymentController::class, 'show'])->whereNumber('payment')->name('payments.show');
+    Route::post('/payments/{payment}/check', [PaymentController::class, 'check'])->whereNumber('payment')
+        ->middleware('throttle:10,1,payment-check')->name('payments.check');
+});
+// Called from the provider's site. Without the whole "web" group on purpose: no CSRF token can come from there, and
+// the browser sends no session cookie with a form posted from another site, so starting a session here would replace
+// the buyer's own one and sign them out.
+Route::withoutMiddleware('web')->middleware('throttle:60,1,payment-callback')->group(function () {
+    Route::post('/payments/callback/success', [PaymentController::class, 'success'])->name('payments.callback.success');
+    Route::post('/payments/callback/fail', [PaymentController::class, 'fail'])->name('payments.callback.fail');
+    Route::post('/payments/callback/cancel', [PaymentController::class, 'cancel'])->name('payments.callback.cancel');
+    Route::post('/payments/ipn', [PaymentController::class, 'ipn'])->name('payments.ipn');
+});

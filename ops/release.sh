@@ -5,6 +5,7 @@ umask 077
 repo=imoooooooon/KrishiBondhu
 remote=https://github.com/$repo.git
 api=https://api.github.com/repos/$repo/actions/workflows/415958921/runs
+commits=https://api.github.com/repos/$repo/commits
 root=$HOME/krishibondhu
 state=$HOME/kb-release
 branch=main
@@ -46,6 +47,21 @@ checkout() {
     [[ ! -e $tmp/source/.dockerignore && ! -L $tmp/source/.dockerignore ]]
 }
 
+release_pulls() { curl -fsS --max-time 25 "$commits/$sha/pulls"; }
+
+# Approved when the merged staging -> main release PR has this line in its description, with the PR's own
+# final commit: "Migrations reviewed: <40-character staging SHA>". A commit added after the review changes
+# that SHA, so an old approval never covers new work. Anything missing or unreadable means not approved.
+migrations_approved() {
+    if [[ $(cat "$state/reviewed" 2>/dev/null || true) == "$sha" ]]; then return 0; fi
+    release_pulls | jq -e --arg repo "$repo" --arg sha "$sha" '
+        any(.[]; .merged_at != null and .merge_commit_sha == $sha and
+            .base.ref == "main" and .head.ref == "staging" and .head.repo.full_name == $repo and
+            (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")) and
+            (("Migrations reviewed: " + .head.sha) as $line |
+                (.body // "") | split("\n") | any(.[]; sub("\\s+$"; "") == $line)))' >/dev/null
+}
+
 compose() { sudo -n docker compose -f "$root/compose.yaml" "$@"; }
 
 production() {
@@ -63,7 +79,7 @@ production() {
     [[ $(df -Pk . | awk 'END {print $4}') -gt 3145728 ]]
     checkout
     if ! diff -qr source/database/migrations "$tmp/source/database/migrations"; then
-        if [[ $(cat "$state/reviewed" 2>/dev/null || true) != "$sha" ]]; then
+        if ! migrations_approved; then
             echo "Migration review required for $sha" >&2
             exit 1
         fi
