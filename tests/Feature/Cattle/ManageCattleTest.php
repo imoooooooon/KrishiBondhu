@@ -146,7 +146,7 @@ class ManageCattleTest extends TestCase
         $this->assertSame([null, 'Kalo', $id, 3], [$fresh->archived_at, $fresh->nickname, $fresh->public_id, $fresh->version], 'restore changes nothing else');
     }
 
-    public function test_connected_features_are_marked_planned_and_their_pages_say_not_built(): void
+    public function test_connected_features_link_to_implemented_pages_and_show_planned_features(): void
     {
         $farmer = $this->farmer();
         $cattle = Cattle::factory()->for($farmer, 'farmer')->create();
@@ -155,8 +155,11 @@ class ManageCattleTest extends TestCase
             ->assertSee(route('cattle.family-tree', $cattle), false)
             ->assertSee(route('cattle.inseminations.index', $cattle), false)
             ->assertSee('Planned');
-        // F7 is still planned; F8 (family tree) is built, so its page is real.
-        $this->actingAs($farmer)->get(route('cattle.inseminations.index', $cattle))->assertOk()->assertSee('has not been built yet');
+        // F7 and F8 are implemented; other connected features may still be planned.
+        $this->actingAs($farmer)->get(route('cattle.inseminations.index', $cattle))->assertOk()
+            ->assertSee(__('f7.history'))
+            ->assertSee(__('f7.permissions'))
+            ->assertDontSee('has not been built yet');
         $this->actingAs($farmer)->get(route('cattle.family-tree', $cattle))->assertOk()->assertDontSee('has not been built yet');
     }
 

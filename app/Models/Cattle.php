@@ -77,6 +77,12 @@ class Cattle extends Model
         return $this->hasMany(CattleHealthEntry::class);
     }
 
+    /** F10: all pregnancy records for this animal, including closed pregnancies. */
+    public function pregnancyRecords(): HasMany
+    {
+        return $this->hasMany(PregnancyRecord::class, 'cattle_id');
+    }
+
     /**
      * F8: the linked mother. LineageService only ever links animals of the same farmer; pages still read parents
      * through LineageService::parentsOf(), which adds the owner condition again.
