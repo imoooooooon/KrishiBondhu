@@ -51,7 +51,43 @@ class PregnancyRegistrationReminderTest extends TestCase
         $this->assertFalse($record->reminders()->exists());
     }
 
-    public function test_closed_registration_does_not_schedule_a_checkup(): void
+    public function test_confirmed_registration_schedules_distinct_checkup_and_calving_reminders(): void
+    {
+        $cattle = Cattle::factory()->create();
+        $checkupDate = now(CattleAge::TIMEZONE)->addDays(14)->toDateString();
+        $calvingDate = now(CattleAge::TIMEZONE)->addMonths(6)->toDateString();
+
+        $record = app(PregnancyRegistrationService::class)->register($cattle->farmer, $cattle, [
+            'checked_on' => CattleAge::today(),
+            'status' => PregnancyRecord::STATUS_CONFIRMED,
+            'next_check_on' => $checkupDate,
+            'expected_calving_on' => $calvingDate,
+        ]);
+
+        $reminders = $record->reminders()->get()->keyBy('source_event');
+        $this->assertSame(2, $record->reminders()->count());
+        $this->assertSame($checkupDate, $reminders['pregnancy_checkup']->remind_on->toDateString());
+        $calving = $reminders['pregnancy_calving'];
+        $this->assertSame($calvingDate, $calving->remind_on->toDateString());
+        $this->assertSame($cattle->farmer_id, $calving->user_id);
+        $this->assertTrue($calving->source->is($record));
+        $this->assertFalse($calving->isDone());
+    }
+
+    public function test_pending_registration_does_not_schedule_a_calving_reminder(): void
+    {
+        $cattle = Cattle::factory()->create();
+
+        $record = app(PregnancyRegistrationService::class)->register($cattle->farmer, $cattle, [
+            'checked_on' => CattleAge::today(),
+            'status' => PregnancyRecord::STATUS_PENDING,
+            'expected_calving_on' => now(CattleAge::TIMEZONE)->addMonths(6)->toDateString(),
+        ]);
+
+        $this->assertFalse($record->reminders()->exists());
+    }
+
+    public function test_closed_registration_does_not_schedule_reminders(): void
     {
         $cattle = Cattle::factory()->create();
 
@@ -59,6 +95,7 @@ class PregnancyRegistrationReminderTest extends TestCase
             'checked_on' => CattleAge::today(),
             'status' => PregnancyRecord::STATUS_NOT_PREGNANT,
             'next_check_on' => now(CattleAge::TIMEZONE)->addDays(14)->toDateString(),
+            'expected_calving_on' => now(CattleAge::TIMEZONE)->addMonths(6)->toDateString(),
         ]);
 
         $this->assertTrue($record->isClosed());

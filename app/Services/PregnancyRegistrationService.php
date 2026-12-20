@@ -72,6 +72,16 @@ class PregnancyRegistrationService
                 $record->reminders()->save($reminder);
             }
 
+            if ($record->isConfirmed() && $record->expected_calving_on !== null) {
+                $reminder = new Reminder([
+                    'title' => __('Expected calving: :animal', ['animal' => $locked->title()]),
+                    'remind_on' => $record->expected_calving_on,
+                ]);
+                $reminder->user_id = $locked->farmer_id;
+                $reminder->source_event = 'pregnancy_calving';
+                $record->reminders()->save($reminder);
+            }
+
             return $record;
         });
     }
