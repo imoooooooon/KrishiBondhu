@@ -118,6 +118,7 @@ Use Blade components. Each file in `resources/views/components/ui/` documents it
 | `<x-ui.icon-button>` | Round icon-only control (label required), optional badge |
 | `<x-ui.card>` | card / surface / brand / harvest / earth · optional `title` and `actions` slots · `href` |
 | `<x-ui.media-card>` | Listings, products, markets, vets, jobs: image or placeholder, badge, meta, footer |
+| `<x-ui.large-photo>` | The large photo on a detail page. In low-data mode it loads the small copy and links to the full photo (§9) |
 | `<x-ui.badge>` | Status (success, info, warning, danger, neutral, highlight, harvest, earth). Always text, optional icon |
 | `<x-ui.chip>` | Filters (link or toggle) |
 | `<x-ui.alert>` | Inline banners with icon and title |
@@ -224,7 +225,8 @@ themes on `/design-system` before merging UI work.
 
 - Set `lang="bn"` on Bangla content (the layout sets `<html lang>` from the app locale). Bangla metrics apply automatically.
 - Layouts must wrap. Never truncate Bangla names, money or status.
-- **Low-data mode (F24):** add `data-low-data` on `<html>` to hide decorative images and remove motion. Fonts are
+- **Low-data mode (F24):** a signed-in user turns it on at `/account/preferences`. The layout adds `data-low-data`
+  to `<html>`, which removes motion. Show large photos with `<x-ui.large-photo>`; cards and lists always use the small copy. Fonts are
   subset WOFF2 (~45 KB Latin + ~105 KB Bangla) with `font-display: swap`. There are no CSS or JS frameworks.
 - WCAG 2.2 AA minimum. One h1 per page. Visible focus (2 px `--focus` outline). Touch targets ≥ 44 px.
   Labels on every input. Errors are linked with `aria-describedby`. The skip link goes to `#main`.
