@@ -78,23 +78,23 @@ class JobApplication extends Model
 
     /**
      * "Your turn" on the worker side: applications this person sent (alone or as group leader) where the farmer's
-     * counteroffer waits for an answer. Jobs that are closed or past are left out: nothing can be answered there.
+     * counteroffer waits for an answer, or their own offer expired (WageOffer::waitingFor). Jobs that are closed or past are left out: nothing can be answered there.
      */
     public function scopeWaitingForWorker(Builder $query, User $user): void
     {
         $query->where('applicant_id', $user->id)
             ->where('status', self::STATUS_NEGOTIATING)
             ->whereHas('job', fn (Builder $job) => $job->available())
-            ->whereHas('offers', fn (Builder $offer) => $offer->where('status', WageOffer::STATUS_PENDING)->where('side', WageOffer::SIDE_FARMER));
+            ->whereHas('offers', fn (Builder $offer) => $offer->waitingFor(WageOffer::SIDE_WORKER));
     }
 
-    /** "Your turn" on the farmer side: a worker's offer waits for an answer, or an agreed wage waits for confirmation. */
+    /** "Your turn" on the farmer side: an offer waits for the farmer, or an agreed wage waits for confirmation. */
     public function scopeWaitingForFarmer(Builder $query, User $user): void
     {
         $query->whereHas('job', fn (Builder $job) => $job->available()->where('farmer_id', $user->id))
             ->where(fn (Builder $query) => $query->where('status', self::STATUS_AGREED)
                 ->orWhere(fn (Builder $query) => $query->where('status', self::STATUS_NEGOTIATING)
-                    ->whereHas('offers', fn (Builder $offer) => $offer->where('status', WageOffer::STATUS_PENDING)->where('side', WageOffer::SIDE_WORKER))));
+                    ->whereHas('offers', fn (Builder $offer) => $offer->waitingFor(WageOffer::SIDE_FARMER))));
     }
 
     public function isGroup(): bool

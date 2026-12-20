@@ -144,7 +144,7 @@ class Booking extends Model
         return $this->wage_basis === 'unit';
     }
 
-    /** The reported units with their name, e.g. "42.50 bag". Zeros after the point are dropped: "12 bag". */
+    /** The reported units with their name, e.g. "42.5 bag" or "12 bag". */
     public function unitsLabel(): string
     {
         return rtrim(rtrim((string) $this->units_completed, '0'), '.').' '.$this->unit_label;

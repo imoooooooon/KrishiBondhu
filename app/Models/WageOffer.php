@@ -4,8 +4,10 @@ namespace App\Models;
 
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * One wage proposal in an application's negotiation (F21). Rows are never edited into a different offer:
@@ -15,7 +17,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *  - daily: taka per worker per day. A farm job has one work date (F20), so the work is one day.
  *  - task:  a fixed amount for the task described in the job; task_scope says if it is per worker or for the whole group.
  *  - unit:  taka per worker per unit completed (bag, maund ...). The number of units is not known in advance,
- *           so no total is ever shown for unit wages.
+ *           so no total is shown before the work is reported finished.
+ *
+ * An offer can be accepted for 48 hours. "Expired" is worked out from created_at, not stored, until a new offer
+ * replaces it. After that the turn goes back to its author, who may send a new one; the other side may still counter.
  */
 class WageOffer extends Model
 {
@@ -32,6 +37,11 @@ class WageOffer extends Model
     public const STATUS_REJECTED = 'rejected';     // the other side ended the application while this was pending
 
     public const STATUS_WITHDRAWN = 'withdrawn';   // its own author ended the application while this was pending
+
+    public const STATUS_EXPIRED = 'expired';       // nobody answered in time, and a new offer replaced it
+
+    /** How long the other side can accept an offer. */
+    public const VALID_HOURS = 48;
 
     public const SCOPE_PER_WORKER = 'per_worker';
 
@@ -64,6 +74,29 @@ class WageOffer extends Model
     public function responder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'responded_by_id');
+    }
+
+    public function expiresAt(): Carbon
+    {
+        return $this->created_at->copy()->addHours(self::VALID_HOURS);
+    }
+
+    /** Still pending, but too old to accept. */
+    public function isExpired(): bool
+    {
+        return $this->status === self::STATUS_PENDING && $this->expiresAt()->isPast();
+    }
+
+    /** Pending offers this side has to act on: a fresh offer from the other side, or its own offer that expired. */
+    public function scopeWaitingFor(Builder $query, string $side): void
+    {
+        $oldest = now()->subHours(self::VALID_HOURS);
+
+        $query->where('status', self::STATUS_PENDING)->where(
+            fn (Builder $query) => $query
+                ->where(fn (Builder $fresh) => $fresh->where('side', '!=', $side)->where('created_at', '>=', $oldest))
+                ->orWhere(fn (Builder $expired) => $expired->where('side', $side)->where('created_at', '<', $oldest))
+        );
     }
 
     /** The words after the amount, e.g. "per worker per day". */
@@ -113,7 +146,7 @@ class WageOffer extends Model
             return self::estimateTotal($amount, $basis, $scope, $headcount);
         }
 
-        return $units === null ? null : (string) BigDecimal::of($amount)->multipliedBy($units)->toScale(2, RoundingMode::HALF_UP);
+        return $units === null ? null : (string) BigDecimal::of($amount)->multipliedBy($units)->toScale(2, RoundingMode::HalfUp);
     }
 
     /** @return array<string, string> value => label, for the task scope choice */
@@ -127,7 +160,8 @@ class WageOffer extends Model
 
     public function statusLabel(): string
     {
-        return match ($this->status) {
+        return match ($this->isExpired() ? self::STATUS_EXPIRED : $this->status) {
+            self::STATUS_EXPIRED => __('Expired'),
             self::STATUS_PENDING => __('Waiting for an answer'),
             self::STATUS_ACCEPTED => __('Accepted'),
             self::STATUS_SUPERSEDED => __('Countered'),

@@ -13,7 +13,9 @@
             <p><x-ui.price :amount="$offer->amount" :decimals="2" /> {{ $offer->termsLabel() }}</p>
             <p class="t-caption t-muted">
                 {{ $offer->created_at->timezone(\App\Models\FarmJob::TIMEZONE)->translatedFormat('j M Y, g:i a') }}
-                @if ($offer->responded_at)
+                @if ($offer->isExpired() || $offer->status === \App\Models\WageOffer::STATUS_EXPIRED)
+                    · {{ __('Not answered within :hours hours', ['hours' => \App\Models\WageOffer::VALID_HOURS]) }}
+                @elseif ($offer->responded_at)
                     · {{ __(':status by :name on :date', [
                         'status' => $offer->statusLabel(),
                         'name' => $offer->responder?->name,

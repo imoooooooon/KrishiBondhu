@@ -10,6 +10,7 @@ use App\Models\FarmJob;
 use App\Models\JobApplication;
 use App\Models\JobApplicationWorker;
 use App\Models\WorkerGroup;
+use App\Services\WageGuidanceService;
 use App\Services\WorkerBookingService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +26,7 @@ use Illuminate\View\View;
  */
 class JobApplicationController extends Controller
 {
-    public function __construct(private readonly WorkerBookingService $bookings) {}
+    public function __construct(private readonly WorkerBookingService $bookings, private readonly WageGuidanceService $guidance) {}
 
     /** Apply for a job, alone or for a group (jobs.applications.store). */
     public function store(ApplyForJobRequest $request, FarmJob $job): RedirectResponse
@@ -158,6 +159,7 @@ class JobApplicationController extends Controller
             'side' => $application->sideOf($request->user()),
             'pending' => $application->pendingOffer(),
             'remaining' => $job->remainingWorkers(),
+            'guidance' => $this->guidance->for($job->work_type, $job->wage_basis, $job->unit_label),
             // Roster workers with a booking on another job that day: the farmer cannot confirm while there are any.
             'busyWorkers' => $application->isOpen()
                 ? JobApplicationWorker::alreadyBookedOn($application->workers->pluck('worker_id')->all(), $job->work_date->toDateString())
