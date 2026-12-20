@@ -52,6 +52,14 @@ class CartItem extends Model
         return $this->catalog().'-'.$this->item()?->offerOwnerId();
     }
 
+    /** The farmer's or seller's name: the header of this line's group in the cart (F4, issue #108). Never the phone number. */
+    public function sellerName(): string
+    {
+        $item = $this->item();
+
+        return (string) ($item instanceof CropListing ? $item->farmer?->name : $item?->seller?->name);
+    }
+
     /** The item can be bought now: published, not removed, and enough stock for this line. */
     public function isAvailable(): bool
     {

@@ -40,6 +40,12 @@ class CartService
         }
     }
 
+    /** How many different items are in the buyer's cart (2 kg of potatoes is one item). Creates no cart. */
+    public function itemCount(User $buyer): int
+    {
+        return CartItem::query()->whereHas('cart', fn ($q) => $q->where('buyer_id', $buyer->id))->count();
+    }
+
     /**
      * Add a quantity of an item. Adding the same item again increases its line. $addToken is the form's own token:
      * the same form sent twice (double tap, retry) adds once. Returns the line.

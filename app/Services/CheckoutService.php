@@ -54,19 +54,24 @@ class CheckoutService
     /**
      * The review of one seller group in the buyer's cart ($group like "crop-12" = Karim's crops).
      * $method and $district: the delivery the buyer chose, or null when they have not chosen yet.
+     * $only: the cart lines the buyer ticked, or null for the whole group. Lines of another group or cart are ignored.
      *
+     * @param  list<int>|null  $only
      * @return array<string, mixed>
      */
-    public function reviewCartGroup(User $buyer, string $group, ?string $method = null, ?string $district = null): array
+    public function reviewCartGroup(User $buyer, string $group, ?string $method = null, ?string $district = null, ?array $only = null): array
     {
         $cart = Cart::query()->where('buyer_id', $buyer->id)->first();
-        $lines = $cart ? $cart->items()->with(['cropListing.deliveryOptions', 'agriculturalProduct.deliveryOptions'])->get()->filter(fn (CartItem $l) => $l->groupKey() === $group)->values() : collect();
+        $lines = $cart ? $cart->items()->when($only !== null, fn ($q) => $q->whereKey($only))
+            ->with(['cropListing.deliveryOptions', 'agriculturalProduct.deliveryOptions', 'cropListing.farmer:id,name', 'agriculturalProduct.seller:id,name'])
+            ->get()->filter(fn (CartItem $l) => $l->groupKey() === $group)->values() : collect();
         if ($lines->isEmpty()) {
             throw (new ModelNotFoundException)->setModel(Cart::class);
         }
 
         $first = $lines->first();
         $review = $this->newReview(Order::SOURCE_CART, null, $first->catalog(), $first->item()->offerOwnerId(), $cart->version);
+        $review['seller_name'] = $first->sellerName();
         foreach ($lines as $line) {
             $item = $line->item();
             $entry = $this->line($item, (string) $line->quantity, $item->offerListedPrice(), $item->offerTitle());
@@ -130,10 +135,11 @@ class CheckoutService
     /**
      * Turn a review into an order. $review is the buyer's saved review for $token, or null when it has expired
      * (then only an order already made with this token can be returned). Returns the order and whether THIS call made it.
+     * $address: where to deliver (F4), needed when the farmer, the seller or a courier brings the goods.
      *
      * @return array{0: Order, 1: bool}
      */
-    public function confirm(User $buyer, string $token, ?array $review): array
+    public function confirm(User $buyer, string $token, ?array $review, ?string $address = null): array
     {
         if ($existing = $this->replay($buyer, $token, $review)) {
             return [$existing, false];
@@ -147,9 +153,12 @@ class CheckoutService
         if ($review['quote']['costs'] === null) {
             throw new CheckoutChangedException($review, [__('Choose how you will get the goods, so you see the full cost before confirming.')]);
         }
+        if ($review['quote']['needs_district'] && blank($address)) {
+            throw new CheckoutChangedException($review, [__('Write the full address for the delivery, 10 to 200 characters.')]);
+        }
 
         try {
-            $order = DB::transaction(fn () => $this->place($buyer, $review));
+            $order = DB::transaction(fn () => $this->place($buyer, $review, $address));
         } catch (UniqueConstraintViolationException $e) {
             // Two confirmations raced: the unique token or source key let exactly one in. Return that one.
             if ($winner = $this->replay($buyer, $token, $review)) {
@@ -162,7 +171,7 @@ class CheckoutService
         return [$order, true];
     }
 
-    private function place(User $buyer, array $review): Order
+    private function place(User $buyer, array $review, ?string $address): Order
     {
         if ($review['source'] === Order::SOURCE_CART) {
             $cart = Cart::query()->where('buyer_id', $buyer->id)->lockForUpdate()->first();
@@ -221,6 +230,7 @@ class CheckoutService
             'method' => $quote['method'],
             'seller_district' => $quote['seller_district'],
             'buyer_district' => $quote['buyer_district'],
+            'delivery_address' => $quote['needs_district'] ? $address : null, // pickup needs none, so none is kept
             'weight_kg' => $quote['weight_kg'],
             'delivery_charge' => $quote['costs']['delivery'],
             'packaging_charge' => $quote['costs']['packaging'],
@@ -278,10 +288,10 @@ class CheckoutService
         return null;
     }
 
-    /** The cart group must still be exactly what was reviewed: the same lines and quantities. */
+    /** Every reviewed line must still be in the cart with the same quantity. Lines the buyer did not tick are not touched. */
     private function assertCartUnchanged(?Cart $cart, array $review): void
     {
-        $current = $cart ? CartItem::query()->where('cart_id', $cart->id)->with(['cropListing', 'agriculturalProduct'])->get()
+        $current = $cart ? CartItem::query()->where('cart_id', $cart->id)->whereKey(collect($review['lines'])->pluck('cart_item_id'))->with(['cropListing', 'agriculturalProduct'])->get()
             ->filter(fn (CartItem $l) => $l->catalog() === $review['catalog'] && $l->item()?->offerOwnerId() === $review['seller_id'])
             ->mapWithKeys(fn (CartItem $l) => [$l->id => (string) BigDecimal::of((string) $l->quantity)->strippedOfTrailingZeros()])
             ->sortKeys()->all() : [];

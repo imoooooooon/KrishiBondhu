@@ -18,7 +18,7 @@ slices that only touch F25's own data. **With F3, F5 and F4 built, every part of
 | 2 | Public shop: browse, search/filter, product detail | `shop.index`, `shop.show` | Built (PR #20) |
 | 3 | One optional product photo, reusing `CropListingPhotoService` without changing it | `shop.photo` (new) | Built (PR #20) |
 
-Still on `PlannedController`, waiting for their owner: the shared `payments.*` routes (F26). `shop.offers.store` and
+The shared `payments.*` routes are built in F26. `shop.offers.store` and
 `negotiations.*` are built by F3, and `cart.*`, `checkout.*`, `orders.*` and F25's received orders
 `seller.orders.*` by F5 (Emon, Sprint 3, [F3 spec](F3-limited-bulk-price-negotiation.md),
 [F5 spec](F5-cart-order-and-stock-management.md)). Delivery and the full cost at checkout are built by F4 (Jarif, Sprint 4,
@@ -74,7 +74,7 @@ Still on `PlannedController`, waiting for their owner: the shared `payments.*` r
   (name, brand, description; `%` and `_` are searched literally), category, lowest/highest fixed price (exact decimal
   comparison, Bangla digits accepted), in stock only. Invalid filters return to the shop with an error. A hidden or
   removed product is 404, even for its seller (who previews it in the workspace). The seller's name and phone are not
-  shown, like F1.
+  shown, like F1; only a buyer who placed an order sees them, on the order ([F4 spec](F4-delivery-and-cost-calculation.md), D10).
 - **Product page:** two separate sections. "Buy at the fixed price" (small purchases, price per unit, stock, out of
   stock = cannot be bought) and "Bulk order" (only if the seller accepts bulk offers: the public threshold, and a note
   when stock is below it; otherwise "fixed price only"). The private lowest bulk price is never printed. The "Add to
