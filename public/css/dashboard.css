@@ -1,0 +1,65 @@
+/* =====================================================================
+   Dashboard (route: dashboard). Loaded on that page only. Semantic tokens only.
+   Order on the page: greeting → needs your attention + quick actions → workspaces + account.
+   ===================================================================== */
+
+.dash-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4) var(--space-6); margin-bottom: var(--space-8); }
+.dash-hero__text { display: grid; gap: var(--space-1); max-width: 70ch; }
+
+.dash-section__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.dash-section + .dash-layout, .dash-layout { margin-top: var(--space-10); }
+
+/* Needs your attention: metric cards share the row, whether the person has one or four. */
+.dash-metrics { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+
+.quick-actions { display: grid; align-content: start; padding: var(--space-5); }
+.quick-actions .card__header { margin-bottom: var(--space-3); }
+.quick-actions__list { display: grid; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.quick-action { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-min); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); color: var(--on-brand); text-decoration: none; font-weight: 600; font-size: var(--fs-callout); background: rgba(255, 255, 255, 0.08); transition: background-color var(--duration-fast) var(--ease-standard); }
+.quick-action:hover { background: rgba(255, 255, 255, 0.16); text-decoration: none; }
+.quick-action__icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.12); }
+.quick-action__label { flex: 1; min-width: 0; }
+.quick-action__plus { opacity: 0.7; }
+/* The one sprout highlight in this region: the first (most common) action. */
+.quick-action--first { background: var(--highlight); color: var(--on-highlight); }
+.quick-action--first:hover { background: var(--highlight-hover); }
+.quick-action--first .quick-action__icon { background: rgba(19, 74, 35, 0.12); }
+.quick-actions :focus-visible { outline-color: var(--highlight); }
+
+/* Workspaces (main column) and the account (side column). */
+.dash-layout { display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+.dash-modules { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+
+.module { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); background: var(--card); border-radius: var(--radius-card); min-width: 0; }
+.module--wide { grid-column: 1 / -1; }
+.module__head { display: flex; align-items: center; gap: var(--space-3); }
+.module__icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--radius-lg); background: var(--accent-bg); color: var(--accent-fg); }
+.module__icon--harvest { background: var(--harvest-bg); color: var(--on-harvest-bg); }
+.module__icon--earth { background: var(--earth-bg); color: var(--on-earth-bg); }
+.module__text { font-size: var(--fs-callout); line-height: var(--lh-callout); color: var(--fg-muted); }
+.module__links { display: grid; list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: var(--radius-lg); overflow: hidden; }
+.module__links li + li { border-top: 1px solid var(--divider); }
+.module__link { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-min); padding: var(--space-2) var(--space-4); color: var(--fg); text-decoration: none; font-size: var(--fs-callout); font-weight: 500; }
+.module__link > .icon:first-child { color: var(--fg-subtle); }
+.module__link span { flex: 1; min-width: 0; }
+.module__link:hover { background: var(--hover); text-decoration: none; }
+.module__link:hover > .icon:first-child, .module__link:hover .module__chevron { color: var(--accent-fg); }
+.module__chevron { color: var(--fg-disabled); }
+.module__list { background: var(--surface); }
+.module__foot { margin-top: auto; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.dash-aside { display: grid; gap: var(--space-4); padding-top: calc(var(--lh-title-2) + var(--space-4)); }
+.account-card { display: grid; gap: var(--space-5); }
+.account-card__who { display: flex; align-items: center; gap: var(--space-4); }
+.account-card__who .t-callout { overflow-wrap: anywhere; }
+.account-card__facts { display: grid; gap: 0; background: var(--surface); border-radius: var(--radius-lg); overflow: hidden; }
+.account-card__facts > div { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); font-size: var(--fs-callout); }
+.account-card__facts > div + div { border-top: 1px solid var(--divider); }
+.account-card__facts dt { color: var(--fg-muted); }
+.account-card__facts dd { text-align: right; overflow-wrap: anywhere; }
+
+/* Narrower screens: the side column moves above the workspaces (quick actions first), side by side while it fits. */
+@media (max-width: 1279px) {
+    .dash-layout { grid-template-columns: minmax(0, 1fr); }
+    .dash-aside { order: -1; padding-top: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
+}
