@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Cattle;
 use App\Models\InseminationRecord;
 use App\Models\PregnancyRecord;
+use App\Models\Reminder;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -62,9 +63,35 @@ class PregnancyUpdateService
             if ($locked->isDirty()) {
                 $locked->version++;
                 $locked->save();
+
+                if ($locked->isActive() && $locked->wasChanged('next_check_on') && $locked->next_check_on !== null) {
+                    $this->syncReminder($locked, $cattle, 'pregnancy_checkup', __('Pregnancy checkup: :animal', ['animal' => $cattle->title()]), $locked->next_check_on->toDateString());
+                }
+
+                if ($locked->isConfirmed() && $locked->wasChanged(['status', 'expected_calving_on']) && $locked->expected_calving_on !== null) {
+                    $this->syncReminder($locked, $cattle, 'pregnancy_calving', __('Expected calving: :animal', ['animal' => $cattle->title()]), $locked->expected_calving_on->toDateString());
+                }
             }
 
             return $locked;
         });
+    }
+
+    private function syncReminder(PregnancyRecord $record, Cattle $cattle, string $event, string $title, string $date): void
+    {
+        $existing = $record->reminders()->where('user_id', $cattle->farmer_id)
+            ->where('source_event', $event);
+
+        // The caller holds the herd and pregnancy locks. Preserve completed history.
+        if ((clone $existing)->exists()) {
+            $existing->whereNull('completed_at')->update(['remind_on' => $date]);
+
+            return;
+        }
+
+        $reminder = new Reminder(['title' => $title, 'remind_on' => $date]);
+        $reminder->user_id = $cattle->farmer_id;
+        $reminder->source_event = $event;
+        $record->reminders()->save($reminder);
     }
 }
