@@ -1,6 +1,6 @@
 {{--
     Signed-in home (route: dashboard). Uses only what DashboardController already passes: $user (with roles),
-    $negotiationsYourTurn, $ordersToProcess, $complaintsToReview, $recentPrices. No queries in this view.
+    $negotiationsYourTurn, $ordersToProcess, $jobsYourTurn, $complaintsToReview, $recentPrices. No queries in this view.
     Layout (docs/design-system.md §5.3): greeting and quick actions → what needs attention → workspaces → account.
     IA.md §3: one workspace per role the person holds.
 --}}
@@ -11,6 +11,9 @@
     $isSeller = $user->hasRole(Role::SELLER);
     $isContributor = $user->hasRole(Role::PRICE_CONTRIBUTOR);
     $isVet = $user->hasRole(Role::VETERINARIAN);
+    $isWorker = $user->hasRole(Role::WORKER);
+    $isAgent = $user->hasRole(Role::INSEMINATION_AGENT);
+    $jobsWaiting = array_sum($jobsYourTurn); // F21: wage offers and agreed wages waiting for this account, both sides
     $digits = fn ($n) => CropListing::localiseDigits((string) $n);
     $today = now('Asia/Dhaka')->locale(app()->getLocale())->translatedFormat('l, j F Y');
 
@@ -60,6 +63,17 @@
                             :href="route('farmer.orders.index', $ordersToProcess['crop'] > 0 ? ['filter' => 'placed'] : [])" />
                     @endif
 
+                    @if ($isFarmer || $isWorker)
+                        {{-- F20 & F21: job applications and wage offers waiting for this account (farmer side first). --}}
+                        <x-ui.metric-card icon="tractor" tone="earth" :value="$jobsWaiting" :label="__('Farm jobs and wages')"
+                            :caption="$jobsWaiting > 0
+                                ? trans_choice(':count job application is waiting for you.|:count job applications are waiting for you.', $jobsWaiting, ['count' => $digits($jobsWaiting)])
+                                : __('Nothing is waiting for your answer.')"
+                            :href="$jobsYourTurn['farmer'] > 0 ? route('farmer.jobs.index', ['filter' => 'your-turn'])
+                                : ($jobsYourTurn['worker'] > 0 ? route('worker.applications.index', ['filter' => 'your-turn'])
+                                : ($isFarmer ? route('farmer.jobs.index') : route('worker.applications.index')))" />
+                    @endif
+
                     @if ($isSeller)
                         <x-ui.metric-card icon="receipt" tone="harvest" :value="$ordersToProcess['supply']" :label="__('New farm supply orders')"
                             :caption="$ordersToProcess['supply'] > 0 ? __('Waiting for you to start processing.') : __('No new orders.')"
@@ -82,6 +96,18 @@
                 </div>
 
                 <div class="dash-modules">
+                    @if ($isAgent)
+                        {{-- F7: insemination agent workspace, the cattle farmers shared with this agent. --}}
+                        <article class="module">
+                            <header class="module__head">
+                                <span class="module__icon module__icon--earth"><x-ui.icon name="syringe" /></span>
+                                <h3 class="t-title-3">{{ __('f7.workspace_title') }}</h3>
+                            </header>
+                            <p class="module__text">{{ __('f7.workspace_help') }}</p>
+                            <div class="module__foot"><x-ui.button size="md" icon="syringe" :href="route('agent.cattle.index')">{{ __('f7.shared_cattle') }}</x-ui.button></div>
+                        </article>
+                    @endif
+
                     @if ($isFarmer)
                         {{-- F1 + F5: crop listings and the orders buyers placed with this farmer. --}}
                         <article class="module">
@@ -144,6 +170,31 @@
                             <li><a class="module__link" href="{{ route('negotiations.index', $negotiationsYourTurn > 0 ? ['filter' => 'your-turn'] : []) }}"><x-ui.icon name="hand-coins" size="18" /><span>{{ __('My negotiations') }}</span><x-ui.icon name="chevron-right" size="16" class="module__chevron" /></a></li>
                         </ul>
                     </article>
+
+                    @if ($isFarmer || $isWorker)
+                        {{-- F20 & F21: farm jobs, with the wage offers and agreed wages waiting for this account. --}}
+                        <article class="module">
+                            <header class="module__head">
+                                <span class="module__icon module__icon--earth"><x-ui.icon name="tractor" /></span>
+                                <h3 class="t-title-3">{{ __('Farm jobs and wages') }}</h3>
+                            </header>
+                            <p class="module__text">{{ $jobsWaiting > 0
+                                ? trans_choice(':count job application is waiting for you.|:count job applications are waiting for you.', $jobsWaiting, ['count' => $digits($jobsWaiting)])
+                                : __('Jobs, applications and wage offers. Anything that needs your answer is shown here.') }}</p>
+                            <ul class="module__links" role="list">
+                                @if ($isFarmer)
+                                    <li><a class="module__link" href="{{ route('farmer.jobs.index', $jobsYourTurn['farmer'] > 0 ? ['filter' => 'your-turn'] : []) }}"><x-ui.icon name="tractor" size="18" /><span>{{ __('My posted jobs') }}</span><x-ui.icon name="chevron-right" size="16" class="module__chevron" /></a></li>
+                                @endif
+                                @if ($isWorker)
+                                    <li><a class="module__link" href="{{ route('worker.applications.index', $jobsYourTurn['worker'] > 0 ? ['filter' => 'your-turn'] : []) }}"><x-ui.icon name="briefcase" size="18" /><span>{{ __('My applications') }}</span><x-ui.icon name="chevron-right" size="16" class="module__chevron" /></a></li>
+                                @endif
+                                <li><a class="module__link" href="{{ route('bookings.index') }}"><x-ui.icon name="badge-check" size="18" /><span>{{ __('My bookings') }}</span><x-ui.icon name="chevron-right" size="16" class="module__chevron" /></a></li>
+                            </ul>
+                            @if ($isWorker)
+                                <div class="module__foot"><x-ui.button size="md" variant="secondary" icon="search" :href="route('jobs.index')">{{ __('Find jobs') }}</x-ui.button></div>
+                            @endif
+                        </article>
+                    @endif
 
                     @if ($isFarmer)
                         {{-- F18 & F19: veterinary visit requests, treatment history and reminders. --}}

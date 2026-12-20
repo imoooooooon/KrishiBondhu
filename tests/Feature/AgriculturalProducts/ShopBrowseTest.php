@@ -161,7 +161,7 @@ class ShopBrowseTest extends TestCase
         $this->assertStringContainsString('action="'.route('shop.offers.store', $product).'"', $html);
         $this->assertStringContainsString('Send bulk offer', $html);
         $this->assertSame(0, substr_count($html, ' disabled'));
-        $this->assertStringContainsString('Delivery costs and online payment are not handled here yet', $html);
+        $this->assertStringContainsString('you pay nothing at that moment', $html);
 
         $empty = AgriculturalProduct::factory()->outOfStock()->create();
         $this->actingAs($buyer)->get(route('shop.show', $empty))->assertSee('out of stock')->assertDontSee('action="'.route('cart.items.store').'"', false);

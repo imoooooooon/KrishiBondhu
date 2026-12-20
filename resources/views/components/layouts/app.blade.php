@@ -10,7 +10,7 @@
     - app shell: sidebar + top bar, for signed-in people on every other page;
     - embedded: the page alone, when it is loaded inside a popup (iframe, or a request with X-KB-Embed: 1).
 --}}
-@props(['title' => null, 'description' => null, 'narrow' => false])
+@props(['title' => null, 'description' => null, 'narrow' => false, 'voiceBoard' => []])
 @php
     $assetVersion = fn (string $path) => asset($path).'?v='.(@filemtime(public_path($path)) ?: '1');
     $embedded = request()->header('Sec-Fetch-Dest') === 'iframe' || request()->header('X-KB-Embed') === '1';
@@ -39,6 +39,9 @@
     <link rel="preload" href="{{ asset('fonts/inter-tight/inter-tight-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ $assetVersion('css/tokens.css') }}">
     <link rel="stylesheet" href="{{ $assetVersion('css/app.css') }}">
+    @if (auth()->check() && ! $embedded)
+        <link rel="stylesheet" href="{{ $assetVersion('css/market-voice.css') }}">
+    @endif
     {{ $head ?? '' }}
 </head>
 <body>
@@ -64,6 +67,13 @@
     @endif
 
     <script src="{{ $assetVersion('js/app.js') }}" defer></script>
+    {{-- The voice assistant and the cart window belong to the page, not to a form shown inside a popup. --}}
+    @if (auth()->check() && ! $embedded)
+        <x-ui.bangla-voice-controls :board="$voiceBoard" />
+        <script type="module" src="{{ $assetVersion('js/market-voice.js') }}"></script>
+        <script src="{{ $assetVersion('js/cart-preview.js') }}" defer></script>
+    @endif
+    <script src="{{ $assetVersion('js/select-search.js') }}" defer></script>
     {{ $scripts ?? '' }}
 </body>
 </html>

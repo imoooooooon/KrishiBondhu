@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Krishi Bondhu releases for %i
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=6min
+RandomizedDelaySec=20s
+
+[Install]
+WantedBy=timers.target

@@ -11,7 +11,7 @@
     ['ranked' => prices, 'older' => prices, 'recent' => bool,
     'gaps' => [['amount', 'percent', 'best', 'highest', 'lowest'], ...] in ranked order] (see the service).
     Ranked rows show a Highest / Lowest badge (only when the prices differ) and how far they are from the best price.
-    Each market links to its page (F12) and to this product's price history there (F11).
+    Each market links to its page (F12) and to this product's price history (F11) and price trend (F14) there.
 
     Location and transport: the visitor's location is typed (F12's place search), pinned on the map or the browser's
     own. Without one, public/js/price-compare.js asks the browser once per visit (only when a product is chosen); if
@@ -34,6 +34,7 @@
     $older = $comparison['older'] ?? collect();
     $recentDays = CropListing::localiseDigits((string) MarketPriceService::COMPARISON_RECENT_DAYS);
     $history = fn ($price) => route('market-prices.index', ['item' => $price->item_code, 'market' => $price->market_id, 'type' => $price->price_type]);
+    $trend = fn ($price) => route('market-prices.trends', ['item' => $price->item_code, 'market' => $price->market_id, 'type' => $price->price_type]);
     $unitName = $item ? MarketPrice::unitName(MarketPrice::ITEMS[$item][1]) : '';
     $money = fn (string $amount) => CropListing::localiseDigits('৳ '.number_format((float) ltrim($amount, '-'), 2));
     $choiceLink = fn (array $place) => route('market-prices.compare', array_filter(['item' => $item, 'mode' => $mode, 'type' => $typeChosen,
@@ -71,7 +72,7 @@
         <form method="GET" action="{{ route('market-prices.compare') }}#results" class="card stack mb-6" role="search" aria-label="{{ __('Compare market prices') }}"
             data-compare-form @if ($autoLocate) data-auto-locate @endif>
             <div class="grid">
-                <x-ui.select name="item" :label="__('Product')" :value="$item ?? ''" :options="MarketPrice::itemOptions()" :placeholder="__('Choose a product')" required />
+                <x-ui.select name="item" :label="__('Product')" :value="$item ?? ''" :options="MarketPrice::itemOptions()" :keywords="MarketPrice::itemSearchWords()" :placeholder="__('Choose a product')" required />
                 <x-ui.select name="type" :label="__('Price type')" :value="$typeChosen ?? ''"
                     :options="['' => __('Usual: wholesale to sell, retail to buy')] + MarketPrice::typeLabels()" />
             </div>
@@ -244,7 +245,7 @@
                                     <td class="num t-num">{{ CropListing::localiseDigits((string) ($position + 1)) }}</td>
                                     <th scope="row">
                                         <a href="{{ route('markets.show', $price->market_id) }}">{{ $price->market->label() }}</a>
-                                        <span class="t-caption"><br><a href="{{ $history($price) }}">{{ __('Price history here') }}</a></span>
+                                        <span class="t-caption"><br><a href="{{ $history($price) }}">{{ __('Price history here') }}</a> · <a href="{{ $trend($price) }}">{{ __('Price trend') }}<span class="visually-hidden">: {{ $price->market->displayName() }}</span></a></span>
                                     </th>
                                     <td class="num">
                                         <x-ui.price :amount="$price->unit_price" :decimals="2" :unit="$price->unitLabel()" />
@@ -324,7 +325,7 @@
                                     <tr>
                                         <th scope="row">
                                             <a href="{{ route('markets.show', $price->market_id) }}">{{ $price->market->label() }}</a>
-                                            <span class="t-caption"><br><a href="{{ $history($price) }}">{{ __('Price history here') }}</a></span>
+                                            <span class="t-caption"><br><a href="{{ $history($price) }}">{{ __('Price history here') }}</a> · <a href="{{ $trend($price) }}">{{ __('Price trend') }}<span class="visually-hidden">: {{ $price->market->displayName() }}</span></a></span>
                                         </th>
                                         <td class="num"><x-ui.price :amount="$price->unit_price" :decimals="2" :unit="$price->unitLabel()" /></td>
                                         <td>{{ $price->typeLabel() }}</td>

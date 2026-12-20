@@ -320,7 +320,7 @@ Routes: the seven planned `bulk-requests.*` routes, same URIs and names, now beh
 | §14 bounded lot picker for large inventories | All of the farmer's eligible lots in one select | A farmer has few lots; the eligibility filter already keeps the list short |
 | §14 index for the unit price filter | No extra index | `EXPLAIN` was not run on representative data, so no index was added without evidence |
 | §8 default tab | Farmers without the Buyer role start on Open requests; everyone else on My requests | A farmer who is also a buyer (Nasrin) starts on their own requests |
-| §5 identity | Farmers see "by a buyer"; the buyer sees "Offer #N" and the lot link (while public); no names or phone numbers either way, also after selection | Same identity policy as F1 ("Listed by a farmer") |
+| §5 identity | Farmers see "by a buyer"; the buyer sees "Offer #N" and the lot link (while public); no names or phone numbers either way, also after selection. Once the award becomes an order, both sides see them there ([F4 spec](F4-delivery-and-cost-calculation.md) D10) | Same identity policy as F1 ("Listed by a farmer") |
 | §13 order of checks on a new offer | Replay by token, then own request (403), then open/expired (409), then "already sent" (validation), then the locked lot check | A retry always gets its original answer; a stale page always learns the real state |
 | §19 fixture removal with preview | Not built | Optional; fixtures are recognisable by their `f2de0000-…` submission tokens |
 | §19 "no new image download" | The seeder copies an F1 demo potato photo already on the computer; only if there is none does it download the same Unsplash photos as the F1 seeder | Works on a fresh database too |

@@ -1,6 +1,7 @@
 {{--
     The cart (route cart.show, signed in). F5. Controller: CartController@show.
-    Lines are grouped by seller (one group = one order). Each line: item, price per unit, the quantity form
+    Lines are grouped under their seller's name. The ticked lines of one group are ordered together ("Select all" ticks a
+    whole group, js/cart.js); the others stay in the cart. Each line: tick box, item, price per unit, the quantity form
     ("Update quantity", a normal form), Remove, and the line subtotal at today's price. The cart holds NO stock:
     a line that is sold out, short or hidden says so where it is, and the rest of the cart keeps working.
     Every form sends the cart version this page was opened with. Works without JavaScript.
@@ -45,29 +46,43 @@
             @php
                 $first = $lines->first();
                 $isCrop = $first->catalog() === Order::CATALOG_CROP;
-                $groupTotal = $lines->reduce(fn ($sum, $l) => $sum->plus($l->lineSubtotal()), \Brick\Math\BigDecimal::of('0'));
-                $allAvailable = $lines->every(fn ($l) => $l->isAvailable());
+                $groupTotal = $lines->filter(fn ($l) => $l->isAvailable())->reduce(fn ($sum, $l) => $sum->plus($l->lineSubtotal()), \Brick\Math\BigDecimal::of('0'));
+                $available = $lines->filter(fn ($l) => $l->isAvailable());
             @endphp
-            <section class="card order-group" aria-labelledby="group-{{ $key }}">
-                <h2 class="t-title-2" id="group-{{ $key }}">
-                    {{ $isCrop ? __('Crops from a farmer in :area', ['area' => $first->item()->public_area]) : __('Farm supplies from a seller in :area', ['area' => $first->item()->public_area ?? __('Not given yet')]) }}
-                </h2>
+            <section class="card order-group" aria-labelledby="group-{{ $key }}" data-cart-group>
+                <div class="order-group__head">
+                    <div>
+                        <h2 class="t-title-2 order-text" id="group-{{ $key }}">{{ $first->sellerName() }}</h2>
+                        <p class="t-callout t-muted">{{ $isCrop ? __('Farmer · ticked crops are ordered together') : __('Seller · ticked farm supplies are ordered together') }}</p>
+                    </div>
+                    @if ($available->count() > 1)
+                        {{-- Needs JavaScript, so cart.js shows it. The boxes themselves work without it. --}}
+                        <label class="check" data-select-all hidden><input type="checkbox" checked><span>{{ __('Select all (:count)', ['count' => CropListing::localiseDigits((string) $available->count())]) }}</span></label>
+                    @endif
+                </div>
                 <ul class="order-lines">
                     @foreach ($lines as $line)
                         @php $item = $line->item(); $unit = $line->unitLabel(); @endphp
                         <li class="order-line">
+                            <label class="check order-line__tick">
+                                <input type="checkbox" name="items[]" value="{{ $line->id }}" form="review-{{ $key }}" @checked($line->isAvailable()) @disabled(! $line->isAvailable())
+                                    data-cart-item data-subtotal="{{ $line->lineSubtotal() }}" aria-label="{{ __('Order :item', ['item' => $item->offerTitle()]) }}">
+                            </label>
                             <div class="order-line__item">
+                                @include('cart._photo')
+                                <div>
                                 @if ($item->isOpenForOffers())
                                     <a href="{{ $item->publicUrl() }}" class="t-body-strong order-text">{{ $item->offerTitle() }}</a>
                                 @else
                                     <span class="t-body-strong order-text">{{ $item->offerTitle() }}</span>
                                 @endif
-                                <span class="t-callout t-muted"><x-ui.price :amount="$item->offerListedPrice()" :unit="$unit" /> · {{ __(':quantity :unit available', ['quantity' => CropListing::localiseDigits(CropListing::trimDecimal($item->offerStock())), 'unit' => $unit]) }}</span>
+                                <span class="t-callout t-muted"><x-ui.price :amount="$item->offerListedPrice()" :unit="$unit" /> · {{ __(':quantity :unit available', ['quantity' => CropListing::localiseDigits(CropListing::trimDecimal($item->offerStock())), 'unit' => $unit]) }} · <span class="order-text">{{ $item->public_area ?? __('Not given yet') }}</span></span>
                                 @unless ($line->isAvailable())
                                     <span class="order-line__warning t-callout"><x-ui.icon name="triangle-alert" size="16" />
-                                        {{ ! $item->isOpenForOffers() ? __('No longer available. Remove it to order the rest.') : (\Brick\Math\BigDecimal::of($item->offerStock())->isZero() ? __('Sold out.') : __('Only :quantity :unit available now. Lower the quantity.', ['quantity' => CropListing::localiseDigits(CropListing::trimDecimal($item->offerStock())), 'unit' => $unit])) }}
+                                        {{ ! $item->isOpenForOffers() ? __('No longer available.') : (\Brick\Math\BigDecimal::of($item->offerStock())->isZero() ? __('Sold out.') : __('Only :quantity :unit available now. Lower the quantity.', ['quantity' => CropListing::localiseDigits(CropListing::trimDecimal($item->offerStock())), 'unit' => $unit])) }}
                                     </span>
                                 @endunless
+                                </div>
                             </div>
                             <form method="POST" action="{{ route('cart.items.update', $line) }}" class="order-line__quantity" novalidate>
                                 @csrf
@@ -102,9 +117,14 @@
                     @endforeach
                 </ul>
                 <div class="order-group__footer">
-                    <p class="t-title-3">{{ __('Goods subtotal') }}: <x-ui.price :amount="(string) $groupTotal->toScale(2)" :decimals="2" /></p>
-                    @if ($allAvailable)
-                        <x-ui.button icon="arrow-right" :href="route('checkout.show', ['seller' => $first->item()->offerOwnerId(), 'catalog' => $first->catalog()])">{{ __('Review this order') }}</x-ui.button>
+                    <p class="t-title-3" role="status">{{ __('Goods subtotal') }}: <x-ui.price :amount="(string) $groupTotal->toScale(2)" :decimals="2" data-cart-total /></p>
+                    @if ($available->isNotEmpty())
+                        <form method="GET" action="{{ route('checkout.show') }}" id="review-{{ $key }}">
+                            <input type="hidden" name="seller" value="{{ $first->item()->offerOwnerId() }}">
+                            <input type="hidden" name="catalog" value="{{ $first->catalog() }}">
+                            <input type="hidden" name="items[]" value="0">{{-- so "nothing ticked" is not read as "everything" --}}
+                            <x-ui.button type="submit" icon="arrow-right">{{ __('Review this order') }}</x-ui.button>
+                        </form>
                     @else
                         <p class="t-callout">{{ __('Fix the marked items to review this order.') }}</p>
                     @endif
@@ -136,5 +156,6 @@
         @endif
     </div>
 
-    <x-slot:scripts><script src="{{ asset('js/negotiations.js').'?v='.@filemtime(public_path('js/negotiations.js')) }}" defer></script></x-slot:scripts>
+    <x-slot:scripts><script src="{{ asset('js/negotiations.js').'?v='.@filemtime(public_path('js/negotiations.js')) }}" defer></script>
+        <script src="{{ asset('js/cart.js').'?v='.@filemtime(public_path('js/cart.js')) }}" defer></script></x-slot:scripts>
 </x-layouts.app>

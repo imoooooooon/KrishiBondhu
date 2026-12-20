@@ -155,6 +155,7 @@
                             <x-ui.field name="ds_qty" label="Quantity" type="number" prefix="kg" value="500" />
                             <x-ui.field name="ds_price" label="Price per kg" type="number" prefix="৳" value="12" error="Price must be at least ৳ 20 for this grade." />
                             <x-ui.select name="ds_district" label="District" :options="['rajshahi' => 'Rajshahi', 'bogura' => 'Bogura', 'dinajpur' => 'Dinajpur']" placeholder="Choose a district" />
+                            <x-ui.select name="ds_product" label="Product (more than 5 choices: searchable)" :options="\App\Models\MarketPrice::itemOptions()" :keywords="\App\Models\MarketPrice::itemSearchWords()" placeholder="Choose a product" />
                             <x-ui.textarea name="ds_notes" label="Notes" optional hint="Storage, quality, anything a buyer should know." />
                             <div>
                                 <x-ui.checkbox name="ds_delivery[]" value="pickup" label="Buyer collects from the farm" checked />

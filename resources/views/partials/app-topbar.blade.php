@@ -1,4 +1,5 @@
-{{-- App shell top bar: menu (below 1050 px), marketplace search, preferences, cart and notifications. --}}
+{{-- App shell top bar: menu (below 1050 px), marketplace search, preferences, cart (with its count and preview window,
+     cart/_icon) and notifications. --}}
 @php $locale = app()->getLocale(); @endphp
 <header class="topbar" data-topbar>
     <button type="button" class="icon-btn topbar__menu" data-sidebar-toggle aria-expanded="false" aria-controls="app-sidebar" aria-label="{{ __('Menu') }}">
@@ -23,7 +24,7 @@
         <button type="button" class="icon-btn" data-theme-toggle aria-pressed="false" aria-label="{{ __('Dark theme') }}" title="{{ __('Dark theme') }}">
             <x-ui.icon name="moon" class="theme-icon-moon" /><x-ui.icon name="sun" class="theme-icon-sun" />
         </button>
-        <x-ui.icon-button icon="shopping-cart" :label="__('Cart')" :href="route('cart.show')" />
+        @include('cart._icon')
         <x-ui.icon-button icon="bell" :label="__('Notifications')" :href="route('notifications.index')" />
     </div>
 </header>

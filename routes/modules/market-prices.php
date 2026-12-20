@@ -4,8 +4,8 @@ use App\Http\Controllers\Contributor\MarketPriceController;
 use App\Http\Controllers\Contributor\SpecialProductController as ContributorSpecialProductController;
 use App\Http\Controllers\MarketLocationController;
 use App\Http\Controllers\MarketPriceController as PublicMarketPriceController;
-use App\Http\Controllers\PlannedController;
 use App\Http\Controllers\PriceComparisonController;
+use App\Http\Controllers\PriceTrendController;
 use App\Http\Controllers\SpecialProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,7 +20,7 @@ Route::get('/market-prices', [PublicMarketPriceController::class, 'index'])->nam
 // The comparison may also call OSRM and Nominatim (the visitor's location), so it gets its own 30 pages a minute.
 Route::get('/market-prices/compare', [PriceComparisonController::class, 'index'])
     ->middleware('throttle:30,1,market-price-compare')->name('market-prices.compare');
-Route::get('/market-prices/trends', PlannedController::class)->name('market-prices.trends');
+Route::get('/market-prices/trends', [PriceTrendController::class, 'index'])->name('market-prices.trends');
 
 // Markets and distance (public) — F12. "map" must stay above {market}. The list and market pages may call the free
 // OpenStreetMap services (OSRM routes, Nominatim place search), so each visitor gets 30 pages a minute.

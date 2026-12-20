@@ -18,7 +18,8 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
- * Every write in F21: applying, answering wage offers, ending an application and confirming a booking.
+ * F21 up to the booking: applying, answering wage offers, ending an application and confirming a booking.
+ * What happens to a booking afterwards (cancelling, finished work) is in BookingLifecycleService.
  * Controllers call this after the policy and the Form Request have checked who is asking and the input format.
  *
  * The pattern used in every write (the same idea as F3's NegotiationService):
@@ -73,6 +74,9 @@ class WorkerBookingService
                     ]));
                 }
 
+                // An early, friendly check. confirm() checks again under a lock, because a booking can be made in between.
+                $this->assertNobodyBookedElsewhere($roster, $locked, 'members');
+
                 $remaining = $this->remainingWorkers($locked);
                 if (count($roster) > $remaining) {
                     $this->fail('members', __('This job has :remaining place(s) left, but your application has :count worker(s).', [
@@ -114,6 +118,7 @@ class WorkerBookingService
     /**
      * The other side answers the PENDING offer: "accept" (the wage is agreed) or "counter" (a new offer replaces it).
      * $offerId is the offer the person saw on their page. If it is no longer the pending one, nothing changes.
+     * An offer older than WageOffer::VALID_HOURS cannot be accepted; then its own author may also send a new one.
      *
      * @param  array{amount: string, wage_basis: string, unit_label: ?string, task_scope: ?string}|null  $terms  counter only
      */
@@ -140,11 +145,20 @@ class WorkerBookingService
             if ($pending === null || $pending->id !== $offerId) {
                 $this->fail('offer', __('This offer was already answered or replaced. Check the latest offer below and answer again.'));
             }
-            if ($pending->side === $side) {
+            $expired = $pending->isExpired();
+            if ($pending->side === $side && ! $expired) {
                 $this->fail('offer', __('You made this offer. Wait for the other side to answer it.'));
             }
 
-            $this->close($pending, $action === 'accept' ? WageOffer::STATUS_ACCEPTED : WageOffer::STATUS_SUPERSEDED, $actor);
+            if ($expired && $action === 'accept') {
+                $this->fail('offer', __('This offer has expired. Send a new offer instead.'));
+            }
+
+            $this->close($pending, match (true) {
+                $action === 'accept' => WageOffer::STATUS_ACCEPTED,
+                $expired => WageOffer::STATUS_EXPIRED,
+                default => WageOffer::STATUS_SUPERSEDED,
+            }, $actor);
 
             if ($action === 'accept') {
                 $locked->status = JobApplication::STATUS_AGREED;
@@ -170,7 +184,7 @@ class WorkerBookingService
 
             if (! $locked->isOpen()) {
                 $this->fail('application', $locked->status === JobApplication::STATUS_CONFIRMED
-                    ? __('This booking is already confirmed. Cancelling a confirmed booking is not possible here.')
+                    ? __('This booking is already confirmed. You can cancel it from the booking page.')
                     : __('This application has already ended.'));
             }
 
@@ -220,10 +234,15 @@ class WorkerBookingService
                 }
                 $this->assertJobTakesWork($locked);
 
-                $offer = WageOffer::query()->where('job_application_id', $application->id)->where('status', WageOffer::STATUS_ACCEPTED)->firstOrFail();
-                $headcount = JobApplicationWorker::query()->where('job_application_id', $application->id)->count();
+                // 4. Nobody on the roster may be booked on another job that day. Two farmers lock two different JOB rows,
+                //    so the job lock does not stop them booking one worker at the same moment: lock the people too.
+                $roster = $this->lockPeople($application, $locked);
+                $this->assertNobodyBookedElsewhere($roster, $locked, 'booking');
 
-                // 4. The whole roster must fit. No partial group bookings.
+                $offer = WageOffer::query()->where('job_application_id', $application->id)->where('status', WageOffer::STATUS_ACCEPTED)->firstOrFail();
+                $headcount = count($roster);
+
+                // 5. The whole roster must fit. No partial group bookings.
                 $remaining = $this->remainingWorkers($locked);
                 if ($headcount > $remaining) {
                     $this->fail('booking', __('Only :remaining place(s) are left, but this application has :count worker(s). Nothing was booked.', [
@@ -231,7 +250,7 @@ class WorkerBookingService
                     ]));
                 }
 
-                // 5. Create the booking (terms copied) and mark the application, in the same transaction.
+                // 6. Create the booking (terms copied) and mark the application, in the same transaction.
                 $booking = new Booking;
                 $booking->forceFill([
                     'job_application_id' => $application->id,
@@ -275,6 +294,39 @@ class WorkerBookingService
             ->where('status', Booking::STATUS_CONFIRMED)->lockForUpdate()->sum('headcount');
 
         return max(0, $lockedJob->required_workers - $booked);
+    }
+
+    /**
+     * Lock the user rows of everyone in this application and return the roster's worker ids. A second confirmation
+     * that shares a worker waits here until the first one commits, and then sees its booking.
+     *
+     * - Always in id order, so two confirmations never wait for each other (deadlock). The applicant and the farmer are
+     *   included because inserting the booking locks their rows too (foreign keys).
+     * - The roster is read with a LOCKING read on purpose. In MySQL the first plain SELECT of a transaction fixes the
+     *   snapshot that later plain SELECTs see. Nothing before this point may be a plain SELECT, or the check that
+     *   follows could miss a booking committed while we waited (BookingConcurrencyTest covers this).
+     *
+     * @return list<int>
+     */
+    private function lockPeople(JobApplication $application, FarmJob $job): array
+    {
+        $roster = JobApplicationWorker::query()->where('job_application_id', $application->id)
+            ->lockForUpdate()->pluck('worker_id')->all();
+        $people = array_unique([...$roster, $application->applicant_id, $job->farmer_id]);
+        User::query()->whereKey($people)->orderBy('id')->lockForUpdate()->pluck('id');
+
+        return $roster;
+    }
+
+    /** @param  list<int>  $workerIds */
+    private function assertNobodyBookedElsewhere(array $workerIds, FarmJob $job, string $errorKey): void
+    {
+        $busy = JobApplicationWorker::alreadyBookedOn($workerIds, $job->work_date->toDateString());
+        if ($busy->isNotEmpty()) {
+            $this->fail($errorKey, __('Already booked on another job on this date: :names. Nothing was saved.', [
+                'names' => $busy->map(fn ($row) => $row->worker->name)->implode(', '),
+            ]));
+        }
     }
 
     /**

@@ -14,18 +14,23 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * F5: the buyer's cart (cart.show, cart.items.store/update/destroy). Lines are grouped by seller; each group becomes
- * its own order on the review page. The cart holds no stock. Rules -> CartService.
+ * F5: the buyer's cart (cart.show, cart.items.store/update/destroy). Lines are grouped by seller; the ticked
+ * lines of a group become one order on the review page. The cart holds no stock. Rules -> CartService.
  */
 class CartController extends Controller
 {
     public function __construct(private readonly CartService $carts) {}
 
+    /** ?preview=1 returns only the small window under the header's cart icon (js/cart-preview.js). */
     public function show(Request $request): View
     {
         $buyer = $request->user();
         $cart = $this->carts->cartFor($buyer);
-        $lines = $cart->items()->with(['cropListing', 'agriculturalProduct'])->get();
+        $lines = $cart->items()->with(['cropListing.farmer:id,name', 'cropListing.coverPhoto', 'agriculturalProduct.seller:id,name'])->get();
+
+        if ($request->boolean('preview')) {
+            return view('cart._preview', ['lines' => $lines]);
+        }
 
         // Agreed bulk deals (F2 awards, F3 agreements) that have not become an order yet: "Review order" links.
         $agreements = PriceOffer::query()->where('buyer_id', $buyer->id)->where('status', PriceOffer::STATUS_AGREED)

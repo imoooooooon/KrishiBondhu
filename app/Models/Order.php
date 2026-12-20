@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One confirmed order (F5, SRS "Order"): one buyer, one seller, one catalog (crops or farm supplies).
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * Stock was already taken when the order was placed. Every change goes through App\Services\OrderService.
  * The source is a cart group, an F2 award or an F3 agreement; an award or agreement becomes one order at most.
- * Fulfilment only: nothing here says the order was paid (F26) or what delivery costs (F4).
+ * Fulfilment only: nothing here says the order was paid (F26). What delivery costs is in deliveryArrangement (F4).
  */
 class Order extends Model
 {
@@ -72,6 +73,31 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class)->orderBy('id');
+    }
+
+    /** F4: the confirmed delivery and costs. Orders placed before F4 have none (goods only). */
+    public function deliveryArrangement(): HasOne
+    {
+        return $this->hasOne(DeliveryArrangement::class);
+    }
+
+    /** F26: every attempt to pay online, newest first. At most one of them is paid. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderByDesc('id');
+    }
+
+    /** F26: the attempt where money was taken: the paid one, otherwise one that a person must check. */
+    public function settledPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)->whereIn('status', [Payment::STATUS_PAID, Payment::STATUS_REVIEW])
+            ->orderByRaw('status = ? desc', [Payment::STATUS_PAID])->orderBy('id');
+    }
+
+    /** Whether the buyer and the seller see each other's name and phone number (F4): until the order is cancelled. */
+    public function sharesContact(): bool
+    {
+        return $this->status !== self::STATUS_CANCELLED;
     }
 
     /** The timeline, oldest first. */

@@ -122,6 +122,7 @@ Use Blade components. Each file in `resources/views/components/ui/` documents it
 | `<x-ui.chip>` | Filters (link or toggle) |
 | `<x-ui.alert>` | Inline banners with icon and title |
 | `<x-ui.field>`, `<x-ui.select>`, `<x-ui.textarea>`, `<x-ui.checkbox>` | Labelled inputs with hints and errors from `$errors`/`old()` |
+| `<x-ui.select>` with more than 5 choices | Opens a list with a search box on top (`public/js/select-search.js`). Automatic; `:keywords` adds search words, such as the name in the other language |
 | `fieldset.fieldset` + `legend.field__label`, `.check-grid` | One label for a group of checkboxes or radios; `.check-grid` lays them out in columns that wrap |
 | `<x-ui.stat>` | Figure + label + change (with sign and icon) |
 | `<x-ui.metric-card>` | Dashboard figure that needs attention: icon, number, label, caption, link. Tones accent / harvest / earth; zero is shown quietly |
@@ -227,7 +228,7 @@ themes on `/design-system` before merging UI work.
   subset WOFF2 (~45 KB Latin + ~105 KB Bangla) with `font-display: swap`. There are no CSS or JS frameworks.
 - WCAG 2.2 AA minimum. One h1 per page. Visible focus (2 px `--focus` outline). Touch targets ≥ 44 px.
   Labels on every input. Errors are linked with `aria-describedby`. The skip link goes to `#main`.
-- Forms work without JavaScript. JS only enhances (theme, menu, reveal).
+- Forms work without JavaScript. JS only enhances (theme, menu, reveal, search in long selects).
 
 ## 10. Do and don't
 
@@ -245,6 +246,7 @@ themes on `/design-system` before merging UI work.
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2026-12-19 | Selects with more than 5 choices can be searched by typing, on every page; shorter ones are unchanged (#93). | Jarif (with Claude Code) |
 | 2026-12-09 | v1.4: app shell for signed-in pages (sidebar + top bar, §5.1), popup forms (modal and side sheet, §5.2), SaaS dashboard (§5.3), `<x-ui.metric-card>`, tokens `--sidebar-width`, `--popup-modal-width`, `--popup-sheet-width`, `--shadow-popup`. UI only: no route, controller, request or schema changed. Agreed with the team. | Emon (with Claude Code) |
 | 2026-11-13 | v1.3: all image frames are 16:9 (`--media-ratio` token); was 16:10 on media cards and free height on full-size photos. | Emon (with Claude Code) |
 | 2026-11-13 | v1.2: `.fieldset` and `.check-grid` for grouped checkboxes (sign-up roles). | Emon (with Claude Code) |

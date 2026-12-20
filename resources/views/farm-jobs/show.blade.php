@@ -2,7 +2,8 @@
     Job details (routes: jobs.show public, farmer.jobs.show). F20. Controller: FarmJobController@show.
     Only the farmer's name is shown, not the phone number.
     F21: the owner sees booked workers and a link to the applications; a signed-in worker sees the apply form
-    (farm-jobs/_apply) or a link to their live application. $booked, $myApplication, $myGroups come from the controller.
+    (farm-jobs/_apply) or a link to their live application. $booked, $myApplication, $myGroups and $guidance (the usual
+    agreed wage, or null) come from the controller.
 --}}
 @php
     $status = $job->displayStatus();
@@ -55,6 +56,8 @@
                     <div><dt>{{ __('Posted on') }}</dt><dd>{{ $job->created_at->timezone(\App\Models\FarmJob::TIMEZONE)->translatedFormat('j F Y') }}</dd></div>
                 </dl>
             </x-ui.card>
+
+            @include('worker-booking._wage-guidance')
 
             <x-ui.card>
                 <x-slot:title>{{ __('About the work') }}</x-slot:title>

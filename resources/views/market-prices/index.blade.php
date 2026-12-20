@@ -7,6 +7,7 @@
     $specials: breaking special products (issue #71), only the chosen market's when a market is chosen.
     F13: "Compare markets" links open the comparison (market-prices.compare) for the chosen or that row's product:
     wholesale rows as a seller (highest first), retail rows as a buyer (cheapest first).
+    F14: "Price trend" links open how that product's price changed at that market (market-prices.trends).
 --}}
 @php
     $groupLink = fn (?string $group) => route('market-prices.index', array_filter([
@@ -19,8 +20,13 @@
         'mode' => $type === null ? null : ($type === 'retail' ? 'buy' : 'sell'),
         'type' => $type,
     ]));
+    $trendLink = fn (?string $item, ?int $market, ?string $type) => route('market-prices.trends', array_filter([
+        'item' => $item,
+        'market' => $market,
+        'type' => $type,
+    ]));
 @endphp
-<x-layouts.app :title="__('Market prices')" :description="__('Today’s local market prices for crops, vegetables, fish, meat, eggs, milk and oil, with yesterday’s price and tomorrow’s estimate.')">
+<x-layouts.app :voice-board="$board" :title="__('Market prices')" :description="__('Today’s local market prices for crops, vegetables, fish, meat, eggs, milk and oil, with yesterday’s price and tomorrow’s estimate.')">
     <div class="container">
         <x-ui.page-header :title="__('Market prices')"
             :subtitle="__('Local prices entered by market price contributors: today, yesterday and an estimate for tomorrow. Vegetable and fish prices can change during the day.')">
@@ -29,6 +35,8 @@
                 <x-ui.button size="md" variant="secondary" icon="map-pin" :href="route('markets.index')">{{ __('Nearby markets') }}</x-ui.button>
                 {{-- F13: compare one product across markets (the chosen one, if any). --}}
                 <x-ui.button size="md" variant="secondary" icon="scale" :href="$compareLink($filters['item'] ?? null, $filters['type'] ?? null)">{{ __('Compare markets') }}</x-ui.button>
+                {{-- F14: how one product's price changed at one market (the chosen ones, if any). --}}
+                <x-ui.button size="md" variant="secondary" icon="trending-up" :href="$trendLink($filters['item'] ?? null, $filters['market'] ?? null, $filters['type'] ?? null)">{{ __('Price trends') }}</x-ui.button>
                 @if ($isContributor)
                     <x-ui.button size="md" icon="plus" :href="route('contributor.prices.create')">{{ __('Record a price') }}</x-ui.button>
                 @endif
@@ -45,11 +53,11 @@
             @endforeach
         </nav>
 
-        <form method="GET" action="{{ route('market-prices.index') }}" class="card stack mb-6" role="search" aria-label="{{ __('Filter market prices') }}">
+        <form data-market-filters method="GET" action="{{ route('market-prices.index') }}" class="card stack mb-6" role="search" aria-label="{{ __('Filter market prices') }}">
             @isset($filters['group'])<input type="hidden" name="group" value="{{ $filters['group'] }}">@endisset
             <div class="grid">
-                <x-ui.select name="item" :label="__('Product')" :value="$filters['item'] ?? ''" :options="['' => __('All products')] + \App\Models\MarketPrice::itemOptions()" />
-                <x-ui.select name="market" :label="__('Market')" :value="$filters['market'] ?? ''" :options="['' => __('All markets')] + $markets" />
+                <x-ui.select name="item" :label="__('Product')" :value="$filters['item'] ?? ''" :options="['' => __('All products')] + \App\Models\MarketPrice::itemOptions()" :keywords="\App\Models\MarketPrice::itemSearchWords()" />
+                <x-ui.select name="market" :label="__('Market')" :value="$filters['market'] ?? ''" :options="['' => __('All markets')] + $markets" :keywords="$marketWords" />
                 <x-ui.select name="type" :label="__('Price type')" :value="$filters['type'] ?? ''" :options="['' => __('Retail and wholesale')] + \App\Models\MarketPrice::typeLabels()" />
             </div>
             <div class="cluster">
@@ -89,7 +97,8 @@
                             <tr>
                                 <th scope="row">
                                     <a href="{{ route('market-prices.index', ['item' => $latest->item_code, 'market' => $latest->market_id]) }}">{{ $latest->itemName() }}</a>
-                                    <span class="t-caption"><br><a href="{{ $compareLink($latest->item_code, $latest->price_type) }}">{{ __('Compare markets') }}<span class="visually-hidden">: {{ $latest->itemName() }}, {{ $latest->typeLabel() }}</span></a></span>
+                                    <span class="t-caption"><br><a href="{{ $compareLink($latest->item_code, $latest->price_type) }}">{{ __('Compare markets') }}<span class="visually-hidden">: {{ $latest->itemName() }}, {{ $latest->typeLabel() }}</span></a>
+                                        · <a href="{{ $trendLink($latest->item_code, $latest->market_id, $latest->price_type) }}">{{ __('Price trend') }}<span class="visually-hidden">: {{ $latest->itemName() }}, {{ $latest->market->displayName() }}, {{ $latest->typeLabel() }}</span></a></span>
                                 </th>
                                 <td>{{ $latest->market->label() }}</td>
                                 <td>{{ $latest->typeLabel() }}</td>
@@ -187,7 +196,7 @@
         @endif
 
         <p class="t-caption t-muted mt-8">
-            {{ __('Prices are entered by people at the markets and may differ from what you are offered. Price trends will come later.') }}
+            {{ __('Prices are entered by people at the markets and may differ from what you are offered.') }}
         </p>
     </div>
 </x-layouts.app>

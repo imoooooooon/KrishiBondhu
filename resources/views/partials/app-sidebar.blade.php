@@ -45,6 +45,12 @@
             ['vet.profile.edit', ['vet.profile.*'], __('Veterinarian Profile'), 'user'],
         ]];
     }
+    if ($has(Role::INSEMINATION_AGENT)) {
+        // F7: the cattle farmers shared with this agent (agent.inseminations.index is still planned).
+        $groups[] = ['key' => 'agent', 'label' => __('f7.workspace_title'), 'items' => [
+            ['agent.cattle.index', ['agent.*'], __('f7.shared_cattle'), 'syringe'],
+        ]];
+    }
     if ($has(Role::WORKER)) {
         $groups[] = ['key' => 'worker', 'label' => __('My work'), 'items' => [
             ['worker.applications.index', ['worker.applications.*'], __('My applications'), 'briefcase'],

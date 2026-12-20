@@ -1,0 +1,10 @@
+[Unit]
+Description=Krishi Bondhu release check for %i
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/kb-release
+ExecStart=/bin/bash /home/ubuntu/kb-release/bin/release.sh %i
+TimeoutStartSec=30min

@@ -62,7 +62,7 @@ class AgriculturalProduct extends Model
      * AgriculturalProductService, so a form can never choose the owner, the status or the version.
      */
     protected $fillable = [
-        'name', 'brand', 'category', 'description', 'public_area', 'delivery_notes', 'unit_code', 'unit_price',
+        'name', 'brand', 'category', 'description', 'district', 'public_area', 'delivery_notes', 'unit_code', 'unit_price',
         'stock_quantity', 'bulk_min_quantity', 'bulk_min_unit_price',
     ];
 
