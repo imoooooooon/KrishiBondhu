@@ -89,6 +89,10 @@ class SslCommerzClient
     /**
      * Look an attempt up by our own reference, when the buyer never came back or the connection was lost.
      *
+     * The sandbox answers with one record (seen on 2026-12-20): VALID with a val_id when paid, NO_TRANSACTION_FOUND for
+     * an unknown reference, and FAILED both for a refused payment and for one the buyer has not finished. A list of
+     * records under "element" is also read, in case several tries are returned: a successful one counts, else the last.
+     *
      * @return array{status: string, validation_id: ?string}|null null when the provider has no payment for it
      *
      * @throws PaymentGatewayException
@@ -96,11 +100,11 @@ class SslCommerzClient
     public function find(string $reference): ?array
     {
         $answer = $this->request('get', '/validator/api/merchantTransIDvalidationAPI.php', ['tran_id' => $reference, 'format' => 'json']);
-        $found = collect(is_array($answer['element'] ?? null) ? $answer['element'] : [])->filter(fn ($row) => is_array($row) && isset($row['status']));
-        // One reference can have several tries at the provider: a successful one counts, otherwise the last.
+        $found = collect(is_array($answer['element'] ?? null) ? $answer['element'] : [$answer])
+            ->filter(fn ($row) => is_array($row) && is_string($row['status'] ?? null) && $row['status'] !== 'NO_TRANSACTION_FOUND');
         $row = $found->first(fn ($row) => in_array($row['status'], ['VALID', 'VALIDATED'], true)) ?? $found->last();
 
-        return $row === null ? null : ['status' => (string) $row['status'], 'validation_id' => ($row['val_id'] ?? null) ?: null];
+        return $row === null ? null : ['status' => $row['status'], 'validation_id' => ($row['val_id'] ?? null) ?: null];
     }
 
     /**

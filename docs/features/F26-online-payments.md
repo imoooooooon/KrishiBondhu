@@ -85,10 +85,14 @@ online payment. Tests never use a real store: `phpunit.xml` empties both values.
 
 ## 7. Open points
 
-- Not tried with a real test store yet. The field names come from SSLCommerz's official Laravel sample on GitHub.
-- "Check again" uses SSLCommerz's lookup by reference. Its address is in their sample, but the format of its answer is not, so
-  it must be tried with a real test store.
+- Tried with a real test store on 20 Dec 2026, on a developer's computer: one failed and two successful Visa test payments (one
+  of them by Jarif), and "Check again" for a successful one. Not tried there yet: cancelling, a risky payment, and mobile or internet banking.
+- SSLCommerz's lookup by reference answers `FAILED` for a payment the buyer has not finished, the same as for a refused one. So
+  "Check again" can close an attempt too early. If the buyer then finishes paying, the attempt still becomes paid.
+- **Paying does not work on the live site yet.** The live server got a test store on 20 Dec 2026, but its connection to
+  `sandbox.sslcommerz.com` times out (tried for 20 seconds, from the server and from the app container). The same request from
+  a computer in Bangladesh works. The buyer sees "The payment page could not be opened" and the attempt is saved as failed.
 - SSLCommerz cannot call `payments.ipn` on a developer's own computer, only on the live site.
 - Nobody can clear a "review" payment on the website yet; it is written to the server log.
-- The faculty must confirm SSLCommerz. The SRS lists it as the technology but also says no provider is selected.
+- The faculty approved SSLCommerz (reported by Jarif on 20 Dec 2026).
 - The Bangla texts are drafts for a fluent reader.
