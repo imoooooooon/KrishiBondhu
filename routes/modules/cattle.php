@@ -76,9 +76,7 @@ Route::middleware('auth')->group(function () {
 
 // Pregnancy and calving — F10 (reminders: reminders.index in account.php)
 Route::middleware('auth')->group(function () {
-    // History, details and editing remain planned until their pages are implemented.
-    Route::resource('cattle.pregnancies', PlannedController::class)->shallow()->only(['index', 'show', 'edit']);
-    Route::get('/cattle/{cattle}/pregnancies/create', [PregnancyReadController::class, 'create'])->name('cattle.pregnancies.create');
+    Route::resource('cattle.pregnancies', PregnancyReadController::class)->shallow()->only(['index', 'create', 'show', 'edit']);
     Route::post('/cattle/{cattle}/pregnancies', [PregnancyWriteController::class, 'store'])->middleware('throttle:30,1,pregnancy-change')->name('cattle.pregnancies.store');
     Route::match(['put', 'patch'], '/pregnancies/{pregnancy}', [PregnancyWriteController::class, 'update'])->middleware('throttle:30,1,pregnancy-change')->name('pregnancies.update');
     Route::post('/pregnancies/{pregnancy}/calving', [PregnancyWriteController::class, 'calving'])->middleware('throttle:30,1,pregnancy-change')->name('pregnancies.calving');
