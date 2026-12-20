@@ -301,7 +301,9 @@ File: `routes/modules/jobs.php` · 34 routes
 | --- | --- | --- | --- | --- |
 | `GET` | `/bookings` | `bookings.index` | F21 | Auth (farmer, applicant or booked worker) |
 | `GET` | `/bookings/{booking}` | `bookings.show` | F21 | Auth (farmer, applicant or booked worker) |
-| `POST` | `/bookings/{booking}/cancel` | `bookings.cancel` | F21 | Planned: cancelling a confirmed booking is outside F21's agreed scope |
+| `POST` | `/bookings/{booking}/cancel` | `bookings.cancel` | F21 | Auth (farmer or applicant), until the day before the work |
+| `POST` | `/bookings/{booking}/completion` | `bookings.completion.store` | F21 | Auth (farmer or applicant), from the work date on |
+| `PATCH` | `/bookings/{booking}/completion` | `bookings.completion.update` | F21 | Auth (the side that did not send the report) |
 | `GET` | `/complaints` | `complaints.index` | F22 | Auth (only one's own complaints) |
 | `POST` | `/complaints` | `complaints.store` | F22 | Auth (the job's farmer, an applicant or roster worker of the job, or a party to the booking; 10 per minute) |
 | `GET` | `/complaints/create` | `complaints.create` | F22 | Auth (same rule as `complaints.store`; `?job=` or `?booking=`) |
@@ -438,3 +440,4 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-12-19 | Built F4 on the F5 routes; no route added, removed or renamed. `checkout.show` takes `delivery` and `district` and shows every cost, `checkout.store` saves them with the order, and `orders.*`, `farmer.orders.*` and `seller.orders.*` show them. | Jarif (with Claude Code) |
 | 2026-12-20 | `checkout.show` also takes `items[]`, the ticked cart lines of one seller; `cart.show` sends it. `cart.show?preview=1` returns only the small window under the header's cart icon. No route added, removed or renamed. | Jarif (with Claude Code) |
 | 2026-12-20 | Built the F26 routes `payments.*` with `PaymentController`; URIs and names unchanged. **Added 1 route:** `payments.check` ("Check again"). | Jarif (with Claude Code) |
+| 2026-12-20 | Built the F21 route `bookings.cancel` with `BookingController`; URI and name unchanged. **Added 2 routes:** `bookings.completion.store` and `bookings.completion.update` (report and confirm finished work, issue #119). | Mehrab (with Claude Code) |
