@@ -8,6 +8,9 @@
 .order-error-list { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-1); }
 .order-section { display: grid; gap: var(--space-4); align-content: start; margin-top: var(--space-8); }
 
+/* A list row's badges (status, paid online): under each other, so a phone keeps room for the order's name. */
+.order-badges { display: grid; justify-items: end; gap: var(--space-1); }
+
 /* Cart groups (one per seller) and their lines. */
 .order-group { display: grid; gap: var(--space-4); margin-bottom: var(--space-6); }
 .order-group__head { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; justify-content: space-between; }

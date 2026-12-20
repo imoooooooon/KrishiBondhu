@@ -126,7 +126,7 @@
                 <p class="t-callout t-muted">{{ __('These items have no single seller district, so the rate for another district is used.') }}</p>
             @endif
         </div>
-        <p class="t-callout">{{ $costs ? __('This is the full cost. Nothing is paid on the website yet.') : __('Delivery, packaging and platform charges are added when you choose the delivery.') }}</p>
+        <p class="t-callout">{{ $costs ? __('This is the full cost. You pay nothing now.') : __('Delivery, packaging and platform charges are added when you choose the delivery.') }}</p>
         <p class="t-callout">{{ __('Confirming sets the stock aside for you. You can cancel the whole order until the seller starts processing it.') }}</p>
 
         @if ($problems === [] && $costs)
