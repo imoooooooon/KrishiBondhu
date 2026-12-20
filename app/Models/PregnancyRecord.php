@@ -7,6 +7,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PregnancyRecord extends Model
 {
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_CONFIRMED = 'confirmed';
+
+    public const STATUS_NOT_PREGNANT = 'not_pregnant';
+
+    public const STATUS_CALVED = 'calved';
+
+    public const ACTIVE_STATUSES = [self::STATUS_PENDING, self::STATUS_CONFIRMED];
+
+    public const CLOSED_STATUSES = [self::STATUS_NOT_PREGNANT, self::STATUS_CALVED];
+
     protected $guarded = ['*'];
 
     protected function casts(): array
@@ -18,6 +30,26 @@ class PregnancyRecord extends Model
             'actual_calving_on' => 'date',
             'version' => 'integer',
         ];
+    }
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, self::ACTIVE_STATUSES, true);
+    }
+
+    public function isClosed(): bool
+    {
+        return in_array($this->status, self::CLOSED_STATUSES, true);
+    }
+
+    public function isConfirmed(): bool
+    {
+        return $this->status === self::STATUS_CONFIRMED;
+    }
+
+    public function isCalved(): bool
+    {
+        return $this->status === self::STATUS_CALVED;
     }
 
     public function cattle(): BelongsTo
