@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use Database\Factories\PregnancyRecordFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class PregnancyRecord extends Model
 {
+    /** @use HasFactory<PregnancyRecordFactory> */
+    use HasFactory;
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_CONFIRMED = 'confirmed';
