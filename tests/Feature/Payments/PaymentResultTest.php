@@ -30,6 +30,13 @@ class PaymentResultTest extends TestCase
         ], $changes))]);
     }
 
+    /** The sandbox's real answer to a lookup by our reference, as seen on 2026-12-20 (only the fields that matter). */
+    private function lookup(Payment $payment, string $status, string $validationId = ''): array
+    {
+        return ['status' => $status, 'tran_id' => $payment->reference, 'val_id' => $validationId, 'amount' => $payment->amount,
+            'currency_type' => '', 'currency_amount' => '', 'risk_level' => '0', 'APIConnect' => 'DONE'];
+    }
+
     private function comeBack(Payment $payment, string $how = 'success', array $fields = [])
     {
         auth()->logout(); // the browser sends no sign-in cookie with a form posted from another site
@@ -182,9 +189,7 @@ class PaymentResultTest extends TestCase
     {
         $order = $this->order();
         $payment = $this->attempt($order);
-        Http::fake(['*/merchantTransIDvalidationAPI.php*' => Http::response(['APIConnect' => 'DONE', 'no_of_trans_found' => 2, 'element' => [
-            ['status' => 'FAILED', 'val_id' => ''], ['status' => 'VALID', 'val_id' => 'val-1'], // a wrong card first, then the right one
-        ]])]);
+        Http::fake(['*/merchantTransIDvalidationAPI.php*' => Http::response($this->lookup($payment, 'VALID', 'val-1'))]);
         $this->providerSays($payment);
 
         $this->actingAs($order->buyer)->get(route('orders.show', $order))->assertSee('Your last payment has no result yet')->assertSee(route('payments.show', $payment));
@@ -194,11 +199,40 @@ class PaymentResultTest extends TestCase
         $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
     }
 
+    public function test_check_again_finds_the_successful_try_in_a_list(): void
+    {
+        $order = $this->order();
+        $payment = $this->attempt($order);
+        Http::fake(['*/merchantTransIDvalidationAPI.php*' => Http::response(['APIConnect' => 'DONE', 'element' => [
+            $this->lookup($payment, 'VALID', 'val-1'), $this->lookup($payment, 'FAILED'),
+        ]])]);
+        $this->providerSays($payment);
+
+        $this->actingAs($order->buyer)->post(route('payments.check', $payment));
+
+        $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
+    }
+
+    public function test_a_payment_finished_after_check_again_said_failed_still_counts(): void
+    {
+        // The provider calls a payment FAILED while the buyer is still typing the card number.
+        $order = $this->order();
+        $payment = $this->attempt($order);
+        Http::fake(['*/merchantTransIDvalidationAPI.php*' => Http::response($this->lookup($payment, 'FAILED'))]);
+        $this->providerSays($payment);
+
+        $this->actingAs($order->buyer)->post(route('payments.check', $payment));
+        $this->assertSame(Payment::STATUS_FAILED, $payment->fresh()->status);
+        $this->comeBack($payment);
+
+        $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
+    }
+
     public function test_check_again_changes_nothing_without_an_answer(): void
     {
         $order = $this->order();
         $payment = $this->attempt($order);
-        Http::fakeSequence('*')->push(['APIConnect' => 'DONE', 'no_of_trans_found' => 0, 'element' => []])->push('', 500)->push(['element' => [['status' => 'FAILED']]]);
+        Http::fakeSequence('*')->push($this->lookup($payment, 'NO_TRANSACTION_FOUND'))->push('', 500)->push($this->lookup($payment, 'FAILED'));
 
         $this->actingAs($order->buyer)->post(route('payments.check', $payment))->assertSessionHas('status', 'SSLCommerz has no result for this payment yet.');
         $this->post(route('payments.check', $payment))->assertSessionHasErrors('payment');
