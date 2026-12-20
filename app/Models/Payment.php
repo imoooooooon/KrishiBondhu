@@ -32,6 +32,12 @@ class Payment extends Model
         return ['amount' => 'decimal:2', 'paid_at' => 'datetime'];
     }
 
+    /** Money was taken and the result is written: nothing changes this attempt any more. */
+    public function isSettled(): bool
+    {
+        return in_array($this->status, [self::STATUS_PAID, self::STATUS_REVIEW], true);
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

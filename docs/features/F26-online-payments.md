@@ -14,7 +14,7 @@ page of SSLCommerz. An order counts as paid only after our server has checked th
 | Slice | What | Status |
 | --- | --- | --- |
 | 1 | The `payments` table, the connection to SSLCommerz, "Pay online" on the buyer's order page | Built |
-| 2 | Coming back from SSLCommerz, checking the payment, the result page, "Check again" | Planned |
+| 2 | Coming back from SSLCommerz, checking the payment, the result page, "Check again" | Built |
 | 3 | Paid or unpaid and the method on both sides' order pages and lists | Planned |
 
 Not F26: real money, refunds, paying the seller out, orders placed before F4.
@@ -43,24 +43,45 @@ Not F26: real money, refunds, paying the seller out, orders placed before F4.
 
 The attempt is saved before SSLCommerz is asked, so there is never a payment there that we have no record of.
 
-## 4. Setup
+## 4. Coming back and checking (`PaymentService::confirm`, `settle`)
+
+| Message | What we do |
+| --- | --- |
+| The browser returns to `payments.callback.success`, or SSLCommerz calls `payments.ipn` | Ask SSLCommerz about the `val_id`, then compare |
+| `payments.callback.fail`, `payments.callback.cancel` | Close an attempt that is still open. Nothing becomes paid |
+| "Check again" (`payments.check`, the buyer) | Look the attempt up by our reference, then ask and compare as above |
+
+- **Paid** only when SSLCommerz says the payment is valid, for this reference, for exactly this amount, in BDT, and not risky.
+- **Review**: the money was taken but the amount, the currency, the risk level or the order is not as expected, or the order was
+  already paid. The buyer is told not to pay again, and no new payment can be started for the order.
+- When SSLCommerz cannot be reached, or the `val_id` belongs to another payment, the attempt stays as it was.
+- A paid or review result is final. The order and the attempt are locked while it is written, so the browser's return and
+  SSLCommerz's own message can arrive together and count once.
+- The callbacks run **without a session**. The browser sends no sign-in cookie with a form from another site, so starting a
+  session there would sign the buyer out. They send the browser on to `payments.show`, which checks the sign-in.
+
+## 5. Setup
 
 Create a free test store at <https://developer.sslcommerz.com/registration/> and put its id and password in your own `.env`
 (`SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`). Never commit them. Without a store, the order page does not offer
 online payment. Tests never use a real store: `phpunit.xml` empties both values.
 
-## 5. Code map
+## 6. Code map
 
 | Layer | Files |
 | --- | --- |
 | Rules | `app/Services/PaymentService.php`, `config/payments.php` |
 | Provider | `app/Services/SslCommerzClient.php`, `config/services.php` (`sslcommerz`), `app/Exceptions/PaymentGatewayException.php` |
 | Model and table | `app/Models/Payment.php`, `Order::payments()`, migration `2026_12_20_200000` |
-| Controller, view | `PaymentController`, `resources/views/payments/_pay.blade.php` (on `orders/show`) |
+| Controller, view | `PaymentController`, `resources/views/payments/_pay.blade.php` (on `orders/show`), `payments/show.blade.php` |
 | Tests | `tests/Feature/Payments/` |
 
-## 6. Open points
+## 7. Open points
 
 - Not tried with a real test store yet. The field names come from SSLCommerz's official Laravel sample on GitHub.
+- "Check again" uses SSLCommerz's lookup by reference. Its address is in their sample, but the format of its answer is not, so
+  it must be tried with a real test store.
+- SSLCommerz cannot call `payments.ipn` on a developer's own computer, only on the live site.
+- Nobody can clear a "review" payment on the website yet; it is written to the server log.
 - The faculty must confirm SSLCommerz. The SRS lists it as the technology but also says no provider is selected.
 - The Bangla texts are drafts for a fluent reader.

@@ -133,7 +133,7 @@ File: `routes/modules/account.php` · 25 routes
 
 ### 5.3 Marketplace
 
-File: `routes/modules/marketplace.php` · 42 routes
+File: `routes/modules/marketplace.php` · 43 routes
 
 | Method | URI | Route name | Feature | Access (when auth is built) |
 | --- | --- | --- | --- | --- |
@@ -173,12 +173,13 @@ File: `routes/modules/marketplace.php` · 42 routes
 | `GET` | `/orders` | `orders.index` | F5 | Auth: own purchases (`filter` as above) |
 | `GET` | `/orders/{order}` | `orders.show` | F5 | Auth: the order's buyer (others 404; `confirm=cancel` shows the cancellation box) |
 | `POST` | `/orders/{order}/cancel` | `orders.cancel` | F5 | Auth: the order's buyer, only while placed (409 after processing started); 30 per minute |
-| `POST` | `/orders/{order}/payments` | `payments.store` | F26 | Auth (order owner) |
-| `POST` | `/payments/callback/cancel` | `payments.callback.cancel` | F26 | Payment provider (CSRF-exempt, verified) |
-| `POST` | `/payments/callback/fail` | `payments.callback.fail` | F26 | Payment provider (CSRF-exempt, verified) |
-| `POST` | `/payments/callback/success` | `payments.callback.success` | F26 | Payment provider (CSRF-exempt, verified) |
-| `POST` | `/payments/ipn` | `payments.ipn` | F26 | Payment provider (CSRF-exempt, verified) |
-| `GET` | `/payments/{payment}` | `payments.show` | F26 | Auth (order owner) |
+| `POST` | `/orders/{order}/payments` | `payments.store` | F26 | Auth: the order's buyer (others 404), after processing started; 10 per minute |
+| `POST` | `/payments/callback/cancel` | `payments.callback.cancel` | F26 | Payment provider, through the buyer's browser (no session, no CSRF); 60 per minute |
+| `POST` | `/payments/callback/fail` | `payments.callback.fail` | F26 | Payment provider, through the buyer's browser (no session, no CSRF); 60 per minute |
+| `POST` | `/payments/callback/success` | `payments.callback.success` | F26 | Payment provider, through the buyer's browser (no session, no CSRF); 60 per minute |
+| `POST` | `/payments/ipn` | `payments.ipn` | F26 | Payment provider's server (no session, no CSRF; a success is checked with the provider); 60 per minute |
+| `GET` | `/payments/{payment}` | `payments.show` | F26 | Auth: the order's buyer (others 404) |
+| `POST` | `/payments/{payment}/check` | `payments.check` | F26 | Auth: the order's buyer (others 404); asks the provider again; 10 per minute |
 
 ### 5.4 Cattle
 
@@ -396,8 +397,8 @@ File: `routes/modules/admin.php` · 16 routes
    `RouteMapTest` expects parameter-free `auth` pages to redirect guests to `login`.
 5. Need a new route? Add it to the right module file, give it a name following §4, add a row to §5, and mention it in your PR.
    Renaming or removing a route others use needs a quick team agreement, because their links depend on it.
-6. Payment provider callbacks (`payments.callback.*`, `payments.ipn`) must be excluded from CSRF in `bootstrap/app.php`
-   and must verify the provider's signature/validation API before marking anything paid.
+6. Payment provider callbacks (`payments.callback.*`, `payments.ipn`) run without the `web` middleware group (no CSRF, no session;
+   see `routes/modules/marketplace.php`) and must ask the provider's validation API before marking anything paid.
 7. Run `composer check`. The route tests fail if a route has no name or a parameter-free page does not render.
 
 ## 7. Open IA questions (decide as features are built)
@@ -436,3 +437,4 @@ File: `routes/modules/admin.php` · 16 routes
 | 2026-12-18 | Built the F14 route `market-prices.trends` with `PriceTrendController`; URI and name unchanged, no route added or removed. Public. Links: a "Price trends" button and a "Price trend" link on each row of `market-prices.index`, and a "Price trend" link for each market on `market-prices.compare`. The form ends in `#results`. | Jarif (with Claude Code) |
 | 2026-12-19 | Built F4 on the F5 routes; no route added, removed or renamed. `checkout.show` takes `delivery` and `district` and shows every cost, `checkout.store` saves them with the order, and `orders.*`, `farmer.orders.*` and `seller.orders.*` show them. | Jarif (with Claude Code) |
 | 2026-12-20 | `checkout.show` also takes `items[]`, the ticked cart lines of one seller; `cart.show` sends it. `cart.show?preview=1` returns only the small window under the header's cart icon. No route added, removed or renamed. | Jarif (with Claude Code) |
+| 2026-12-20 | Built the F26 routes `payments.*` with `PaymentController`; URIs and names unchanged. **Added 1 route:** `payments.check` ("Check again"). | Jarif (with Claude Code) |

@@ -9,35 +9,19 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
-use Tests\Feature\Orders\OrderHelpers;
 use Tests\TestCase;
 
 /** F26 slice 1: the buyer starts an online payment. The provider is always faked; no test leaves this computer. */
 class StartPaymentTest extends TestCase
 {
-    use OrderHelpers, RefreshDatabase;
+    use PaymentHelpers, RefreshDatabase;
 
     private const PAGE = 'https://sandbox.sslcommerz.com/EasyCheckOut/testcde123';
 
     protected function setUp(): void
     {
         parent::setUp();
-        Http::preventStrayRequests();
-        config(['services.sslcommerz.store_id' => 'pretend-store', 'services.sslcommerz.store_password' => 'pretend-password']);
-    }
-
-    /** 12.5 kg of potatoes at ৳40, collected: 500 + packaging 12.50 + platform 5 = 517.50. */
-    private function order(string $status = Order::STATUS_PROCESSING): Order
-    {
-        $order = $this->buy($this->buyer(), $this->crop(), '12.5');
-        if ($status !== Order::STATUS_PLACED) {
-            $this->advance($order->seller, $order, Order::STATUS_PROCESSING)->assertSessionHasNoErrors();
-        }
-        if ($status === Order::STATUS_COMPLETED) {
-            $this->advance($order->seller, $order, Order::STATUS_COMPLETED)->assertSessionHasNoErrors();
-        }
-
-        return $order->fresh();
+        $this->usePretendStore();
     }
 
     private function fakeProvider(array $answer = ['status' => 'SUCCESS', 'GatewayPageURL' => self::PAGE], int $http = 200): void
@@ -190,14 +174,5 @@ class StartPaymentTest extends TestCase
         $this->pay($order)->assertRedirect(self::PAGE);
         $this->assertSame([Payment::STATUS_STARTED, Payment::STATUS_FAILED], $order->payments()->pluck('status')->all());
         $this->assertSame(2, $order->payments()->distinct()->count('reference'));
-    }
-
-    private function paidAttempt(Order $order): Payment
-    {
-        $payment = (new Payment)->forceFill(['order_id' => $order->id, 'reference' => 'KB'.uniqid(), 'amount' => '517.50',
-            'status' => Payment::STATUS_PAID, 'validation_id' => 'val-1', 'paid_at' => now()]);
-        $payment->save();
-
-        return $payment;
     }
 }
