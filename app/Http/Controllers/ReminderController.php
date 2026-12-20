@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Reminder;
+use App\Notifications\JobActivity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -15,9 +16,13 @@ class ReminderController extends Controller
         $reminders = Reminder::where('user_id', $request->user()->id)
             ->orderByRaw('completed_at IS NOT NULL')
             ->orderBy('remind_on')
-            ->paginate(15);
+            ->paginate(15)->withQueryString();
 
-        return view('reminders.index', compact('reminders'));
+        $updates = $request->routeIs('notifications.index')
+            ? JobActivity::inbox($request->user())->paginate(10, ['*'], 'updates')->withQueryString()
+            : null;
+
+        return view('reminders.index', compact('reminders', 'updates'));
     }
 
     public function complete(Reminder $reminder): RedirectResponse

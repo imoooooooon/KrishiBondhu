@@ -25,6 +25,6 @@
             <x-ui.icon name="moon" class="theme-icon-moon" /><x-ui.icon name="sun" class="theme-icon-sun" />
         </button>
         @include('cart._icon')
-        <x-ui.icon-button icon="bell" :label="__('Notifications')" :href="route('notifications.index')" />
+        <x-notification-bell />
     </div>
 </header>
