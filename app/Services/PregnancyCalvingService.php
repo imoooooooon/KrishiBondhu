@@ -52,6 +52,12 @@ class PregnancyCalvingService
             $locked->version++;
             $locked->save();
 
+            $locked->reminders()
+                ->where('user_id', $cattle->farmer_id)
+                ->whereIn('source_event', ['pregnancy_checkup', 'pregnancy_calving'])
+                ->whereNull('completed_at')
+                ->delete();
+
             return $locked;
         });
     }
