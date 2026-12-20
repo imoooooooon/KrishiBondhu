@@ -87,6 +87,13 @@ class Order extends Model
         return $this->hasMany(Payment::class)->orderByDesc('id');
     }
 
+    /** F26: the attempt where money was taken: the paid one, otherwise one that a person must check. */
+    public function settledPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)->whereIn('status', [Payment::STATUS_PAID, Payment::STATUS_REVIEW])
+            ->orderByRaw('status = ? desc', [Payment::STATUS_PAID])->orderBy('id');
+    }
+
     /** Whether the buyer and the seller see each other's name and phone number (F4): until the order is cancelled. */
     public function sharesContact(): bool
     {

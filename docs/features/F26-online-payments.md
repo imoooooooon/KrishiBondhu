@@ -15,7 +15,7 @@ page of SSLCommerz. An order counts as paid only after our server has checked th
 | --- | --- | --- |
 | 1 | The `payments` table, the connection to SSLCommerz, "Pay online" on the buyer's order page | Built |
 | 2 | Coming back from SSLCommerz, checking the payment, the result page, "Check again" | Built |
-| 3 | Paid or unpaid and the method on both sides' order pages and lists | Planned |
+| 3 | Paid or unpaid and the method on both sides' order pages and lists, corrected texts, documentation | Built |
 
 Not F26: real money, refunds, paying the seller out, orders placed before F4.
 
@@ -60,6 +60,13 @@ The attempt is saved before SSLCommerz is asked, so there is never a payment the
 - The callbacks run **without a session**. The browser sends no sign-in cookie with a form from another site, so starting a
   session there would sign the buyer out. They send the browser on to `payments.show`, which checks the sign-in.
 
+### What the two sides see
+
+- The "Payment" line on the order page of the buyer and the seller: **Paid online** with the method and time, **Payment being
+  checked**, or "Not paid online". It never says "unpaid", because the buyer may have paid the seller directly.
+- The order lists show a badge for the first two. Only the buyer can open the result page of a payment.
+- Completing an order does not need an online payment.
+
 ## 5. Setup
 
 Create a free test store at <https://developer.sslcommerz.com/registration/> and put its id and password in your own `.env`
@@ -72,8 +79,8 @@ online payment. Tests never use a real store: `phpunit.xml` empties both values.
 | --- | --- |
 | Rules | `app/Services/PaymentService.php`, `config/payments.php` |
 | Provider | `app/Services/SslCommerzClient.php`, `config/services.php` (`sslcommerz`), `app/Exceptions/PaymentGatewayException.php` |
-| Model and table | `app/Models/Payment.php`, `Order::payments()`, migration `2026_12_20_200000` |
-| Controller, view | `PaymentController`, `resources/views/payments/_pay.blade.php` (on `orders/show`), `payments/show.blade.php` |
+| Model and table | `app/Models/Payment.php`, `Order::payments()`, `Order::settledPayment()`, migration `2026_12_20_200000` |
+| Controller, view | `PaymentController`, `resources/views/payments/_pay.blade.php` (on `orders/show`), `payments/show.blade.php`, `orders/_payment.blade.php`, `orders/_payment-badge.blade.php` |
 | Tests | `tests/Feature/Payments/` |
 
 ## 7. Open points

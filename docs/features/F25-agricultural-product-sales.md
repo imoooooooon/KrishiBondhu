@@ -18,7 +18,7 @@ slices that only touch F25's own data. **With F3, F5 and F4 built, every part of
 | 2 | Public shop: browse, search/filter, product detail | `shop.index`, `shop.show` | Built (PR #20) |
 | 3 | One optional product photo, reusing `CropListingPhotoService` without changing it | `shop.photo` (new) | Built (PR #20) |
 
-Still on `PlannedController`, waiting for their owner: the shared `payments.*` routes (F26). `shop.offers.store` and
+The shared `payments.*` routes are built in F26. `shop.offers.store` and
 `negotiations.*` are built by F3, and `cart.*`, `checkout.*`, `orders.*` and F25's received orders
 `seller.orders.*` by F5 (Emon, Sprint 3, [F3 spec](F3-limited-bulk-price-negotiation.md),
 [F5 spec](F5-cart-order-and-stock-management.md)). Delivery and the full cost at checkout are built by F4 (Jarif, Sprint 4,

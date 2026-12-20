@@ -16,7 +16,7 @@ use Illuminate\View\View;
  * The private lowest bulk price is never passed to these views' text (see agricultural-products/_facts).
  *
  * The product page adds to the shared cart (F5), where checkout shows the delivery and full cost (F4), and posts
- * bulk offers to shop.offers.store (F3). Payment (F26) is not built yet; the page says so.
+ * bulk offers to shop.offers.store (F3). Online payment (F26) starts from the order page.
  */
 class ShopController extends Controller
 {

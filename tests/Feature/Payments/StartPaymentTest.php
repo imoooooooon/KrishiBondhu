@@ -139,7 +139,7 @@ class StartPaymentTest extends TestCase
         config(['services.sslcommerz.store_password' => '']);
         $order = $this->order();
 
-        $this->actingAs($order->buyer)->get(route('orders.show', $order))->assertOk()->assertDontSee('Pay online')->assertSee('Not handled on the website yet');
+        $this->actingAs($order->buyer)->get(route('orders.show', $order))->assertOk()->assertDontSee('Pay online')->assertSee('Not paid online. Settle the payment with the other side.');
         $this->pay($order)->assertSessionHasErrors('payment');
         Http::assertNothingSent();
     }

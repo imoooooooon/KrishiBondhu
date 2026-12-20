@@ -25,7 +25,7 @@ class OrderController extends Controller
         $filter = in_array($request->query('filter'), Order::FILTERS, true) ? $request->query('filter') : 'all';
 
         $orders = Order::query()->purchasedBy($request->user())->status($filter)
-            ->withCount('items')->with(['items:id,order_id,item_name', 'deliveryArrangement:id,order_id,total'])
+            ->withCount('items')->with(['items:id,order_id,item_name', 'deliveryArrangement:id,order_id,total', 'settledPayment:id,order_id,status'])
             ->orderByDesc('updated_at')->orderByDesc('id')
             ->paginate(Order::PER_PAGE)->withQueryString();
 
@@ -38,7 +38,7 @@ class OrderController extends Controller
         Gate::authorize('viewAsBuyer', $order);
 
         return view('orders.show', [
-            'order' => $order->load(['items', 'events', 'deliveryArrangement', 'buyer:id,name,phone', 'seller:id,name,phone']),
+            'order' => $order->load(['items', 'events', 'deliveryArrangement', 'settledPayment', 'buyer:id,name,phone', 'seller:id,name,phone']),
             'viewer' => $request->user(),
             'paymentBlocker' => $this->payments->blocker($order),
             'confirmCancel' => $request->query('confirm') === 'cancel' && $order->isPlaced(),
