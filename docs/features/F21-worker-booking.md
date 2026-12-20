@@ -20,7 +20,7 @@ Decided with Mehrab on 2026-12-05 before building:
 | Question | Decision |
 | --- | --- |
 | How does a worker join a group? | **Invite + accept.** The leader invites a registered worker by mobile number; the worker must accept before they can be put on any roster. Members can leave; the leader can remove them. |
-| Cancelling a confirmed booking? | **Out of scope.** The SRS does not ask for it. `bookings.cancel` stays a planned route. |
+| Cancelling a confirmed booking? | First out of scope. **Changed on 2026-12-20 (issue #119): possible until the day before the work** (§9.3). |
 | Same worker booked on two jobs on the same date? | First not enforced. **Changed on 2026-12-19: refused** (§9.1). |
 
 Other decisions made while building (all reversible):
@@ -42,8 +42,8 @@ Other decisions made while building (all reversible):
 
 ## 3. Scope boundaries
 
-Not part of F21: payroll or payment (F26), attendance, counting completed units, cancellation, penalties, refunds,
-automatic expiry of offers, notifications, and complaints (F22, see §15).
+Not part of F21: payroll or payment (F26 covers orders only), attendance of single workers, penalties, refunds,
+notifications, and complaints (F22, see §15).
 
 ## 4. Data model
 
@@ -74,6 +74,10 @@ erDiagram
 | `wage_offers` | `side` farmer/worker, `proposed_by_id`, `amount` decimal(10,2), `wage_basis`, `unit_label`, `task_scope`, `status`, `pending_slot`, `responded_by_id`, `responded_at` | unique (`job_application_id`, `pending_slot`): at most one pending offer |
 | `bookings` | `job_application_id`, `farm_job_id`, `farmer_id`, `applicant_id`, `wage_offer_id`, copies of `headcount`, `wage_amount`, `wage_basis`, `unit_label`, `task_scope`, `work_date`, `status`, `confirmed_at` | unique (`job_application_id`): one booking per application |
 
+Migration `2026_12_20_300000_add_cancellation_and_completion_to_bookings.php` (issue #119) only adds empty columns to
+`bookings`: `cancelled_by_id`, `cancelled_at`, `cancel_reason`, `completion_reported_by_id`, `completion_reported_at`,
+`units_completed`, `completed_by_id`, `completed_at`, `final_wage`. Offer expiry and wage guidance store nothing new.
+
 **The "slot" trick.** `active_slot` and `pending_slot` are `1` while a row is live and `NULL` once it ends. MySQL allows
 many `NULL`s in a unique index, so "unique (…, slot)" means *at most one live row*, while ended rows stay as history.
 This is the same technique F3 uses (`price_offers.open_slot`).
@@ -94,10 +98,11 @@ Application (`job_applications.status`), enforced in `App\Services\WorkerBooking
 | `negotiating` | counter (new pending offer) | the side that did **not** make the pending one | `negotiating` |
 | `negotiating`, `agreed` | reject | the job's farmer | `rejected` (final) |
 | `negotiating`, `agreed` | withdraw | the applicant or group leader | `withdrawn` (final) |
-| `agreed` | confirm, if the whole roster fits | the job's farmer | `confirmed` (final, creates the booking) |
+| `agreed` | confirm, if the whole roster fits | the job's farmer | `confirmed` (creates the booking) |
+| `confirmed` | cancel the booking, before the work date | the job's farmer, or the applicant or leader | `cancelled` (final) |
 
 Offers (`wage_offers.status`): `pending` → `accepted` (answered with accept), `superseded` (answered with a
-counteroffer), `rejected` (the other side ended the application while it was pending) or `withdrawn` (its own author
+counteroffer), `expired` (not answered in 48 hours, then replaced by a new offer), `rejected` (the other side ended the application while it was pending) or `withdrawn` (its own author
 ended the application while it was pending). An offer row is never edited into a different offer: a counteroffer is
 a new row, so the history is complete. Every answer form sends the id of the pending offer it answers; if that offer
 is no longer pending, nothing changes and the person sees "This offer was already answered or replaced".
@@ -117,6 +122,7 @@ Every rule is checked on the server; buttons are only hidden for convenience.
 | Accept / counter / reject | the job's farmer (farmer route) | `JobApplicationPolicy::respondAsFarmer` + service |
 | Applications list, confirm | the job's farmer | `FarmJobPolicy::manageBookings` + service |
 | Read a booking | the farmer, the applicant, or a booked worker; others 404 | `BookingPolicy::view` |
+| Cancel a booking, report or confirm finished work | the farmer or the applicant; other booked workers 403, others 404 | `BookingPolicy::manage` + `BookingLifecycleService` |
 | Group: rename, invite, delete | the leader (members 403, strangers 404) | `WorkerGroupPolicy` |
 | Group: remove a member | the leader, or the member themself | `WorkerGroupPolicy::removeMember` |
 | Group: accept an invitation | only one's own invitation (looked up from the login) | `WorkerGroupController::accept` |
@@ -139,7 +145,8 @@ Money is `decimal(10,2)` taka, more than 0 and at most 99,999,999.99 (same limit
 | `task` + `whole_group` | this amount is for the whole group (group applications only) | the amount itself |
 | `unit` | taka per worker per named unit (bag, maund …), as in F20 | **none**: the number of units is unknown until the work is done |
 
-A single worker's task wage is always `per_worker`. Settlement (who pays what after the work) is not part of F21.
+A single worker's task wage is always `per_worker`. After the work the final wage is stored (§9.4); paying it is not part
+of F21.
 
 ## 8. Group representation
 
@@ -188,6 +195,38 @@ Bookings made before this rule are not changed.
 agreed wage to confirm) count applications on open jobs only. They feed the dashboard card, the number on each card in
 My posted jobs, and the `?filter=your-turn` tab in My posted jobs and My applications. Nothing is stored or sent.
 
+### 9.3 Cancelling a booking (added 2026-12-20)
+
+The farmer, or the applicant or group leader, cancels the whole booking with a reason, until the day before the work date
+(Bangladesh date). On the day itself the work may have begun, so a problem then is a complaint (F22). The booking becomes
+`cancelled`, so its places are free again: capacity and §9.1 count only `confirmed` bookings. The application becomes
+`cancelled` and its `active_slot` becomes `NULL`, so the same workers may apply for this job again.
+
+### 9.4 Finished work and final wage (added 2026-12-20)
+
+From the work date on, one side reports the work finished and the **other** side confirms. A unit wage needs the units all
+workers finished together: final wage = units × agreed amount. Other wages use the estimate of §7. Until it is confirmed,
+either side may send another number, which the opposite side must then confirm. The confirmation carries the number the
+person saw, so a number that changed meanwhile is refused. The final wage is stored, not paid.
+
+A completed booking keeps status `confirmed` and gets `completed_at`. A separate status would have freed its places while
+the job is still open on the work date.
+
+Both actions (`BookingLifecycleService`) lock job → application → booking, like every other F21 write.
+
+### 9.5 Offer expiry (added 2026-12-20)
+
+An offer can be accepted for 48 hours (`WageOffer::VALID_HOURS`). Expiry is worked out from `created_at`, so no scheduled
+job is needed. After that nobody can accept it and the turn goes back to its author, who may send a new offer; the other
+side may still counter. Offers that were already older than 48 hours when this was released are expired at once.
+
+### 9.6 Wage guidance (added 2026-12-20)
+
+`WageGuidanceService` shows the usual agreed wage on the job page and above the counteroffer form. It compares confirmed
+bookings of the last 90 days with the same work type, wage basis and unit. Task wages and "other" work are never compared.
+To keep one person's wage private it needs 5 bookings from at least 3 farmers and 3 applicants, leaves out the lowest and
+highest quarter, and rounds outwards to 10 taka.
+
 ## 10. Evidence (what actually ran, 2026-12-05, MySQL 8.4 test database `krishibondhu_test`)
 
 `tests/Feature/WorkerBooking/`: 42 tests. Full suite `php artisan test`: **971 passed** (929 before F21). `pint`: passed.
@@ -217,7 +256,13 @@ refused), and a job edit vs a confirmation (cannot cut below the booking).
 An earlier version of the race tests retried *after* the other connection had committed, so it passed even without
 locks. It was replaced by the two-process version above.
 
-Not checked by Claude: the pages in a real browser (light/dark theme, phone width). All 17 F21 pages were rendered
+**Added 2026-12-20:** `YourTurnTest` (7), `DoubleBookingTest` (5), `BookingCancellationTest` (4), `BookingCompletionTest` (4),
+`OfferExpiryTest` (3), `WageGuidanceTest` (4), and 3 more races in `BookingConcurrencyTest`: one worker booked by two
+farmers, both sides cancelling, and units changed while they are confirmed. Each of these 3 fails when the locks it needs are
+removed. The migration was rolled back and applied again on the test database. The new screens were checked in Chrome with
+sample accounts, in a mix of light and dark, phone and desktop width, and English and Bangla.
+
+Not checked by Claude on 2026-12-05: the pages in a real browser (light/dark theme, phone width). All 17 F21 pages were rendered
 in English and Bangla through HTTP tests with no errors and no untranslated headings. Mehrab still needs to check
 them by eye (§12).
 
@@ -234,6 +279,7 @@ Routes in `routes/modules/jobs.php` (IA.md §5.7). Views in `resources/views/wor
 | Applications for a job | `farmer.jobs.applications.index` | the job's farmer |
 | My groups, group, create, rename | `worker.groups.*` | workers |
 | My bookings, booking | `bookings.index`, `bookings.show` | farmer, applicant, booked workers |
+| Cancel, report finished, confirm finished (forms on the booking page) | `bookings.cancel`, `bookings.completion.store`, `bookings.completion.update` | farmer, applicant or leader |
 
 ## 12. Setup and manual demonstration
 
@@ -274,13 +320,14 @@ Also check each page in light and dark theme, English and Bangla, and at phone w
 
 ## 14. Known limitations and open questions
 
-- Confirmed bookings cannot be cancelled (decided). A booked worker who cannot come has no in-app way out yet.
-- A worker cannot take two short jobs on one date, because jobs have no hours (§9.1). With no cancelling, a wrong
-  booking blocks that worker's day.
+- A booking is cancelled whole: one member of a group cannot cancel only their own place.
+- If only some booked workers came, the final wage cannot be lowered for a daily or task wage. Do not confirm; use a complaint.
+- A worker cannot take two short jobs on one date, because jobs have no hours (§9.1). A wrong
+  booking must be cancelled first.
 - A member who leaves a group stays on rosters already sent; the leader must withdraw that application.
-- No notifications are sent: "Your turn" (§9.2) shows when people open the site.
-- No expiry: an unanswered offer stays pending until answered or the job closes.
-- How unit wages are counted and paid after the work is not defined (no settlement in F21).
+- No notifications are sent: "Your turn" (§9.2) shows when people open the site. A cancellation or a report of finished
+  work shows only on the booking and in My bookings.
+- Paying the final wage is not recorded.
 - The Bangla text (178 strings) was written with Claude and needs a check by a Bangla speaker in the team.
 
 ## 15. Handoff to F22 (complaints)
