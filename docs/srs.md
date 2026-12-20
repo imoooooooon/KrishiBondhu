@@ -335,7 +335,7 @@ Record the goals and attainment shared during each weekly sprint review ceremony
 | Sprint 1 (deadline 14 Nov 2026) | | | |
 | Sprint 2 (deadline 5 Dec 2026) | | | |
 | Sprint 3 (deadline 13 Dec 2026) | | | |
-| Sprint 4 (deadline 20 Dec 2026) | | | |
+| Sprint 4 (deadline 20 Dec 2026) | **Jarif** (as confirmed on 18 Dec): build F14 (price trends as a chart and a table); build F4 (delivery choice and the full cost before confirming); finish the last open part of F25, a Sprint 1 feature: the delivery cost at checkout. | **Jarif:** all three goals met and live: F14 (#87) and F4 (#97), which also finished the last open part of F25. Also done: address and phone numbers on orders (#109), type-to-search in long dropdowns (#94), seller names, tick boxes and item count in the cart (#111). **Not finished:** F26 (#114), started on 20 Dec in addition to the goals. It is built and released, card payments in the real SSLCommerz sandbox worked on a local copy, and the faculty approved SSLCommerz. On the live site it does not work yet: the store was set there on 20 Dec, but the server's connection to the SSLCommerz sandbox times out. Open: that connection, and the release of a fix to "Check again", which misread SSLCommerz's answer (issue #113). | **Jarif:** F4, F14 |
 
 ### 7.1 Deviations and Lessons Learned
 
