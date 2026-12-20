@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class PregnancyRecord extends Model
 {
@@ -60,5 +61,10 @@ class PregnancyRecord extends Model
     public function inseminationRecord(): BelongsTo
     {
         return $this->belongsTo(InseminationRecord::class);
+    }
+
+    public function reminders(): MorphMany
+    {
+        return $this->morphMany(Reminder::class, 'source');
     }
 }
