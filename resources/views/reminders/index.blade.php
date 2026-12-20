@@ -1,6 +1,6 @@
 <x-layouts.app :title="__('Follow-up Reminders')">
     <div class="container">
-        <x-ui.page-header :title="__('Follow-up Reminders')" :subtitle="__('Upcoming and completed follow-up dates for your treatments.')">
+        <x-ui.page-header :title="__('Follow-up Reminders')" :subtitle="__('Upcoming and completed checkup, calving and treatment follow-up dates.')">
             <x-slot:breadcrumbs><a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a></x-slot:breadcrumbs>
             <x-slot:actions>
                 <x-ui.button size="md" variant="secondary" icon="arrow-left" :href="route('treatments.index')">{{ __('Back to Treatment History') }}</x-ui.button>
@@ -12,7 +12,7 @@
         @endif
 
         @if($reminders->isEmpty())
-            <x-ui.empty-state icon="bell" :title="__('No reminders scheduled.')" :description="__('Add a follow-up date on an ongoing treatment record to create a reminder automatically.')">
+            <x-ui.empty-state icon="bell" :title="__('No reminders scheduled.')" :description="__('Add a pregnancy checkup, expected calving or treatment follow-up date to schedule a reminder.')">
                 <x-ui.button size="md" :href="route('treatments.index')">{{ __('Back to Treatment History') }}</x-ui.button>
             </x-ui.empty-state>
         @else
