@@ -10,6 +10,7 @@ use App\Models\FarmJob;
 use App\Models\JobApplication;
 use App\Models\Role;
 use App\Models\WorkerGroup;
+use App\Services\WageGuidanceService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,11 +47,12 @@ class FarmJobController extends Controller
      * F21: the owner sees how many workers are booked; a worker sees their live application or the apply form,
      * with the groups they lead (only ACTIVE members can be put on a roster).
      */
-    public function show(Request $request, FarmJob $job): View
+    public function show(Request $request, FarmJob $job, WageGuidanceService $guidance): View
     {
         Gate::authorize('view', $job);
         $viewer = $request->user();
-        $data = ['job' => $job->load('farmer'), 'booked' => null, 'myApplication' => null, 'myGroups' => collect()];
+        $data = ['job' => $job->load('farmer'), 'booked' => null, 'myApplication' => null, 'myGroups' => collect(),
+            'guidance' => $guidance->for($job->work_type, $job->wage_basis, $job->unit_label)];
 
         if ($viewer?->id === $job->farmer_id) {
             $data['booked'] = $job->bookedWorkers();

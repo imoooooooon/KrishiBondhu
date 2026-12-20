@@ -4,7 +4,6 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\FarmJobController;
 use App\Http\Controllers\JobApplicationController;
-use App\Http\Controllers\PlannedController;
 use App\Http\Controllers\WorkerGroupController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,10 +57,10 @@ Route::middleware('auth')->group(function () {
     // Bookings (farmer and worker views).
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
+    Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+    Route::post('/bookings/{booking}/completion', [BookingController::class, 'reportCompletion'])->name('bookings.completion.store');
+    Route::patch('/bookings/{booking}/completion', [BookingController::class, 'confirmCompletion'])->name('bookings.completion.update');
 });
-
-// Cancelling a confirmed booking is outside F21's agreed scope (docs/features/F21-worker-booking.md §3): still planned.
-Route::post('/bookings/{booking}/cancel', PlannedController::class)->name('bookings.cancel');
 
 // Job complaints (users) — F22. Admin handling is in admin.php. Signed in; ComplaintPolicy checks that the person
 // took part in the job or booking (to complain) or wrote the complaint (to read it). Others get 404.

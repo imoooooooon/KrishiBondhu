@@ -5,7 +5,9 @@
     $side: "farmer", "worker" (applicant / group leader) or null (a worker on a group's roster: read only).
     $pending: the offer waiting for an answer, or null. $remaining: places left on the job right now.
     $busyWorkers: roster workers already booked on another job that day (the booking cannot be confirmed).
-    Only the side that did NOT make the pending offer sees Accept and Counter. Every answer form sends the id of the
+    $guidance: the usual agreed wage for this kind of work, or null.
+    Only the side that did NOT make the pending offer sees Accept and Counter. When the offer has expired nobody can
+    accept it, and its author may send a new one too. Every answer form sends the id of the
     offer it answers, so an answer to an older offer (another tab, a slow phone) is refused by the server.
 --}}
 @use('App\Models\JobApplication')
@@ -13,7 +15,10 @@
 @php
     $isFarmer = $side === WageOffer::SIDE_FARMER;
     $updateUrl = $isFarmer ? route('farmer.jobs.applications.update', [$job, $application]) : route('worker.applications.update', $application);
-    $myTurn = $side !== null && $pending !== null && $pending->side !== $side && $application->status === JobApplication::STATUS_NEGOTIATING;
+    $expired = $pending?->isExpired() ?? false;
+    $mine = $pending?->side === $side;
+    $canAccept = $side !== null && $pending !== null && ! $mine && ! $expired;
+    $canOffer = $side !== null && $pending !== null && (! $mine || $expired);
     $agreed = $application->acceptedOffer();
     $leaderWorks = $application->workers->contains('worker_id', $application->applicant_id);
     $jobOpen = $job->isAvailable();
@@ -42,12 +47,18 @@
             <h2 class="t-title-3">
                 @switch($application->status)
                     @case(JobApplication::STATUS_NEGOTIATING)
-                        {{ $myTurn ? __('Your turn: answer the latest offer') : __('Waiting for the other side to answer') }}
+                        {{ match (true) {
+                            $canAccept => __('Your turn: answer the latest offer'),
+                            $expired && $mine => __('Your offer was not answered in time. You can send a new one.'),
+                            $expired => __('The latest offer has expired'),
+                            default => __('Waiting for the other side to answer'),
+                        } }}
                         @break
                     @case(JobApplication::STATUS_AGREED)
                         {{ $isFarmer ? __('The wage is agreed. Confirm the booking when you are ready.') : __('The wage is agreed. Waiting for the farmer to confirm the booking.') }}
                         @break
                     @case(JobApplication::STATUS_CONFIRMED) {{ __('The booking is confirmed.') }} @break
+                    @case(JobApplication::STATUS_CANCELLED) {{ __('The booking was cancelled.') }} @break
                     @case(JobApplication::STATUS_REJECTED) {{ __('The farmer rejected this application.') }} @break
                     @default {{ __('This application was withdrawn.') }}
                 @endswitch
@@ -63,7 +74,7 @@
                 <x-ui.alert tone="warning" :title="__('Already booked on another job on this date')">{{ __(':names cannot be booked for this job, so this application cannot be confirmed.', ['names' => $busyWorkers->map(fn ($row) => $row->worker->name)->implode(', ')]) }}</x-ui.alert>
             @endif
 
-            @if ($application->status === JobApplication::STATUS_CONFIRMED && $application->booking)
+            @if ($application->booking)
                 <div><x-ui.button size="md" icon="badge-check" :href="route('bookings.show', $application->booking)">{{ __('View the booking') }}</x-ui.button></div>
             @endif
         </x-ui.card>
@@ -85,10 +96,13 @@
                     <p class="t-callout t-muted">{{ __('No total is shown: a unit wage depends on how many units are finished.') }}</p>
                 @endif
                 @if ($pending)
-                    <p class="t-caption t-muted">{{ $pending->side === WageOffer::SIDE_FARMER ? __('Offered by the farmer.') : __('Offered by the worker side.') }}</p>
+                    <p class="t-caption t-muted">
+                        {{ $pending->side === WageOffer::SIDE_FARMER ? __('Offered by the farmer.') : __('Offered by the worker side.') }}
+                        {{ __($expired ? 'It could be accepted until :date.' : 'It can be accepted until :date.', ['date' => $pending->expiresAt()->timezone(\App\Models\FarmJob::TIMEZONE)->translatedFormat('j F Y, g:i a')]) }}
+                    </p>
                 @endif
 
-                @if ($myTurn && $jobOpen)
+                @if ($canAccept && $jobOpen)
                     <form method="POST" action="{{ $updateUrl }}" class="booking-section">
                         @csrf
                         @method('PATCH')
@@ -96,18 +110,21 @@
                         <input type="hidden" name="offer_id" value="{{ $pending->id }}">
                         <x-ui.button type="submit" size="md" icon="check">{{ __('Accept this offer') }}</x-ui.button>
                     </form>
+                @endif
 
+                @if ($canOffer && $jobOpen)
                     <form method="POST" action="{{ $updateUrl }}" class="stack booking-section">
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="action" value="counter">
                         <input type="hidden" name="offer_id" value="{{ $pending->id }}">
-                        <h3 class="t-title-3">{{ __('Or make a counteroffer') }}</h3>
+                        <h3 class="t-title-3">{{ $canAccept ? __('Or make a counteroffer') : __('Make a new offer') }}</h3>
+                        @include('worker-booking._wage-guidance')
                         @include('worker-booking._wage-fields', [
                             'amount' => $pending->amount, 'basis' => $pending->wage_basis, 'unit' => $pending->unit_label,
                             'scope' => $pending->task_scope, 'group' => $application->isGroup(),
                         ])
-                        <div><x-ui.button type="submit" size="md" variant="secondary" icon="hand-coins">{{ __('Send counteroffer') }}</x-ui.button></div>
+                        <div><x-ui.button type="submit" size="md" variant="secondary" icon="hand-coins">{{ $canAccept ? __('Send counteroffer') : __('Send new offer') }}</x-ui.button></div>
                     </form>
                 @endif
             </x-ui.card>
@@ -122,7 +139,7 @@
                     <x-ui.alert tone="warning">{{ __('Not enough places are left. A group is never partly booked.') }}</x-ui.alert>
                 @elseif ($busyWorkers->isEmpty())
                     <form method="POST" action="{{ route('farmer.jobs.bookings.store', $job) }}"
-                        data-confirm="{{ __('Confirm this booking for :count worker(s)? It cannot be cancelled here.', ['count' => $application->headcount]) }}">
+                        data-confirm="{{ __('Confirm this booking for :count worker(s)? Either side can cancel it until the day before the work.', ['count' => $application->headcount]) }}">
                         @csrf
                         <input type="hidden" name="application_id" value="{{ $application->id }}">
                         <x-ui.button type="submit" size="md" icon="badge-check">{{ __('Confirm booking') }}</x-ui.button>

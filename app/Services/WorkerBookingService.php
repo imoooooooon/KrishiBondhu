@@ -18,7 +18,8 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
- * Every write in F21: applying, answering wage offers, ending an application and confirming a booking.
+ * F21 up to the booking: applying, answering wage offers, ending an application and confirming a booking.
+ * What happens to a booking afterwards (cancelling, finished work) is in BookingLifecycleService.
  * Controllers call this after the policy and the Form Request have checked who is asking and the input format.
  *
  * The pattern used in every write (the same idea as F3's NegotiationService):
@@ -117,6 +118,7 @@ class WorkerBookingService
     /**
      * The other side answers the PENDING offer: "accept" (the wage is agreed) or "counter" (a new offer replaces it).
      * $offerId is the offer the person saw on their page. If it is no longer the pending one, nothing changes.
+     * An offer older than WageOffer::VALID_HOURS cannot be accepted; then its own author may also send a new one.
      *
      * @param  array{amount: string, wage_basis: string, unit_label: ?string, task_scope: ?string}|null  $terms  counter only
      */
@@ -143,11 +145,20 @@ class WorkerBookingService
             if ($pending === null || $pending->id !== $offerId) {
                 $this->fail('offer', __('This offer was already answered or replaced. Check the latest offer below and answer again.'));
             }
-            if ($pending->side === $side) {
+            $expired = $pending->isExpired();
+            if ($pending->side === $side && ! $expired) {
                 $this->fail('offer', __('You made this offer. Wait for the other side to answer it.'));
             }
 
-            $this->close($pending, $action === 'accept' ? WageOffer::STATUS_ACCEPTED : WageOffer::STATUS_SUPERSEDED, $actor);
+            if ($expired && $action === 'accept') {
+                $this->fail('offer', __('This offer has expired. Send a new offer instead.'));
+            }
+
+            $this->close($pending, match (true) {
+                $action === 'accept' => WageOffer::STATUS_ACCEPTED,
+                $expired => WageOffer::STATUS_EXPIRED,
+                default => WageOffer::STATUS_SUPERSEDED,
+            }, $actor);
 
             if ($action === 'accept') {
                 $locked->status = JobApplication::STATUS_AGREED;
@@ -173,7 +184,7 @@ class WorkerBookingService
 
             if (! $locked->isOpen()) {
                 $this->fail('application', $locked->status === JobApplication::STATUS_CONFIRMED
-                    ? __('This booking is already confirmed. Cancelling a confirmed booking is not possible here.')
+                    ? __('This booking is already confirmed. You can cancel it from the booking page.')
                     : __('This application has already ended.'));
             }
 
