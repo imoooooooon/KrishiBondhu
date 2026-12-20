@@ -12,4 +12,13 @@ return [
     'cancelled' => 'Your booking was cancelled.',
     'reported' => 'Work was reported complete. Review the report.',
     'completed' => 'Work completion was confirmed.',
+    'submitted' => 'A new job complaint needs review.',
+    'under_review' => 'Your complaint is under review.',
+    'response' => 'An administrator responded to your complaint.',
+    'resolved' => 'Your complaint was resolved.',
+    'read_all' => 'Mark all as read',
+    'read' => 'Mark as read',
+    'all' => 'View all notifications',
+    'empty' => 'No farm job notifications yet.',
+    'unread' => 'Unread',
 ];

@@ -3,8 +3,12 @@
 namespace App\Notifications;
 
 use App\Models\Booking;
+use App\Models\Complaint;
 use App\Models\JobApplication;
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Notification as Notifications;
 
@@ -60,5 +64,33 @@ class JobActivity extends Notification
         Notifications::send($recipients, new self(
             $event, $booking->job->title.' · '.$booking->reference(), 'bookings.show', [$booking->id],
         ));
+    }
+
+    /** Never put complaint text, names or job details in a preview. */
+    public static function submitted(Complaint $complaint): void
+    {
+        $admins = User::with('roles')->whereHas('roles', fn (Builder $roles) => $roles->where('slug', Role::ADMIN))->get();
+        $eligible = $admins->filter(fn (User $admin) => $admin->can('handle', $complaint));
+        Notifications::send($eligible, new self('submitted', $complaint->reference(), 'admin.complaints.show', [$complaint->id]));
+    }
+
+    public static function answered(Complaint $complaint, bool $statusChanged): void
+    {
+        $complaint->complainant->notify(new self(
+            $statusChanged ? $complaint->status : 'response', $complaint->reference(), 'complaints.show', [$complaint->id],
+        ));
+    }
+
+    /** Recheck access when an admin later joins the job or loses the admin role. */
+    public static function inbox(User $user): MorphMany
+    {
+        return $user->notifications()->where('type', self::class)
+            ->where(function (Builder $visible) use ($user) {
+                $reviewable = Complaint::handleableBy($user)->select('id')
+                    ->whereExists($user->roles()->where('slug', Role::ADMIN)->select('roles.id')->toBase());
+
+                $visible->where('data->route', '!=', 'admin.complaints.show')
+                    ->orWhereIn('data->parameters[0]', $reviewable);
+            })->orderByDesc('id');
     }
 }
