@@ -15,7 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  *   negotiating --(the other side accepts the pending offer)--> agreed --(job owner confirms, if it fits)--> confirmed
  *   negotiating --(either side counters)--> negotiating (a new pending offer; the old one is "superseded")
  *   negotiating | agreed --(farmer rejects)--> rejected        negotiating | agreed --(applicant withdraws)--> withdrawn
- * confirmed, rejected and withdrawn are final. Rejected and withdrawn free the people on the roster to apply again.
+ *   confirmed --(either side cancels the booking before the work date, BookingLifecycleService)--> cancelled
+ * Rejected, withdrawn and cancelled are final and free the people on the roster to apply again.
  */
 class JobApplication extends Model
 {
@@ -28,6 +29,8 @@ class JobApplication extends Model
     public const STATUS_REJECTED = 'rejected';
 
     public const STATUS_WITHDRAWN = 'withdrawn';
+
+    public const STATUS_CANCELLED = 'cancelled'; // its booking was cancelled
 
     /** Nothing is mass-assignable: WorkerBookingService sets every column itself. */
     protected $guarded = ['*'];
@@ -153,6 +156,7 @@ class JobApplication extends Model
             self::STATUS_AGREED => __('Wage agreed, waiting for the farmer to confirm'),
             self::STATUS_CONFIRMED => __('Booking confirmed'),
             self::STATUS_REJECTED => __('Rejected by the farmer'),
+            self::STATUS_CANCELLED => __('Booking cancelled'),
             default => __('Withdrawn'),
         };
     }

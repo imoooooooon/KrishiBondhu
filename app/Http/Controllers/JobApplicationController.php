@@ -92,7 +92,7 @@ class JobApplicationController extends Controller
 
         $applications = $job->applications()
             ->with(['applicant', 'offers'])
-            ->orderByRaw("FIELD(status, 'agreed', 'negotiating', 'confirmed', 'rejected', 'withdrawn')") // what needs the farmer first
+            ->orderByRaw("FIELD(status, 'agreed', 'negotiating', 'confirmed', 'rejected', 'withdrawn', 'cancelled')") // what needs the farmer first
             ->orderBy('id')
             ->get();
 

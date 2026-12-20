@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -100,6 +101,19 @@ class WageOffer extends Model
             $basis === 'task' => (string) $amount->multipliedBy($headcount)->toScale(2),
             default => null,
         };
+    }
+
+    /**
+     * The total after the work. Same as the estimate, except a unit wage: amount × the units ALL workers finished
+     * together (each worker earns the amount for every unit they finish). Null while the units are unknown.
+     */
+    public static function finalTotal(string $amount, string $basis, ?string $scope, int $headcount, ?string $units): ?string
+    {
+        if ($basis !== 'unit') {
+            return self::estimateTotal($amount, $basis, $scope, $headcount);
+        }
+
+        return $units === null ? null : (string) BigDecimal::of($amount)->multipliedBy($units)->toScale(2, RoundingMode::HALF_UP);
     }
 
     /** @return array<string, string> value => label, for the task scope choice */

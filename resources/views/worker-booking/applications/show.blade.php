@@ -48,6 +48,7 @@
                         {{ $isFarmer ? __('The wage is agreed. Confirm the booking when you are ready.') : __('The wage is agreed. Waiting for the farmer to confirm the booking.') }}
                         @break
                     @case(JobApplication::STATUS_CONFIRMED) {{ __('The booking is confirmed.') }} @break
+                    @case(JobApplication::STATUS_CANCELLED) {{ __('The booking was cancelled.') }} @break
                     @case(JobApplication::STATUS_REJECTED) {{ __('The farmer rejected this application.') }} @break
                     @default {{ __('This application was withdrawn.') }}
                 @endswitch
@@ -63,7 +64,7 @@
                 <x-ui.alert tone="warning" :title="__('Already booked on another job on this date')">{{ __(':names cannot be booked for this job, so this application cannot be confirmed.', ['names' => $busyWorkers->map(fn ($row) => $row->worker->name)->implode(', ')]) }}</x-ui.alert>
             @endif
 
-            @if ($application->status === JobApplication::STATUS_CONFIRMED && $application->booking)
+            @if ($application->booking)
                 <div><x-ui.button size="md" icon="badge-check" :href="route('bookings.show', $application->booking)">{{ __('View the booking') }}</x-ui.button></div>
             @endif
         </x-ui.card>
@@ -122,7 +123,7 @@
                     <x-ui.alert tone="warning">{{ __('Not enough places are left. A group is never partly booked.') }}</x-ui.alert>
                 @elseif ($busyWorkers->isEmpty())
                     <form method="POST" action="{{ route('farmer.jobs.bookings.store', $job) }}"
-                        data-confirm="{{ __('Confirm this booking for :count worker(s)? It cannot be cancelled here.', ['count' => $application->headcount]) }}">
+                        data-confirm="{{ __('Confirm this booking for :count worker(s)? Either side can cancel it until the day before the work.', ['count' => $application->headcount]) }}">
                         @csrf
                         <input type="hidden" name="application_id" value="{{ $application->id }}">
                         <x-ui.button type="submit" size="md" icon="badge-check">{{ __('Confirm booking') }}</x-ui.button>

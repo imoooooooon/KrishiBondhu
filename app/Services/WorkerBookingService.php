@@ -18,7 +18,8 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
- * Every write in F21: applying, answering wage offers, ending an application and confirming a booking.
+ * F21 up to the booking: applying, answering wage offers, ending an application and confirming a booking.
+ * What happens to a booking afterwards (cancelling, finished work) is in BookingLifecycleService.
  * Controllers call this after the policy and the Form Request have checked who is asking and the input format.
  *
  * The pattern used in every write (the same idea as F3's NegotiationService):
@@ -173,7 +174,7 @@ class WorkerBookingService
 
             if (! $locked->isOpen()) {
                 $this->fail('application', $locked->status === JobApplication::STATUS_CONFIRMED
-                    ? __('This booking is already confirmed. Cancelling a confirmed booking is not possible here.')
+                    ? __('This booking is already confirmed. You can cancel it from the booking page.')
                     : __('This application has already ended.'));
             }
 
