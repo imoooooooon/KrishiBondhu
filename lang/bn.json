@@ -2643,5 +2643,17 @@
     "Manage your public doctor profile and respond to farm visit requests from farmers.": "আপনার ডাক্তার প্রোফাইল ঠিক রাখুন এবং কৃষকদের খামার ভিজিটের অনুরোধের উত্তর দিন।",
     "Workers and farmers report problems with a booked job here. Review each one and record what was done.": "বুক করা কাজ নিয়ে শ্রমিক ও কৃষকদের অভিযোগ এখানে আসে। প্রতিটি দেখে কী করা হয়েছে তা লিখুন।",
     "Quick actions and your account": "দ্রুত কাজ ও আপনার অ্যাকাউন্ট",
-    "Quick actions": "দ্রুত কাজ"
+    "Quick actions": "দ্রুত কাজ",
+    "Preferences": "পছন্দসমূহ",
+    "My account": "আমার অ্যাকাউন্ট",
+    "Choose how Krishi Bondhu works on your phone or computer.": "আপনার ফোন বা কম্পিউটারে কৃষি বন্ধু কীভাবে চলবে তা বেছে নিন।",
+    "Low-data mode": "কম ডেটা মোড",
+    "Use this when your internet is slow or your data is limited. Photos load in a small size, and you can open the full photo when you need it.": "ইন্টারনেট ধীর হলে বা ডেটা কম থাকলে এটি চালু করুন। ছবি ছোট আকারে আসবে, দরকার হলে পুরো ছবি খুলতে পারবেন।",
+    "On: small photos, less data": "চালু: ছোট ছবি, কম ডেটা",
+    "Off: full photos": "বন্ধ: পুরো ছবি",
+    "This changes only the photos you see. Photos you upload keep their full quality.": "এতে শুধু আপনার দেখা ছবি বদলায়। আপনি যে ছবি দেন তার মান একই থাকে।",
+    "Low-data mode is on.": "কম ডেটা মোড চালু হয়েছে।",
+    "Low-data mode is off.": "কম ডেটা মোড বন্ধ হয়েছে।",
+    "Show the full photo": "পুরো ছবি দেখুন",
+    "Show the photo": "ছবি দেখুন"
 }

@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PlannedController;
+use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\VoiceTranscriptionController;
 use Illuminate\Support\Facades\Route;
@@ -41,8 +42,10 @@ Route::patch('/account/profile', PlannedController::class)->name('profile.update
 Route::get('/account/roles', PlannedController::class)->name('roles.index');
 Route::post('/account/roles', PlannedController::class)->name('roles.store');
 Route::delete('/account/roles/{role}', PlannedController::class)->name('roles.destroy');
-Route::get('/account/preferences', PlannedController::class)->name('preferences.edit');      // F24
-Route::patch('/account/preferences', PlannedController::class)->name('preferences.update');  // F24
+Route::middleware('auth')->group(function () {
+    Route::get('/account/preferences', [PreferenceController::class, 'edit'])->name('preferences.edit');        // F24
+    Route::patch('/account/preferences', [PreferenceController::class, 'update'])->name('preferences.update');  // F24
+});
 
 // Language switch (guest and auth)
 Route::post('/preferences/locale', LocaleController::class)->name('preferences.locale');     // F24

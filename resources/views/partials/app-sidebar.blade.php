@@ -85,6 +85,9 @@
         $jobItems[] = ['complaints.index', ['complaints.*'], __('My complaints'), 'flag'];
     }
     $groups[] = ['key' => 'jobs', 'label' => __('Farm jobs'), 'items' => $jobItems];
+    $groups[] = ['key' => 'account', 'label' => __('My account'), 'items' => [
+        ['preferences.edit', ['preferences.*'], __('Preferences'), 'settings'],
+    ]];
 
     $words = preg_split('/\s+/u', trim(preg_replace('/\(.*?\)/u', '', $user->name))) ?: [];
     $initials = mb_strtoupper(collect($words)->filter()->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->join(''));
