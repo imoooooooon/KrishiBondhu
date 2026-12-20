@@ -69,7 +69,7 @@ class CropListing extends Model
      */
     protected $fillable = [
         'crop_name', 'quality_description', 'quality_grade', 'quantity', 'unit_code', 'price_per_unit',
-        'harvest_date', 'public_area', 'delivery_notes', 'bulk_min_quantity', 'bulk_min_unit_price',
+        'harvest_date', 'district', 'public_area', 'delivery_notes', 'bulk_min_quantity', 'bulk_min_unit_price',
     ];
 
     /** F3: the private lowest bulk price never appears in toArray()/toJson(); the form token is internal. */

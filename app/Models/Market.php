@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Districts;
 use Database\Factories\MarketFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -67,6 +68,20 @@ class Market extends Model
     {
         return self::query()->orderBy('district')->orderBy('name')->get()
             ->mapWithKeys(fn (Market $market) => [$market->id => $market->label()])
+            ->all();
+    }
+
+    /**
+     * id => the words that find this market when someone types in the select box: both names, upazila, and the
+     * district in English and Bangla.
+     * The label shows the name in one language only.
+     *
+     * @return array<int, string>
+     */
+    public static function searchWords(): array
+    {
+        return self::query()->get()
+            ->mapWithKeys(fn (Market $market) => [$market->id => "{$market->name} {$market->name_bn} {$market->upazila} {$market->district} ".(Districts::NAMES_BN[$market->district] ?? '')])
             ->all();
     }
 }

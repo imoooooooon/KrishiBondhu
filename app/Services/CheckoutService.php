@@ -8,6 +8,7 @@ use App\Models\BulkRequestAward;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\CropListing;
+use App\Models\DeliveryArrangement;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusEvent;
@@ -18,6 +19,7 @@ use Brick\Math\RoundingMode;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -37,28 +39,39 @@ use Illuminate\Support\Str;
  *
  * Prices: cart lines use the item's current price (as reviewed). F2 awards and F3 agreements use their saved price and
  * quantity even if the item was repriced since: that was the bargain. Subtotals are exact, rounded once per line.
+ *
+ * F4: a review also holds the buyer's delivery choice and its costs (DeliveryCostService). It can be confirmed only when
+ * the costs are known, and confirming saves exactly those amounts; if they changed meanwhile, the buyer reviews again.
  */
 class CheckoutService
 {
     public const REVIEW_MINUTES = 15;
 
+    public function __construct(private readonly DeliveryCostService $deliveryCosts) {}
+
     // ---- Review -----------------------------------------------------------------------------------------------
 
     /**
      * The review of one seller group in the buyer's cart ($group like "crop-12" = Karim's crops).
+     * $method and $district: the delivery the buyer chose, or null when they have not chosen yet.
+     * $only: the cart lines the buyer ticked, or null for the whole group. Lines of another group or cart are ignored.
      *
+     * @param  list<int>|null  $only
      * @return array<string, mixed>
      */
-    public function reviewCartGroup(User $buyer, string $group): array
+    public function reviewCartGroup(User $buyer, string $group, ?string $method = null, ?string $district = null, ?array $only = null): array
     {
         $cart = Cart::query()->where('buyer_id', $buyer->id)->first();
-        $lines = $cart ? $cart->items()->with(['cropListing', 'agriculturalProduct'])->get()->filter(fn (CartItem $l) => $l->groupKey() === $group)->values() : collect();
+        $lines = $cart ? $cart->items()->when($only !== null, fn ($q) => $q->whereKey($only))
+            ->with(['cropListing.deliveryOptions', 'agriculturalProduct.deliveryOptions', 'cropListing.farmer:id,name', 'agriculturalProduct.seller:id,name'])
+            ->get()->filter(fn (CartItem $l) => $l->groupKey() === $group)->values() : collect();
         if ($lines->isEmpty()) {
             throw (new ModelNotFoundException)->setModel(Cart::class);
         }
 
         $first = $lines->first();
         $review = $this->newReview(Order::SOURCE_CART, null, $first->catalog(), $first->item()->offerOwnerId(), $cart->version);
+        $review['seller_name'] = $first->sellerName();
         foreach ($lines as $line) {
             $item = $line->item();
             $entry = $this->line($item, (string) $line->quantity, $item->offerListedPrice(), $item->offerTitle());
@@ -67,11 +80,16 @@ class CheckoutService
             $review['problems'] = [...$review['problems'], ...$this->problems($item, (string) $line->quantity, $review['seller_id'], $item->unit_code)];
         }
 
-        return $this->finish($review);
+        $items = $lines->map(fn (CartItem $l) => $l->item());
+
+        return $this->finish($review, $items, $this->deliveryCosts->commonMethods($items), $method, $district);
     }
 
-    /** The review of an F2 award (bulk_request_id), for the request's buyer only. */
-    public function reviewAward(User $buyer, int $awardId): array
+    /**
+     * The review of an F2 award (bulk_request_id), for the request's buyer only. Its delivery type and area were agreed,
+     * so only a missing district can be chosen here.
+     */
+    public function reviewAward(User $buyer, int $awardId, ?string $district = null): array
     {
         $award = $this->ownAward($buyer, $awardId);
         $lot = $award->bid->listing()->with('deliveryOptions')->first();
@@ -87,11 +105,11 @@ class CheckoutService
             $review['problems'][] = __('The request’s needed-by date (:date) has passed, so the agreed delivery can no longer be met. Agree a new arrangement with a new request.', ['date' => $award->bulkRequest->neededByForDisplay()]);
         }
 
-        return $this->finish($review);
+        return $this->finish($review, collect([$lot]), [$award->delivery_method], $award->delivery_method, Districts::inText($award->delivery_area) ?? $district);
     }
 
     /** The review of an F3 agreement, for its buyer only (NegotiationService::acceptedForOrder decides). */
-    public function reviewAgreement(User $buyer, int $offerId): array
+    public function reviewAgreement(User $buyer, int $offerId, ?string $method = null, ?string $district = null): array
     {
         $terms = app(NegotiationService::class)->acceptedForOrder($buyer, $offerId);
         $item = $terms['item_kind'] === PriceOffer::KIND_CROP
@@ -103,7 +121,7 @@ class CheckoutService
         $review['lines'][] = $this->line($item, $terms['quantity'], $terms['agreed_unit_price'], $terms['item_name'], $terms['unit_code']);
         $review['problems'] = $this->problems($item, $terms['quantity'], $terms['seller_id'], $terms['unit_code']);
 
-        return $this->finish($review);
+        return $this->finish($review, collect([$item]), $this->deliveryCosts->commonMethods([$item]), $method, $district);
     }
 
     /** The order an F2 award or F3 agreement already became, if any (for the buyer's "View order" link). */
@@ -117,10 +135,11 @@ class CheckoutService
     /**
      * Turn a review into an order. $review is the buyer's saved review for $token, or null when it has expired
      * (then only an order already made with this token can be returned). Returns the order and whether THIS call made it.
+     * $address: where to deliver (F4), needed when the farmer, the seller or a courier brings the goods.
      *
      * @return array{0: Order, 1: bool}
      */
-    public function confirm(User $buyer, string $token, ?array $review): array
+    public function confirm(User $buyer, string $token, ?array $review, ?string $address = null): array
     {
         if ($existing = $this->replay($buyer, $token, $review)) {
             return [$existing, false];
@@ -131,9 +150,15 @@ class CheckoutService
         if ($review['problems'] !== []) {
             throw new CheckoutChangedException($review, $review['problems']);
         }
+        if ($review['quote']['costs'] === null) {
+            throw new CheckoutChangedException($review, [__('Choose how you will get the goods, so you see the full cost before confirming.')]);
+        }
+        if ($review['quote']['needs_district'] && blank($address)) {
+            throw new CheckoutChangedException($review, [__('Write the full address for the delivery, 10 to 200 characters.')]);
+        }
 
         try {
-            $order = DB::transaction(fn () => $this->place($buyer, $review));
+            $order = DB::transaction(fn () => $this->place($buyer, $review, $address));
         } catch (UniqueConstraintViolationException $e) {
             // Two confirmations raced: the unique token or source key let exactly one in. Return that one.
             if ($winner = $this->replay($buyer, $token, $review)) {
@@ -146,7 +171,7 @@ class CheckoutService
         return [$order, true];
     }
 
-    private function place(User $buyer, array $review): Order
+    private function place(User $buyer, array $review, ?string $address): Order
     {
         if ($review['source'] === Order::SOURCE_CART) {
             $cart = Cart::query()->where('buyer_id', $buyer->id)->lockForUpdate()->first();
@@ -168,6 +193,12 @@ class CheckoutService
                 $problems[] = __(':item now costs ৳:price per :unit (you reviewed ৳:old).', ['item' => $l['name'],
                     'price' => PriceOffer::takaForDisplay($item->offerListedPrice()), 'unit' => $item->unitLabel(), 'old' => PriceOffer::takaForDisplay($l['unit_price'])]);
             }
+        }
+        // F4: the same delivery choice must still be offered, at the same cost (the rates or a seller's district may have changed).
+        $quote = $review['quote'];
+        if ($problems === [] && (! in_array($quote['method'], $this->deliveryCosts->commonMethods($locked), true)
+            || $quote !== $this->quote($review, collect($locked), $quote['options'], $quote['method'], $quote['buyer_district']))) {
+            $problems[] = __('The delivery options or costs changed after you reviewed them. Check the new total.');
         }
         if ($problems !== []) {
             throw new CheckoutChangedException($review, $problems);
@@ -192,6 +223,19 @@ class CheckoutService
             'confirmation_token' => $review['token'],
             'fingerprint' => $review['fingerprint'],
             'placed_at' => $now,
+        ])->save();
+
+        (new DeliveryArrangement)->forceFill([
+            'order_id' => $order->id,
+            'method' => $quote['method'],
+            'seller_district' => $quote['seller_district'],
+            'buyer_district' => $quote['buyer_district'],
+            'delivery_address' => $quote['needs_district'] ? $address : null, // pickup needs none, so none is kept
+            'weight_kg' => $quote['weight_kg'],
+            'delivery_charge' => $quote['costs']['delivery'],
+            'packaging_charge' => $quote['costs']['packaging'],
+            'platform_charge' => $quote['costs']['platform'],
+            'total' => $quote['costs']['total'],
         ])->save();
 
         foreach ($review['lines'] as $l) {
@@ -244,10 +288,10 @@ class CheckoutService
         return null;
     }
 
-    /** The cart group must still be exactly what was reviewed: the same lines and quantities. */
+    /** Every reviewed line must still be in the cart with the same quantity. Lines the buyer did not tick are not touched. */
     private function assertCartUnchanged(?Cart $cart, array $review): void
     {
-        $current = $cart ? CartItem::query()->where('cart_id', $cart->id)->with(['cropListing', 'agriculturalProduct'])->get()
+        $current = $cart ? CartItem::query()->where('cart_id', $cart->id)->whereKey(collect($review['lines'])->pluck('cart_item_id'))->with(['cropListing', 'agriculturalProduct'])->get()
             ->filter(fn (CartItem $l) => $l->catalog() === $review['catalog'] && $l->item()?->offerOwnerId() === $review['seller_id'])
             ->mapWithKeys(fn (CartItem $l) => [$l->id => (string) BigDecimal::of((string) $l->quantity)->strippedOfTrailingZeros()])
             ->sortKeys()->all() : [];
@@ -309,9 +353,24 @@ class CheckoutService
         ];
     }
 
-    /** Totals and the fingerprint of the terms (what the buyer agrees to when confirming). */
-    private function finish(array $review): array
+    /** The delivery choice and costs of a review (DeliveryCostService::quote), from the items' current districts. */
+    private function quote(array $review, Collection $items, array $options, ?string $method, ?string $district): array
     {
+        return $this->deliveryCosts->quote($review['lines'], $review['goods_subtotal'], $options,
+            $items->map(fn ($item) => $item?->district)->values()->all(), $method, $district);
+    }
+
+    /**
+     * Totals, the delivery costs and the fingerprint of the terms (what the buyer agrees to when confirming).
+     *
+     * @param  Collection<int, CropListing|AgriculturalProduct|null>  $items
+     * @param  list<string>  $options
+     */
+    private function finish(array $review, Collection $items, array $options, ?string $method, ?string $district): array
+    {
+        if ($options === [] && $review['problems'] === []) {
+            $review['problems'][] = __('These items have no delivery type in common. Remove one from the cart and order it separately.');
+        }
         foreach ($review['lines'] as $l) {
             if (BigDecimal::of($l['line_subtotal'])->isZero()) {
                 $review['problems'][] = __(':item comes to less than one poisha. Increase the quantity.', ['item' => $l['name']]);
@@ -319,7 +378,8 @@ class CheckoutService
         }
         $review['goods_subtotal'] = (string) collect($review['lines'])
             ->reduce(fn (BigDecimal $sum, $l) => $sum->plus($l['line_subtotal']), BigDecimal::of('0'))->toScale(2);
-        $terms = [$review['source'], $review['source_id'], $review['catalog'], $review['seller_id'], $review['delivery'],
+        $review['quote'] = $this->quote($review, $items, $options, $method, $district);
+        $terms = [$review['source'], $review['source_id'], $review['catalog'], $review['seller_id'], $review['delivery'], $review['quote'],
             collect($review['lines'])->map(fn ($l) => [$l['catalog'], $l['item_id'], $l['unit_code'],
                 (string) BigDecimal::of($l['quantity'])->strippedOfTrailingZeros(), (string) BigDecimal::of($l['unit_price'])->toScale(2)])->all()];
         $review['fingerprint'] = hash('sha256', json_encode($terms));

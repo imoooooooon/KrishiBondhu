@@ -206,6 +206,19 @@ code { background: var(--subtle); padding: 1px 6px; border-radius: var(--radius-
 .icon-btn--plain { background: transparent; }
 .icon-btn__badge { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-full); background: var(--danger-solid); color: #FFFFFF; font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--canvas); }
 
+/* The cart icon's small window (cart/_icon, cart/_preview) and the photo of one cart line. */
+.cart-menu { position: relative; display: inline-flex; }
+.cart-menu__panel { position: absolute; top: calc(100% + var(--space-3)); right: 0; width: 360px; max-height: calc(100vh - 2 * var(--header-height)); overflow-y: auto; display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-raised); box-shadow: var(--shadow-medium); }
+.cart-menu__panel:focus { outline: none; }
+.cart-menu__panel p { margin: 0; }
+.cart-menu__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.cart-menu__item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; }
+.cart-menu__text { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.cart-photo { flex: none; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: var(--radius-sm); background: var(--active); color: var(--fg-muted); }
+.cart-photo img { width: 100%; height: 100%; object-fit: cover; }
+/* On a phone the icon is not at the edge, so the window spans the header instead. */
+@media (max-width: 1049px) { .cart-menu { position: static; } .cart-menu__panel { left: var(--space-5); right: var(--space-5); width: auto; max-width: 420px; margin-left: auto; } }
+
 /* Segmented pill (language EN / বাং) */
 .pill-switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-full); background: var(--card); }
 .pill-switch__option { min-width: 40px; min-height: 34px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--fg-muted); font-size: var(--fs-caption); font-weight: 600; }
@@ -292,6 +305,23 @@ a.media-card:hover { background: var(--active); }
 .input-group { display: flex; align-items: stretch; }
 .input-group__addon { display: inline-flex; align-items: center; padding: 0 var(--space-3); background: var(--card); border: 1px solid var(--border); border-right: 0; border-radius: var(--radius-control) 0 0 var(--radius-control); color: var(--fg-muted); font-weight: 500; }
 .input-group .input { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+/* Searchable select (js/select-search.js): the select keeps its look; only the list that opens is ours. */
+.select-search { position: relative; }
+.select-search__cover { position: absolute; inset: 0; cursor: pointer; }
+.select:disabled + .select-search__cover { display: none; }
+.select-search__panel { position: absolute; z-index: 30; inset-inline: 0; top: calc(100% + var(--space-1)); display: grid; gap: var(--space-2); padding: var(--space-2); scroll-margin-block: var(--header-height) var(--space-4); background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-medium); }
+.select-search__panel[hidden] { display: none; }
+.select-search__panel:focus { outline: none; }
+.select-search__list { max-height: min(320px, 45vh); margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+/* Always show the slider, so it is clear that the list goes on. */
+.select-search__list::-webkit-scrollbar { width: 8px; }
+.select-search__list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--radius-full); }
+.select-search__option { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--touch-min); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); cursor: pointer; }
+.select-search__option:hover { background: var(--hover); }
+.select-search__option[data-active] { background: var(--accent-bg); }
+.select-search__option[aria-selected="true"] { color: var(--accent-fg); font-weight: 600; }
+.select-search__option[aria-selected="true"]::after { content: "✓"; content: "✓" / ""; }
+.select-search__empty { margin: 0; padding: var(--space-3); color: var(--fg-muted); }
 .check { display: flex; gap: var(--space-3); align-items: flex-start; min-height: var(--touch-min); padding-block: 10px; cursor: pointer; }
 .check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
 /* Group of checkboxes or radios with one label: <fieldset class="fieldset"><legend class="field__label">…</legend> */

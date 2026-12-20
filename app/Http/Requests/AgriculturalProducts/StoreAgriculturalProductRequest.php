@@ -5,6 +5,7 @@ namespace App\Http\Requests\AgriculturalProducts;
 use App\Http\Requests\Cattle\NormalisesBanglaDigits;
 use App\Models\AgriculturalProduct;
 use App\Services\CropListingPhotoService;
+use App\Services\Districts;
 use Brick\Math\BigDecimal;
 use Closure;
 use Illuminate\Auth\Access\Response;
@@ -57,6 +58,7 @@ class StoreAgriculturalProductRequest extends FormRequest
             'brand' => ['nullable', 'string', 'max:80'],
             'category' => ['required', 'string', Rule::in(AgriculturalProduct::CATEGORIES)],
             'description' => ['required', 'string', 'min:10', 'max:1000'],
+            'district' => ['required', 'string', Rule::in(array_keys(Districts::NAMES_BN))], // F4: decides the delivery rate
             'public_area' => ['required', 'string', 'min:2', 'max:120'],
             'delivery_options' => ['required', 'array', 'min:1', 'max:'.count(AgriculturalProduct::DELIVERY_METHODS)],
             'delivery_options.*' => ['required', 'string', 'distinct', Rule::in(AgriculturalProduct::DELIVERY_METHODS)],
@@ -121,7 +123,7 @@ class StoreAgriculturalProductRequest extends FormRequest
     public function productData(): array
     {
         $data = $this->safe()->only([
-            'name', 'brand', 'category', 'description', 'public_area', 'delivery_notes', 'unit_code', 'unit_price',
+            'name', 'brand', 'category', 'description', 'district', 'public_area', 'delivery_notes', 'unit_code', 'unit_price',
             'stock_quantity', 'bulk_min_quantity', 'bulk_min_unit_price',
         ]) + ['brand' => null, 'delivery_notes' => null];
 
@@ -142,7 +144,7 @@ class StoreAgriculturalProductRequest extends FormRequest
     /** What the seller typed, to show back on the "changed elsewhere" page. Never the form token. */
     public function submittedText(): array
     {
-        return $this->only(['name', 'brand', 'category', 'description', 'public_area', 'delivery_options', 'delivery_notes',
+        return $this->only(['name', 'brand', 'category', 'description', 'district', 'public_area', 'delivery_options', 'delivery_notes',
             'unit_code', 'unit_price', 'stock_quantity', 'accepts_bulk_offers', 'bulk_min_quantity', 'bulk_min_unit_price']);
     }
 
@@ -184,6 +186,8 @@ class StoreAgriculturalProductRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'district.required' => __('Choose your district.'),
+            'district.in' => __('Choose a district from the list.'),
             'unit_price.regex' => __('Enter the price as a plain number, like 1350 or 1350.50 (at most 2 decimal places, no commas or ৳).'),
             'bulk_min_unit_price.regex' => __('Enter the price as a plain number, like 1250 or 1250.50 (at most 2 decimal places, no commas or ৳).'),
             'stock_quantity.regex' => __('Enter the stock as a plain number, like 40 or 12.5 (at most 3 decimal places, no commas).'),
@@ -209,6 +213,7 @@ class StoreAgriculturalProductRequest extends FormRequest
             'brand' => __('brand'),
             'category' => __('category'),
             'description' => __('description'),
+            'district' => __('district'),
             'public_area' => __('area'),
             'delivery_options' => __('delivery options'),
             'delivery_options.*' => __('delivery option'),

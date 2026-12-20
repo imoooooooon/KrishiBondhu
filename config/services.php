@@ -61,6 +61,19 @@ return [
         'timeout' => (int) env('NOMINATIM_TIMEOUT', 8),
     ],
 
+    /*
+    | F26 online payments: SSLCommerz, TEST environment only. Used only by App\Services\SslCommerzClient.
+    | The address is fixed on purpose: no setting can switch this project to real payments.
+    | With no test store in .env, the order page does not offer online payment.
+    */
+    'sslcommerz' => [
+        'store_id' => env('SSLCOMMERZ_STORE_ID'),
+        'store_password' => env('SSLCOMMERZ_STORE_PASSWORD'),
+        'base_url' => 'https://sandbox.sslcommerz.com',
+        'timeout' => 20,
+        'connect_timeout' => 5,
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

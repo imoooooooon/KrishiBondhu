@@ -1,16 +1,25 @@
 {{--
     Review and confirm one order (route checkout.show, signed in). F5. Controller: CheckoutController@show.
     $review: built on the server from the cart group, F2 award or F3 agreement (CheckoutService), saved in the session
-    under its token. Reading order (spec §8): seller → source → lines (quantity × price per unit = line subtotal) →
-    delivery terms (F2) → goods subtotal and what it does NOT include → cancellation terms → Confirm order.
-    The form sends only the token. Problems (sold out, short, hidden, changed) are listed and there is no button.
+    under its token. $district: the district in the address, kept in the form even while the choice is incomplete. Reading order (spec §8): seller → source → lines (quantity × price per unit = line subtotal) →
+    delivery terms (F2) → delivery choice (F4) → every cost and the total (F4) → cancellation terms → delivery address (F4) → Confirm order.
+    The delivery form (GET) opens this page again with the choice; the confirm form sends the token and,
+    when somebody delivers to the buyer, the address.
+    Problems (sold out, short, hidden, changed) are listed and there is no button.
 --}}
 @use('App\Models\AgriculturalProduct')
 @use('App\Models\CropListing')
+@use('App\Models\DeliveryArrangement')
 @use('App\Models\Order')
+@use('App\Services\DeliveryCostService')
+@use('App\Services\Districts')
 @php
     $isCrop = $review['catalog'] === Order::CATALOG_CROP;
     $unitLabel = fn (string $code) => $isCrop ? CropListing::unitShortLabel($code) : AgriculturalProduct::unitShortLabel($code);
+    $quote = $review['quote'];
+    $costs = $quote['costs'];
+    $choices = DeliveryArrangement::choiceLabels();
+    $mustChoose = count($quote['options']) > 1 || $quote['needs_district'] && ! $review['delivery'] || $costs === null;
     $changed = session('checkout_problems') ?? []; // why the last confirmation was refused (shown once)
     $problems = $review['problems'];               // why THIS review cannot be confirmed
     $backUrl = match ($review['source']) {
@@ -39,7 +48,11 @@
 
     <section class="card order-review stack" aria-labelledby="review-title">
         <h2 class="t-title-2" id="review-title">
-            {{ $isCrop ? __('Crops from a farmer') : __('Farm supplies from a seller') }}
+            @if ($review['seller_name'] ?? null)
+                {{ $isCrop ? __('Crops from :name', ['name' => $review['seller_name']]) : __('Farm supplies from :name', ['name' => $review['seller_name']]) }}
+            @else
+                {{ $isCrop ? __('Crops from a farmer') : __('Farm supplies from a seller') }}
+            @endif
         </h2>
         <p class="t-callout t-muted">{{ match ($review['source']) {
             Order::SOURCE_BULK_AWARD => __('From your selected bulk request offer: the agreed quantity and price, in full.'),
@@ -65,18 +78,71 @@
             </dl>
         @endif
 
-        <p class="order-total t-title-2">{{ __('Goods subtotal') }}: <x-ui.price :amount="$review['goods_subtotal']" :decimals="2" /></p>
-        <p class="t-callout">{{ __('This is the price of the goods only. Delivery is arranged with the seller and is not added here, and nothing is paid on the website yet.') }}</p>
+        {{-- Say why nobody can deliver. An F2 award keeps the delivery both sides agreed, so it needs no explanation. --}}
+        @if ($problems === [] && $review['source'] !== Order::SOURCE_BULK_AWARD && array_diff($quote['options'], DeliveryCostService::FREE_METHODS) === [])
+            <x-ui.alert tone="info">{{ match (true) {
+                count($review['lines']) > 1 => __('These items cannot be delivered together. If one of them offers delivery, order it separately.'),
+                $isCrop => __('This farmer does not offer delivery for this crop.'),
+                default => __('This seller does not offer delivery for this item.'),
+            } }}</x-ui.alert>
+        @endif
+
+        @if ($problems === [] && $mustChoose)
+            <form method="GET" action="{{ route('checkout.show') }}#costs" class="order-delivery stack stack-sm">
+                @foreach (request()->only(['seller', 'catalog', 'award', 'agreement']) as $key => $value)
+                    <input type="hidden" name="{{ $key }}" value="{{ is_scalar($value) ? $value : '' }}">
+                @endforeach
+                @if (request()->has('items'))
+                    @foreach ($review['lines'] as $line)<input type="hidden" name="items[]" value="{{ $line['cart_item_id'] }}">@endforeach
+                @endif
+                @if (count($quote['options']) > 1)
+                    <fieldset class="fieldset">
+                        <legend class="field__label">{{ __('How will you get the goods?') }}</legend>
+                        @foreach ($quote['options'] as $code)
+                            <x-ui.checkbox type="radio" name="delivery" :value="$code" :checked="$quote['method'] === $code" required
+                                :label="$choices[$code].(in_array($code, DeliveryCostService::FREE_METHODS, true) ? ' · '.__('no delivery charge') : '')" />
+                        @endforeach
+                    </fieldset>
+                @endif
+                @if (array_diff($quote['options'], DeliveryCostService::FREE_METHODS) !== [])
+                    <x-ui.select name="district" :label="__('Your district')" :options="Districts::options()" :keywords="Districts::searchWords()"
+                        :value="$quote['buyer_district'] ?? $district" :placeholder="__('Choose a district')"
+                        :hint="__('Where the goods should go. Not needed if you collect them or arrange your own transport.')" />
+                @endif
+                <div><x-ui.button type="submit" :variant="$costs ? 'secondary' : 'primary'" icon="receipt">{{ $costs ? __('Update the cost') : __('Show the full cost') }}</x-ui.button></div>
+            </form>
+        @endif
+
+        <div class="stack stack-sm" id="costs">
+            @if ($quote['needs_district'] && $costs === null && $problems === [])
+                <x-ui.alert tone="info">{{ __('Choose your district to see the delivery cost.') }}</x-ui.alert>
+            @endif
+            @include('orders._costs', [
+                'goods' => $review['goods_subtotal'], 'costs' => $costs, 'method' => $choices[$quote['method']] ?? '',
+                'buyerDistrict' => $quote['buyer_district'], 'sellerDistrict' => $quote['seller_district'],
+                'weightKg' => $quote['weight_kg'], 'percent' => config('delivery.platform_percent'),
+            ])
+            @if ($costs && $quote['buyer_district'] && $quote['seller_district'] === null)
+                <p class="t-callout t-muted">{{ __('These items have no single seller district, so the rate for another district is used.') }}</p>
+            @endif
+        </div>
+        <p class="t-callout">{{ $costs ? __('This is the full cost. You pay nothing now.') : __('Delivery, packaging and platform charges are added when you choose the delivery.') }}</p>
         <p class="t-callout">{{ __('Confirming sets the stock aside for you. You can cancel the whole order until the seller starts processing it.') }}</p>
 
-        @if ($problems === [])
-            <form method="POST" action="{{ route('checkout.store') }}" data-submit-once>
+        @if ($problems === [] && $costs)
+            <form method="POST" action="{{ route('checkout.store') }}" class="stack stack-sm" id="confirm" data-submit-once>
                 @csrf
                 <input type="hidden" name="review_token" value="{{ $review['token'] }}">
+                @if ($quote['needs_district'])
+                    <x-ui.textarea name="delivery_address" :label="__('Full address in :district', ['district' => Districts::label($quote['buyer_district'])])" rows="3"
+                        minlength="10" maxlength="200" required autocomplete="street-address"
+                        :hint="$isCrop ? __('Village or road, house, and a landmark. Only the farmer of this order sees it.') : __('Village or road, house, and a landmark. Only the seller of this order sees it.')" />
+                @endif
+                <p class="t-callout">{{ $isCrop ? __('After you confirm, you and the farmer see each other’s name and mobile number.') : __('After you confirm, you and the seller see each other’s name and mobile number.') }}</p>
                 <x-ui.button type="submit" icon="circle-check" block>{{ __('Confirm order') }}</x-ui.button>
             </form>
             <p class="t-caption t-muted">{{ __('This review is valid for :minutes minutes. If prices or stock change before you confirm, you will see the new terms first.', ['minutes' => CropListing::localiseDigits((string) \App\Services\CheckoutService::REVIEW_MINUTES)]) }}</p>
-        @else
+        @elseif ($problems !== [])
             <x-ui.button variant="secondary" icon="arrow-left" :href="$backUrl">{{ $review['source'] === Order::SOURCE_CART ? __('Back to the cart') : __('Back to the agreement') }}</x-ui.button>
         @endif
     </section>

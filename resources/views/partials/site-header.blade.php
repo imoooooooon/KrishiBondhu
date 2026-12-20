@@ -34,11 +34,12 @@
             <button type="button" class="icon-btn hide-sm" data-theme-toggle aria-pressed="false" aria-label="{{ __('Dark theme') }}" title="{{ __('Dark theme') }}">
                 <x-ui.icon name="moon" class="theme-icon-moon" /><x-ui.icon name="sun" class="theme-icon-sun" />
             </button>
-            <x-ui.icon-button icon="shopping-cart" :label="__('Cart')" :href="route('cart.show')" class="hide-sm" />
             @auth
+                @include('cart._icon')
                 <x-ui.icon-button icon="bell" :label="__('Notifications')" :href="route('notifications.index')" />
                 <x-ui.button size="md" variant="secondary" :href="route('dashboard')" icon="layout-dashboard">{{ __('Dashboard') }}</x-ui.button>
             @else
+                <x-ui.icon-button icon="shopping-cart" :label="__('Cart')" :href="route('cart.show')" class="hide-sm" />
                 <x-ui.button size="md" variant="tertiary" :href="route('login')" class="hide-sm">{{ __('Log in') }}</x-ui.button>
                 <x-ui.button size="md" :href="route('register')">{{ __('Join') }}</x-ui.button>
             @endauth
@@ -55,8 +56,8 @@
                 <button class="pill-switch__option" name="locale" value="bn" lang="bn" aria-pressed="{{ $locale === 'bn' ? 'true' : 'false' }}">বাং</button>
             </form>
             <button type="button" class="icon-btn" data-theme-toggle aria-pressed="false" aria-label="{{ __('Dark theme') }}"><x-ui.icon name="moon" class="theme-icon-moon" /><x-ui.icon name="sun" class="theme-icon-sun" /></button>
-            <x-ui.icon-button icon="shopping-cart" :label="__('Cart')" :href="route('cart.show')" />
             @guest
+                <x-ui.icon-button icon="shopping-cart" :label="__('Cart')" :href="route('cart.show')" />
                 <x-ui.button size="md" variant="secondary" :href="route('login')">{{ __('Log in') }}</x-ui.button>
             @endguest
         </div>

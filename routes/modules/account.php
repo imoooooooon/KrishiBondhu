@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PlannedController;
 use App\Http\Controllers\ReminderController;
+use App\Http\Controllers\VoiceTranscriptionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -56,5 +57,6 @@ Route::middleware('auth')->group(function () {
 });
 
 // Bangla voice (auth; JSON responses for the browser, not a separate API)
-Route::post('/voice/transcribe', PlannedController::class)->name('voice.transcribe');        // F23
+Route::post('/voice/transcribe', VoiceTranscriptionController::class)
+    ->middleware(['auth', 'throttle:10,1,voice-transcribe'])->name('voice.transcribe');      // F23
 Route::post('/voice/speak', PlannedController::class)->name('voice.speak');                  // F23

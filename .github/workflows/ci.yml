@@ -81,3 +81,6 @@ jobs:
 
       - name: Run tests
         run: php artisan test
+
+      - name: Verify deployment safeguards
+        run: bash ops/test-release.sh

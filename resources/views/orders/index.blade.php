@@ -46,12 +46,16 @@
             <div class="list-group">
                 @foreach ($orders as $order)
                     @php
+                        $total = $order->deliveryArrangement?->total; // orders placed before F4 have the goods only
                         $names = $order->items->pluck('item_name')->take(2)->implode(', ').($order->items_count > 2 ? ' …' : '');
                     @endphp
                     <x-ui.list-row :icon="$order->catalog === Order::CATALOG_CROP ? 'wheat' : 'store'" :href="$order->urlFor($viewer)"
                         :title="$order->reference().' · '.$names"
-                        :subtitle="__('Goods subtotal ৳:total', ['total' => \App\Models\PriceOffer::takaForDisplay((string) $order->goods_subtotal)]).' · '.__('Updated :date', ['date' => \App\Models\PriceOffer::timestampForDisplay($order->updated_at)])">
-                        @include('orders._status')
+                        :subtitle="__($total ? 'Total ৳:total' : 'Goods subtotal ৳:total', ['total' => \App\Models\PriceOffer::takaForDisplay($total ?? (string) $order->goods_subtotal)]).' · '.__('Updated :date', ['date' => \App\Models\PriceOffer::timestampForDisplay($order->updated_at)])">
+                        <span class="order-badges">
+                            @include('orders._status')
+                            @include('orders._payment-badge')
+                        </span>
                     </x-ui.list-row>
                 @endforeach
             </div>

@@ -1,9 +1,9 @@
 {{--
     Public product page (route shop.show). F25. Controller: ShopController@show.
     It separates the two ways to buy:
-      - fixed price, for small purchases (F5's cart and orders, cart/_add-form; delivery costs are F4);
+      - fixed price, for small purchases (F5's cart and orders, cart/_add-form; delivery and costs are chosen at checkout, F4);
       - bulk offers, for large orders, if the seller accepts them (negotiation is F3, negotiations/_offer-box).
-    Delivery costs (F4) and payment (F26) are not built yet; the page says so.
+    Paying online (F26) starts from the order page, after the seller starts processing.
     The seller's private lowest bulk price is never shown here (_facts is included without showPrivate).
 --}}
 <x-layouts.app :title="$product->name" :description="\Illuminate\Support\Str::limit($product->description, 150)">
@@ -77,7 +77,7 @@
                 </section>
 
                 <x-ui.alert tone="neutral">
-                    {{ __('Orders are confirmed on the website. Delivery costs and online payment are not handled here yet: arrange them with the seller.') }}
+                    {{ __('Orders are confirmed on the website. You see the delivery charge and the full cost before confirming, and you pay nothing at that moment. Settle the payment with the seller, or pay online from the order page when that is offered.') }}
                 </x-ui.alert>
             </div>
         </div>
