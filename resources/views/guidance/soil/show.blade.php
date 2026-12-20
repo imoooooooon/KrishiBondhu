@@ -119,7 +119,7 @@
                 </dl>
                 @if ($record->hasPhoto())
                     <figure class="soil-photo">
-                        <img src="{{ $record->photoUrl() }}" alt="{{ __('The soil photo you added') }}" loading="lazy">
+                        <x-ui.large-photo :src="$record->photoUrl()" :alt="__('The soil photo you added')" loading="lazy" />
                         <figcaption class="t-caption t-muted">{{ __('Your photo. Only you can see it.') }}</figcaption>
                     </figure>
                 @else

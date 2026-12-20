@@ -26,7 +26,8 @@ Repository: <https://github.com/imoooooooon/KrishiBondhu>
 - **Language (2026-11-13):** English and Bangla on the same URLs. `App\Http\Middleware\SetLocale` applies the
   signed-in user's saved `users.locale`, otherwise the guest's session choice, otherwise `APP_LOCALE`. The header
   switch posts to `preferences.locale`. UI strings: `__('English text')` + `lang/bn.json`; validation and log-in
-  messages: `lang/bn/*.php`. The rest of F24 (low-data mode, saved forms, preferences page) is still unassigned.
+  messages: `lang/bn/*.php`. Low-data mode (F24) is
+  `users.low_data_mode`, set at `/account/preferences`; the rest of F24 (picture-based interface, saved forms) is not built.
 - Git workflow: `main` (stable) + `staging` (integration) + short-lived `<name>/<task>` branches. PRs required (no approval needed),
   merge commits only, protected branches. See `CONTRIBUTING.md`.
 - CI: GitHub Actions with a throwaway MySQL 8.4 container. No secrets.

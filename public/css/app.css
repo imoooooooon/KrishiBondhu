@@ -520,9 +520,8 @@ a.list-row:hover { background: var(--active); }
 .text-center { text-align: center; }
 .max-prose { max-width: 65ch; }
 
-/* Low-data mode (F24): add data-low-data to <html> to drop decorative images and motion. */
-[data-low-data] .media-card__media img,
-[data-low-data] [data-decorative] { display: none; }
+/* Low-data mode (F24): the layout adds data-low-data to <html>. Photos switch to their small copy in the views
+   (<x-ui.large-photo>), because hiding or shrinking an image here would not reliably save its download. */
 [data-low-data] * { animation: none !important; transition: none !important; }
 
 @media (prefers-reduced-motion: reduce) {

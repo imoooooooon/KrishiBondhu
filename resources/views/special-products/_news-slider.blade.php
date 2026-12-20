@@ -15,6 +15,7 @@
 @php
     $highlights ??= [];
     $count = $breaking->count() + count($highlights);
+    $photoVariant = auth()->user()?->low_data_mode ? 'thumb' : 'display'; // F24
     $badgeTones = ['harvest', 'earth', 'danger', 'success'];
     $slideLabel = fn (int $n) => CropListing::localiseDigits(__(':n of :total', ['n' => $n, 'total' => $count]));
 @endphp
@@ -39,7 +40,7 @@
                         <a class="news-slide__link" href="{{ route('special-products.show', $special) }}">
                             <div class="news-slide__media">
                                 @if ($special->hasPhoto())
-                                    <img src="{{ $special->photoUrl('display') }}" alt="{{ $special->product_name }}"
+                                    <img src="{{ $special->photoUrl($photoVariant) }}" alt="{{ $special->product_name }}"
                                         @if ($index > 0) loading="lazy" @endif decoding="async">
                                 @else
                                     <div class="news-slide__placeholder news-slide__placeholder--danger" data-decorative><x-ui.icon name="star" size="72" stroke="1.5" /></div>

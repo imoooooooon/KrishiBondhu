@@ -19,7 +19,10 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'phone', 'email', 'password', 'locale'];
+    protected $fillable = ['name', 'phone', 'email', 'password', 'locale', 'low_data_mode'];
+
+    /** The database default, so a user object that was just created has it too. */
+    protected $attributes = ['low_data_mode' => false];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -27,6 +30,7 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'low_data_mode' => 'boolean', // F24
         ];
     }
 
