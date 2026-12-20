@@ -1,0 +1,7 @@
+# F7 T4 — F9 review flow (draft implementation)
+
+Base: staging 40c624f03db8c800a11ec9759d6273f5bfe0ba51, with F7 T1–T3 overlays. Reuses existing BreedingCheckService. The form orchestration calls preview and transaction-safe create/correct services; stale/missing reviews and missing acknowledgement return a fresh agent-safe summary and the allowed draft values. Old acknowledgement and review token are deliberately not preserved in draft. Validation and authorization failures propagate normally. No raw ancestry result, digest or client-supplied actor identity is returned. External sire references only in this increment; linked bull authorization is not implemented. No change to F9 files or routes.
+
+T5 must connect the actual controller/routes and Blade form: use result.review.summary and result.review.token, require a new unchecked acknowledgement, show result.message, use result.draft, redirect to the saved record on success. Do not submit a second save automatically. A correction of non-sire fields keeps the stored historical assessment. UI and HTTP integration are pending.
+
+AI assistance: ChatGPT prepared this isolated review-flow unit and five proposed integration tests; student must review, execute tests, and record actual evidence in docs/ai-usage.md. PHP syntax checked only, Laravel tests not executed in this environment. No claim of complete F9 integration or feature completion.
