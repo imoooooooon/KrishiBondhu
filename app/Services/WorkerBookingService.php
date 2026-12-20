@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\WageOffer;
 use App\Models\WorkerGroup;
 use App\Models\WorkerGroupMember;
+use App\Notifications\JobActivity;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -107,6 +108,9 @@ class WorkerBookingService
 
                 $this->addOffer($application, $applicant, WageOffer::SIDE_WORKER, $this->cleanTerms($terms, $group !== null));
 
+                $application->setRelation('job', $locked);
+                JobActivity::application($application, $applicant, $application->isGroup() ? 'group_applied' : 'applied');
+
                 return $application;
             });
         } catch (UniqueConstraintViolationException) {
@@ -168,6 +172,8 @@ class WorkerBookingService
                 $locked->touch();
             }
 
+            JobActivity::application($locked, $actor, $action === 'accept' ? 'agreed' : 'countered');
+
             return $locked;
         });
     }
@@ -200,6 +206,7 @@ class WorkerBookingService
                 'ended_at' => now(),
             ])->save();
             JobApplicationWorker::query()->where('job_application_id', $locked->id)->update(['active_slot' => null]);
+            JobActivity::application($locked, $actor, $locked->status);
 
             return $locked;
         });
@@ -272,6 +279,9 @@ class WorkerBookingService
 
                 $application->status = JobApplication::STATUS_CONFIRMED;
                 $application->save();
+
+                $booking->setRelation('job', $locked);
+                JobActivity::booking($booking, $farmer, 'confirmed');
 
                 return $booking;
             });
