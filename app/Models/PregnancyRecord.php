@@ -58,6 +58,16 @@ class PregnancyRecord extends Model
         return $this->status === self::STATUS_CALVED;
     }
 
+    /** A status change only; ordinary edits that keep the status are not transitions. */
+    public function canTransitionTo(string $status): bool
+    {
+        return match ($this->status) {
+            self::STATUS_PENDING => in_array($status, [self::STATUS_CONFIRMED, self::STATUS_NOT_PREGNANT], true),
+            self::STATUS_CONFIRMED => in_array($status, [self::STATUS_CALVED, self::STATUS_NOT_PREGNANT], true),
+            default => false,
+        };
+    }
+
     public function cattle(): BelongsTo
     {
         return $this->belongsTo(Cattle::class, 'cattle_id');
