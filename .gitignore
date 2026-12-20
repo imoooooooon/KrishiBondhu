@@ -36,3 +36,5 @@ Thumbs.db
 # Reference design docs from a private project (al-wasil); keep local only.
 /docs/Demo Design System/
 
+# SRS Word files contain student IDs; the repository is public. Keep them local and submit them directly.
+/docs/*.docx
