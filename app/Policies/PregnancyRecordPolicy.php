@@ -22,11 +22,22 @@ class PregnancyRecordPolicy
 
     public function create(User $user, Cattle $cattle): Response
     {
-        return Gate::forUser($user)->inspect('update', $cattle);
+        return $this->editableCattle($user, $cattle);
     }
 
     public function update(User $user, PregnancyRecord $pregnancyRecord): Response
     {
-        return Gate::forUser($user)->inspect('update', $pregnancyRecord->cattle);
+        return $this->editableCattle($user, $pregnancyRecord->cattle);
+    }
+
+    private function editableCattle(User $user, Cattle $cattle): Response
+    {
+        $access = Gate::forUser($user)->inspect('update', $cattle);
+
+        if ($access->denied()) {
+            return $access;
+        }
+
+        return $cattle->isArchived() ? Response::deny() : $access;
     }
 }
