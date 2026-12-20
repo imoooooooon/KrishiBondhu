@@ -36,7 +36,7 @@ Not F4: taking a payment (F26), booking a courier, tracking a delivery, distance
 | D7 | Orders from a bulk request (F2) keep their **agreed delivery type**, and the district is read from the agreed area. The buyer chooses it only when the area names none. | F2 already settled the delivery. |
 | D8 | Orders placed before F4 stay **goods only**. | Nobody agreed to other charges for them. |
 | D9 | When the farmer, the seller or a courier delivers, the buyer must give a **full address** (2026-12-20). | A district is not enough to deliver to. |
-| D10 | The buyer and the seller of an order see **each other's name and account phone number** from placing until it is cancelled (2026-12-20). This replaces the rule "no names or phone numbers" of F1, F2, F3 and F25 for placed orders only. | They must agree on the place, the time and the payment, which the website does not handle. |
+| D10 | The buyer and the seller of an order see **each other's name and account phone number** from placing until it is cancelled (2026-12-20). This replaces the rule "no names or phone numbers" of F1, F2, F3 and F25 for placed orders only. | They must agree on the place, the time and, unless the buyer pays online (F26), the payment. |
 | D11 | The cart and the review of a cart order show the **seller's name, never the phone number** (requested by Jarif, 2026-12-20). | The buyer must see which items belong to the same seller and are ordered together. |
 
 ## 3. Rates ([config/delivery.php](../../config/delivery.php))

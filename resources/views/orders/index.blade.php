@@ -52,7 +52,10 @@
                     <x-ui.list-row :icon="$order->catalog === Order::CATALOG_CROP ? 'wheat' : 'store'" :href="$order->urlFor($viewer)"
                         :title="$order->reference().' · '.$names"
                         :subtitle="__($total ? 'Total ৳:total' : 'Goods subtotal ৳:total', ['total' => \App\Models\PriceOffer::takaForDisplay($total ?? (string) $order->goods_subtotal)]).' · '.__('Updated :date', ['date' => \App\Models\PriceOffer::timestampForDisplay($order->updated_at)])">
-                        @include('orders._status')
+                        <span class="order-badges">
+                            @include('orders._status')
+                            @include('orders._payment-badge')
+                        </span>
                     </x-ui.list-row>
                 @endforeach
             </div>

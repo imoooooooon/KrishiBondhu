@@ -42,14 +42,15 @@ class CartIconTest extends TestCase
     {
         $tania = $this->buyer();
         $withPhoto = CropListing::factory()->for($this->farmer(), 'farmer')->withPhotos()->create(['crop_name' => 'Onion', 'quantity' => '50', 'price_per_unit' => '60'])->fresh();
-        foreach (['Rice', 'Wheat', 'Maize', 'Chilli'] as $name) {
+        // The oldest one is left out of the window. Not "Rice": the window shows sellers' names, and a made-up seller can be called Rice.
+        foreach (['Cauliflower', 'Wheat', 'Maize', 'Chilli'] as $name) {
             $this->addToCart($tania, $this->crop(null, ['crop_name' => $name]), '1');
         }
         $this->addToCart($tania, $withPhoto, '2');
 
         $this->actingAs($tania)->get(route('cart.show', ['preview' => 1]))->assertOk()
             ->assertSee('5 items')->assertSeeInOrder([$withPhoto->coverPhoto->url('thumb'), 'Onion', '2 kg', '120.00', 'Chilli', 'Maize', 'Wheat', 'and 1 more item', 'View cart'])
-            ->assertDontSee('Rice')->assertDontSee('<html', false);
+            ->assertDontSee('Cauliflower')->assertDontSee('<html', false);
         $this->get(route('cart.show'))->assertSee($withPhoto->coverPhoto->url('thumb'));
 
         // A hidden item's photo is private: the cart shows an icon instead of a broken picture.
