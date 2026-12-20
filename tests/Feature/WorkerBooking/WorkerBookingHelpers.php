@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\WorkerBooking;
 
+use App\Models\Booking;
 use App\Models\FarmJob;
 use App\Models\JobApplication;
 use App\Models\Role;
@@ -81,6 +82,17 @@ trait WorkerBookingHelpers
     protected function confirm(User $farmer, JobApplication $application): TestResponse
     {
         return $this->actingAs($farmer)->post(route('farmer.jobs.bookings.store', $application->farm_job_id), ['application_id' => $application->id]);
+    }
+
+    /** A confirmed booking of one worker, made through the real pages. */
+    protected function booking(User $farmer, User $worker, ?FarmJob $job = null, array $wage = []): Booking
+    {
+        $this->applyAlone($worker, $job ?? $this->job($farmer), $wage)->assertSessionHasNoErrors();
+        $application = $this->latestApplication();
+        $this->farmerSays($farmer, $application, 'accept')->assertSessionHasNoErrors();
+        $this->confirm($farmer, $application)->assertSessionHasNoErrors();
+
+        return Booking::query()->where('job_application_id', $application->id)->sole();
     }
 
     /** Apply alone and have the farmer accept the worker's opening wage: the application is "agreed". */
