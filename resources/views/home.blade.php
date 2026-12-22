@@ -40,6 +40,13 @@
             <div class="stack hero__copy">
                 <p class="eyebrow t-overline"><x-ui.icon name="sprout" size="16" /> <span lang="bn">কৃষকের পাশে, প্রতিদিন</span></p>
                 <h1 class="t-display-xl">{{ __('Sell your harvest at a fair price.') }}</h1>
+                {{-- The site's motto (issue #139): always in Bangla, with the English meaning under it on the English page. --}}
+                <div class="hero__motto">
+                    <p class="t-title-2 hero__motto-bn" lang="bn">মাঠে ফলাও সোনার ধান, ঘামের পাবে ন্যায্য দাম — কৃষকের বন্ধু, সারা বছর।</p>
+                    @unless ($isBangla)
+                        <p class="t-callout t-muted">{{ __('Grow golden paddy in your fields, and get a fair price for your sweat. A farmer’s friend, all year round.') }}</p>
+                    @endunless
+                </div>
                 <p class="t-body t-muted max-prose">{{ __('Krishi Bondhu connects farmers in Bangladesh with buyers, workers and veterinary doctors, with market prices, cattle records and farming guidance in one place, in Bangla and English.') }}</p>
                 <div class="cluster mt-2">
                     <x-ui.button :href="route('marketplace.index')" icon-after="arrow-right">{{ __('Browse crops') }}</x-ui.button>

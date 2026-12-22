@@ -158,6 +158,9 @@ Rules:
   folded (per browser). The current page is `aria-current="page"` with the `--accent-bg` selected state. The person and
   Log out sit at the bottom. Below 1050 px it becomes a drawer opened from the top bar.
 - **Top bar** (`partials/app-topbar`): marketplace search, language, theme, cart, notifications. Sticky, translucent canvas.
+- **The logo** in the sidebar, the top bar and the public header leads to the landing page (`home`); signed-in people get
+  back with its "Dashboard" button. A link to the page being shown (the current sidebar item, the logo on the landing
+  page) reloads that page from the top instead of keeping the scroll position (`public/js/app.js`, issue #139).
 - **Notification bell** (`<x-notification-bell />`) appears for signed-in users in both headers. A native popover
   shows up to five alerts, a text label for unread items, and links to the notification center and reminders.
   The badge caps at 99+. Browsers without popover support get a direct link to the center.

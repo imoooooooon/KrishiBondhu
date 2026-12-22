@@ -561,6 +561,9 @@ code { overflow-wrap: anywhere; }
 .hero { background: var(--card); padding-block: clamp(48px, 7vw, 96px); }
 .hero__grid { display: grid; gap: var(--space-10); grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr); align-items: center; }
 .hero__copy { --stack-gap: var(--space-5); }
+/* The motto under the landing page heading: a sprout bar, like a row of seedlings (issue #139). */
+.hero__motto { display: grid; gap: var(--space-1); padding-inline-start: var(--space-4); border-inline-start: 4px solid var(--highlight); }
+.hero__motto-bn { color: var(--accent-fg); }
 .hero__panel { padding: var(--space-8); display: grid; gap: var(--space-5); }
 .hero__list { display: grid; gap: var(--space-4); font-size: var(--fs-body); font-weight: 500; }
 .hero__list li { display: flex; gap: var(--space-3); align-items: center; }
