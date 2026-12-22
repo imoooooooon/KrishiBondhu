@@ -72,7 +72,7 @@
     {{-- Service areas --}}
     <section class="section">
         <div class="container">
-            <x-ui.section-heading :eyebrow="__('Everything in one place')" :title="__('Built around a farmer\'s year')">{{ __('From planting to selling, the tools that farmers, buyers and workers use every day.') }}</x-ui.section-heading>
+            <x-ui.section-heading data-reveal :eyebrow="__('Everything in one place')" :title="__('Built around a farmer\'s year')">{{ __('From planting to selling, the tools that farmers, buyers and workers use every day.') }}</x-ui.section-heading>
             <div class="grid" style="--grid-min: 300px;">
                 @foreach ($areas as $area)
                     <x-ui.card :href="route($area['route'])" class="area-card" data-reveal>
@@ -90,7 +90,7 @@
     {{-- How it works --}}
     <section class="section section--canvas-alt">
         <div class="container">
-            <x-ui.section-heading :eyebrow="__('How it works')" :title="__('Three steps to your first sale')" center />
+            <x-ui.section-heading data-reveal :eyebrow="__('How it works')" :title="__('Three steps to your first sale')" center />
             <ol class="steps" role="list">
                 @foreach ($steps as $index => $step)
                     <li class="card card--surface steps__item" data-reveal>

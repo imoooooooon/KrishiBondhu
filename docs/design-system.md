@@ -216,6 +216,19 @@ the first action is the region's one sprout highlight) and the account.
 | `--duration-slow` | 280 ms | Sheets, menus |
 | `--duration-reveal` | 650 ms, `--ease-emphasized` | Once-only section reveal (`data-reveal`) |
 
+**Farm motion** (issue #139, the "Farm motion" block in `app.css`), each played once, on hover or on press:
+
+| Where | What moves |
+| --- | --- |
+| Every page (not in a popup) | The content rises in once as the page opens (`kb-rise`, 420 ms) |
+| Cards you can open (`a.media-card`, `.card--interactive`) | Lift 3 px onto a green edge (`--accent-border`); a photo leans in to 104 %; a landing area icon tilts |
+| Rows you can open (`a.list-row`) | A 4 px sprout bar on the left |
+| Primary and accent buttons | Rise 1 px with a shadow; an arrow after the label steps forward |
+| Text links in page content | The underline turns full green |
+| Sidebar | The current page fills in green from the left as the page opens (`kb-fill`); icons step forward on hover |
+| Section headings | A short sprout line under the title; on the landing page it grows as it comes into view (`data-reveal`) |
+| Voice button (F23) | See [F23-bangla-voice.md](features/F23-bangla-voice.md) |
+
 No looping animation, scroll-jacking or parallax. The one exception is a loading indicator (`.spinner`), shown only while
 something loads (popups). `prefers-reduced-motion` and low-data mode remove motion. Popups rise (modal) or slide from the
 right (sheet) over `--duration-slow`.
