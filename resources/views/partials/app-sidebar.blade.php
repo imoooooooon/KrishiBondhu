@@ -95,7 +95,7 @@
 @endphp
 <aside class="sidebar" id="app-sidebar" aria-label="{{ __('Workspace') }}" data-sidebar>
     <div class="sidebar__head">
-        <a href="{{ route('dashboard') }}" class="sidebar__brand" aria-label="{{ __('Dashboard') }}">
+        <a href="{{ route('home') }}" class="sidebar__brand" aria-label="{{ __('Krishi Bondhu home') }}">
             <x-ui.logo />
         </a>
         <button type="button" class="icon-btn icon-btn--plain sidebar__close" data-sidebar-close aria-label="{{ __('Close menu') }}">

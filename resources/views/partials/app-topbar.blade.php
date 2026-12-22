@@ -5,7 +5,7 @@
     <button type="button" class="icon-btn topbar__menu" data-sidebar-toggle aria-expanded="false" aria-controls="app-sidebar" aria-label="{{ __('Menu') }}">
         <x-ui.icon name="menu" />
     </button>
-    <a href="{{ route('dashboard') }}" class="topbar__brand" aria-label="{{ __('Dashboard') }}"><x-ui.logo /></a>
+    <a href="{{ route('home') }}" class="topbar__brand" aria-label="{{ __('Krishi Bondhu home') }}"><x-ui.logo /></a>
 
     <form method="GET" action="{{ route('marketplace.index') }}" class="topbar__search" role="search">
         <label for="topbar-search" class="visually-hidden">{{ __('Search crops in the marketplace') }}</label>

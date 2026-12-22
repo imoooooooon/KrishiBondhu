@@ -6,7 +6,7 @@
  * 1. Theme (light / dark)            5. Messages carried over from a popup
  * 2. Public header menu (visitors)   6. Popup forms, on the page that opens them (docs/design-system.md §5.2)
  * 3. App shell sidebar (signed in)   7. Popup forms, inside the popup (the embedded page)
- * 4. Header shadow, reveal, design-system language preview
+ * 4. Header shadow, reveal, same-page links from the top, design-system language preview
  */
 (function () {
     'use strict';
@@ -135,6 +135,16 @@
     } else {
         revealed.forEach(function (el) { el.classList.add('is-visible'); });
     }
+
+    // A link to the page being shown (the current sidebar item, the logo on the landing page) reloads it from the top.
+    // Browsers treat such a click as a reload and would keep the scroll position. Listening on window runs after the
+    // popup handlers, so a link they took over (defaultPrevented) is left alone.
+    window.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
+        var link = event.target.closest('a[href]');
+        if (!link || link.target || link.hash || link.hasAttribute('download')) { return; }
+        if (link.origin + link.pathname === window.location.origin + window.location.pathname) { window.scrollTo(0, 0); }
+    });
 
     setTheme(root.getAttribute('data-theme') || 'light');
 

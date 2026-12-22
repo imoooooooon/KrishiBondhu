@@ -71,6 +71,7 @@
     @if (auth()->check() && ! $embedded)
         <x-ui.bangla-voice-controls :board="$voiceBoard" />
         <script type="module" src="{{ $assetVersion('js/market-voice.js') }}"></script>
+        <script src="{{ $assetVersion('js/voice-move.js') }}" defer></script>
         <script src="{{ $assetVersion('js/cart-preview.js') }}" defer></script>
     @endif
     <script src="{{ $assetVersion('js/select-search.js') }}" defer></script>

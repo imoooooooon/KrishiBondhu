@@ -512,6 +512,58 @@ a.list-row:hover { background: var(--active); }
 .js [data-reveal] { opacity: 0; transform: translateY(16px); transition: opacity var(--duration-reveal) var(--ease-emphasized), transform var(--duration-reveal) var(--ease-emphasized); }
 .js [data-reveal].is-visible { opacity: 1; transform: none; }
 
+/* Farm motion (issue #139, docs/design-system.md §7): short green movement on hover, press and arrival. Every effect
+   plays once; nothing loops. Without motion (reduced motion, low-data mode) the same pages stay still and complete. */
+.section-heading::after { content: ""; order: 2; width: 56px; height: 4px; border-radius: var(--radius-full); background: var(--highlight); }
+.section-heading > .t-muted { order: 3; } /* the line sits right under the title, above the description */
+@media (prefers-reduced-motion: no-preference) {
+    /* A page's content rises in once when it opens (not inside a popup, which has its own movement). */
+    html:not([data-low-data]):not(.is-embedded) .main { animation: kb-rise 420ms var(--ease-emphasized) both; }
+    @keyframes kb-rise { from { opacity: 0; transform: translateY(10px); } }
+
+    /* Cards you can open lift onto a green edge; their photo leans in a little. */
+    html:not([data-low-data]) a.media-card,
+    html:not([data-low-data]) .card--interactive {
+        transition: transform var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard), background-color var(--duration-base) var(--ease-standard);
+    }
+    html:not([data-low-data]) a.media-card:hover,
+    html:not([data-low-data]) .card--interactive:hover { transform: translateY(-3px); box-shadow: 0 0 0 2px var(--accent-border), var(--shadow-medium); }
+    html:not([data-low-data]) a.media-card:active,
+    html:not([data-low-data]) .card--interactive:active { transform: translateY(-1px) scale(0.99); transition-duration: var(--duration-fast); }
+    html:not([data-low-data]) .media-card__media img { transition: transform var(--duration-slow) var(--ease-emphasized); }
+    html:not([data-low-data]) a.media-card:hover .media-card__media img { transform: scale(1.04); }
+    html:not([data-low-data]) .area-card__icon { transition: transform var(--duration-slow) var(--ease-emphasized); }
+    html:not([data-low-data]) .card--interactive:hover .area-card__icon { transform: rotate(-6deg) scale(1.08); }
+
+    /* Rows you can open show a sprout bar on their left, like a row of seedlings. */
+    html:not([data-low-data]) a.list-row { transition: background-color var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard); }
+    html:not([data-low-data]) a.list-row:hover { box-shadow: inset 4px 0 0 var(--highlight); }
+
+    /* Buttons rise a little; an arrow after the label steps forward. */
+    html:not([data-low-data]) .btn--primary:hover:not(:disabled):not([aria-disabled="true"]),
+    html:not([data-low-data]) .btn--accent:hover:not(:disabled):not([aria-disabled="true"]) { transform: translateY(-1px); box-shadow: var(--shadow-medium); }
+    html:not([data-low-data]) .btn > .icon:last-child:not(:first-child) { transition: transform var(--duration-base) var(--ease-standard); }
+    html:not([data-low-data]) .btn:hover > .icon:last-child:not(:first-child) { transform: translateX(3px); }
+
+    /* Text links: the underline turns a full green on hover. */
+    html:not([data-low-data]) .main a:not([class]) { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); transition: text-decoration-color var(--duration-base) var(--ease-standard), text-decoration-thickness var(--duration-base) var(--ease-standard); }
+    html:not([data-low-data]) .main a:not([class]):hover { text-decoration-color: currentColor; }
+
+    /* Sidebar: the current page fills in green from the left when the page opens; other icons step forward on hover. */
+    html:not([data-low-data]) .side-nav__link[aria-current="page"] {
+        background: linear-gradient(var(--accent-bg), var(--accent-bg)) 0 0 / 100% 100% no-repeat;
+        animation: kb-fill 480ms var(--ease-emphasized) 120ms both;
+    }
+    @keyframes kb-fill { from { background-size: 0 100%; } }
+    html:not([data-low-data]) .side-nav__link .icon { transition: transform var(--duration-base) var(--ease-standard); }
+    html:not([data-low-data]) .side-nav__link:hover .icon { transform: translateX(2px); }
+
+    /* Section headings on the landing page: a sprout line grows under the title as it comes into view. */
+    html:not([data-low-data]) .section-heading::after { transform-origin: left center; transition: transform 700ms var(--ease-emphasized) 250ms; }
+    html:not([data-low-data]) .section-heading--center::after { transform-origin: center; }
+    html:not([data-low-data]).js .section-heading[data-reveal]:not(.is-visible)::after { transform: scaleX(0); }
+}
+
 /* 6. Utilities ----------------------------------------------------------- */
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .mt-0 { margin-top: 0; } .mt-2 { margin-top: var(--space-2); } .mt-4 { margin-top: var(--space-4); } .mt-6 { margin-top: var(--space-6); } .mt-8 { margin-top: var(--space-8); } .mt-12 { margin-top: var(--space-12); }
@@ -561,6 +613,9 @@ code { overflow-wrap: anywhere; }
 .hero { background: var(--card); padding-block: clamp(48px, 7vw, 96px); }
 .hero__grid { display: grid; gap: var(--space-10); grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr); align-items: center; }
 .hero__copy { --stack-gap: var(--space-5); }
+/* The motto under the landing page heading: a sprout bar, like a row of seedlings (issue #139). */
+.hero__motto { display: grid; gap: var(--space-1); padding-inline-start: var(--space-4); border-inline-start: 4px solid var(--highlight); }
+.hero__motto-bn { color: var(--accent-fg); }
 .hero__panel { padding: var(--space-8); display: grid; gap: var(--space-5); }
 .hero__list { display: grid; gap: var(--space-4); font-size: var(--fs-body); font-weight: 500; }
 .hero__list li { display: flex; gap: var(--space-3); align-items: center; }
