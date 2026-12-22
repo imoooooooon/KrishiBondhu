@@ -8,7 +8,7 @@
     data-products="{{ json_encode($products, JSON_UNESCAPED_UNICODE) }}"
     data-readings="{{ json_encode($readings, JSON_UNESCAPED_UNICODE) }}"
     data-messages="{{ json_encode(__('voice'), JSON_UNESCAPED_UNICODE) }}">
-    <x-ui.icon-button class="voice-launch" data-launch icon="mic" :label="__('voice.title')" aria-haspopup="dialog" />
+    <x-ui.icon-button class="voice-launch" data-launch data-movable icon="mic-sprout" :label="__('voice.title')" aria-haspopup="dialog" />
     <dialog class="voice-panel" aria-labelledby="voice-title">
         <div class="stack">
             <div class="cluster">

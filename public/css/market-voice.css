@@ -8,9 +8,68 @@
     background: var(--accent);
     color: var(--on-accent);
     border: 3px solid var(--surface);
-    box-shadow: var(--shadow-medium);
+    /* A ring in the other green (issue #139): sprout around the paddy button, paddy around the sprout one in dark. */
+    --voice-ring: var(--highlight);
+    box-shadow: 0 0 0 3px var(--voice-ring), var(--shadow-medium);
+    touch-action: none; /* a finger on the button moves it instead of scrolling (public/js/voice-move.js) */
+    cursor: grab;
 }
-.voice-launch svg { width: 28px; height: 28px; }
+.icon-btn.voice-launch:hover { background: var(--accent-hover); }
+.voice-launch svg { width: 32px; height: 32px; overflow: visible; }
+/* The mic-sprout icon's parts (components/ui/icon.blade.php): a tinted capsule, leaves filled in the ring's green,
+   sound waves that only show on hover. */
+.voice-launch .mic-body { fill: currentColor; fill-opacity: 0.22; }
+.voice-launch .mic-leaf { fill: var(--voice-ring); stroke: var(--voice-ring); }
+.voice-launch .mic-wave { opacity: 0; }
+.voice-launch::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: var(--radius-full);
+    border: 3px solid var(--voice-ring);
+    opacity: 0;
+    pointer-events: none;
+}
+[data-theme="dark"] .icon-btn.voice-launch { --voice-ring: var(--brand); }
+.voice-launch.is-moving { cursor: grabbing; box-shadow: 0 0 0 5px var(--voice-ring), var(--shadow-modal); }
+/* All movement plays once and stops (docs/design-system.md §7). Reduced motion and low-data mode leave the still button. */
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-low-data]) .voice-launch {
+        transition: transform var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard), background-color var(--duration-base) var(--ease-standard);
+    }
+    html:not([data-low-data]) .voice-launch svg { transition: transform var(--duration-slow) var(--ease-emphasized); transform-origin: 50% 90%; }
+    html:not([data-low-data]) .voice-launch .mic-leaf,
+    html:not([data-low-data]) .voice-launch .mic-wave { transform-box: fill-box; transition: transform var(--duration-slow) var(--ease-emphasized), opacity var(--duration-base) var(--ease-standard); }
+    html:not([data-low-data]) .voice-launch .mic-leaf--left { transform-origin: 100% 100%; }
+    html:not([data-low-data]) .voice-launch .mic-leaf--right { transform-origin: 0% 100%; }
+    html:not([data-low-data]) .voice-launch .mic-wave--left { transform: translateX(3px); }
+    html:not([data-low-data]) .voice-launch .mic-wave--right { transform: translateX(-3px); }
+
+    /* Hover: the button lifts, the mic leans in, the leaves open and two sound waves come out. */
+    html:not([data-low-data]) .voice-launch:hover { transform: translateY(-3px) scale(1.06); }
+    html:not([data-low-data]) .voice-launch:hover svg { transform: rotate(-6deg); }
+    html:not([data-low-data]) .voice-launch:hover .mic-leaf--left { transform: rotate(-16deg) scale(1.15); }
+    html:not([data-low-data]) .voice-launch:hover .mic-leaf--right { transform: rotate(16deg) scale(1.15); }
+    html:not([data-low-data]) .voice-launch:hover .mic-wave { opacity: 1; transform: none; }
+    html:not([data-low-data]) .voice-launch:hover .mic-wave--right { transition-delay: 60ms; }
+
+    /* Press, drag (the leaves bend as if in wind), drop, a ring after a tap, and the first appearance in a visit. */
+    html:not([data-low-data]) .voice-launch:active { transform: scale(0.92); transition-duration: var(--duration-fast); }
+    html:not([data-low-data]) .voice-launch.is-moving { transform: scale(1.12) rotate(-4deg); transition: none; }
+    html:not([data-low-data]) .voice-launch.is-moving .mic-leaf { transform: rotate(22deg) scale(1.1); }
+    html:not([data-low-data]) .voice-launch.is-snapping {
+        transition: left var(--duration-slow) var(--ease-emphasized), top var(--duration-slow) var(--ease-emphasized), transform var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
+    }
+    html:not([data-low-data]) .voice-launch.is-landing { animation: voice-land 360ms var(--ease-emphasized); }
+    html:not([data-low-data]) .voice-launch.is-tapped::after { animation: voice-ripple 650ms var(--ease-standard); }
+    html:not([data-low-data]) .voice-launch.is-arriving { animation: voice-arrive 620ms var(--ease-emphasized) both; }
+    html:not([data-low-data]) .voice-launch.is-arriving .mic-leaf { animation: voice-sprout 520ms var(--ease-emphasized) 380ms both; }
+    html:not([data-low-data]) .voice-launch.is-arriving::after { animation: voice-ripple 700ms var(--ease-standard) 500ms; }
+    @keyframes voice-arrive { from { opacity: 0; transform: translateY(16px) scale(0.4); } 65% { opacity: 1; transform: translateY(-2px) scale(1.08); } to { opacity: 1; transform: none; } }
+    @keyframes voice-sprout { from { transform: scale(0); } 70% { transform: scale(1.2); } to { transform: none; } }
+    @keyframes voice-land { from { transform: scale(1.12); } 55% { transform: scale(0.94); } to { transform: none; } }
+    @keyframes voice-ripple { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+}
 .voice-panel {
     position: fixed;
     inset: auto var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)) auto;

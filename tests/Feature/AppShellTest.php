@@ -49,6 +49,32 @@ class AppShellTest extends TestCase
             ->assertDontSee('data-app-shell', false);
     }
 
+    public function test_the_website_opens_on_the_landing_page_signed_out_or_in(): void
+    {
+        $this->get('/')->assertOk()->assertViewIs('home');
+        $this->actingAs($this->userWith(Role::BUYER))->get('/')->assertOk()->assertViewIs('home');
+    }
+
+    public function test_both_logos_in_the_app_shell_lead_to_the_landing_page(): void
+    {
+        $page = $this->actingAs($this->userWith(Role::FARMER))->get(route('dashboard'))->assertOk()->getContent();
+
+        foreach (['sidebar__brand', 'topbar__brand'] as $logo) {
+            $this->assertMatchesRegularExpression('/<a href="'.preg_quote(route('home'), '/').'" class="'.$logo.'"/', $page);
+        }
+    }
+
+    public function test_the_landing_page_shows_the_motto_with_its_english_meaning_on_the_english_page(): void
+    {
+        $motto = 'মাঠে ফলাও সোনার ধান, ঘামের পাবে ন্যায্য দাম — কৃষকের বন্ধু, সারা বছর।';
+        $meaning = 'Grow golden paddy in your fields, and get a fair price for your sweat.';
+        $this->get(route('home'))->assertSee($motto)->assertSee($meaning);
+
+        $farmer = $this->userWith(Role::FARMER);
+        $farmer->update(['locale' => 'bn']);
+        $this->actingAs($farmer)->get(route('home'))->assertSee($motto)->assertDontSee($meaning);
+    }
+
     public function test_signed_in_pages_use_the_app_shell_with_the_popup_frame(): void
     {
         $this->actingAs($this->userWith(Role::BUYER))->get(route('marketplace.index'))->assertOk()

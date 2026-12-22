@@ -9,6 +9,15 @@ Sprint 4, [issue #90](https://github.com/imoooooooon/KrishiBondhu/issues/90), Me
 3. Follow **Market prices** for the full search. Starting from the price board keeps the selected market and price type. A conflicting group is omitted. Check that the spoken unit and amount match today's column.
 4. Try “আলু আর পেঁয়াজ”, close during recognition, and deny microphone permission. No new search should run. The manual controls should still work.
 
+## Moving the microphone button (#139, Jarif)
+
+The button starts in the bottom right. Drag it with the mouse or a finger; when released it slides to the nearest edge of
+the screen (left, right or bottom, never over the top bar), like a phone's floating button. A short tap or click still opens the panel. It always stays fully on screen, also when the window gets smaller. Every page load (a new page, a
+reload, after signing in) starts it in the bottom right corner again: a move lasts until you leave the page. The code is `public/js/voice-move.js`; `market-voice.js` is unchanged. The button uses the `mic-sprout` icon: the
+microphone on a stem with two leaves. Its animations each play once (`public/css/market-voice.css`): it sprouts in on
+the first page of a visit, opens its leaves and shows sound waves on hover, bends its leaves while dragged, slides to the edge and bounces when
+dropped and sends out a ring after a tap. Reduced motion and low-data mode keep it still.
+
 ## Microphone and transcription (#100 and #103)
 
 Opening a page never requests the microphone. One tap on the corner microphone asks for permission and then listens until the speaker stops, or until **Done** (recordings last 10 seconds at most). The browser owns the permission prompt. Closing the panel discards the recording, including a late grant.
