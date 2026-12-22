@@ -42,6 +42,9 @@
         'sun' => '<circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />',
         'moon' => '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />',
         'languages' => '<path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" />',
+        // Krishi Bondhu's own (issue #139), drawn on Lucide's mic: the capsule with one grille line, the stand, a stem that
+        // sprouts two leaves, and two sound waves. The classes let public/css/market-voice.css colour and move the parts.
+        'mic-sprout' => '<rect class="mic-body" x="9" y="2" width="6" height="11" rx="3" /><path d="M10.5 7.5h3" /><path d="M18 9.5v1a6 6 0 0 1-12 0v-1" /><path d="M12 16.5V22" /><path class="mic-leaf mic-leaf--left" d="M12 20.6c-1.4-2.5-3.9-3.4-6.3-2.8.8 2.3 3.5 3.4 6.3 2.8Z" /><path class="mic-leaf mic-leaf--right" d="M12 19.3c1.4-2.5 3.9-3.4 6.3-2.8-.8 2.3-3.5 3.4-6.3 2.8Z" /><path class="mic-wave mic-wave--left" d="M3.6 6.8c-1.1 1.9-1.1 4.4 0 6.3" /><path class="mic-wave mic-wave--right" d="M20.4 6.8c1.1 1.9 1.1 4.4 0 6.3" />',
         'mic' => '<path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" />',
         'volume-2' => '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /><path d="M16 9a5 5 0 0 1 0 6" /><path d="M19.364 18.364a9 9 0 0 0 0-12.728" />',
         'calendar' => '<path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" />',

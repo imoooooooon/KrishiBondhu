@@ -31,6 +31,7 @@ class BanglaVoiceTest extends TestCase
     {
         $this->actingAs($this->userWith(Role::BUYER))->get(route('jobs.index'))
             ->assertOk()->assertSee('data-launch')->assertSee('market-voice.css')
+            ->assertSee('data-movable')->assertSee('js/voice-move.js')
             ->assertSee('data-search="'.route('market-prices.index').'"', false)
             ->assertSee('data-readings="[]"', false)->assertDontSee('data-market-filters');
     }
