@@ -87,15 +87,7 @@
             {{-- Where the visitor starts from (F12's location fields), and the load, for the "after transport" column. --}}
             <fieldset class="fieldset stack">
                 <legend class="field__label">{{ __('Your location and load') }}</legend>
-                @if ($coordinates)
-                    <input type="hidden" name="lat" value="{{ $coordinates[0] }}" data-location-lat>
-                    <input type="hidden" name="lng" value="{{ $coordinates[1] }}" data-location-lng>
-                    <input type="hidden" name="place" value="{{ $placeName }}" data-location-place>
-                @else
-                    <input type="hidden" name="lat" value="" data-location-lat disabled>
-                    <input type="hidden" name="lng" value="" data-location-lng disabled>
-                    <input type="hidden" name="place" value="" data-location-place disabled>
-                @endif
+                @include('markets._location-fields')
                 <x-ui.field name="q" type="search" :label="__('Your location')" :value="$placeBox" autocomplete="off" spellcheck="false"
                     :hint="__('Type a village, upazila or town, use your current location, or pin it on the map. Used to work out the trip to each market.')" data-location-query />
                 <div class="cluster js-only">
