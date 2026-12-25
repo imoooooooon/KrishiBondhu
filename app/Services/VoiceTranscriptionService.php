@@ -79,7 +79,8 @@ class VoiceTranscriptionService
         // Product names are always Bangla here, even when the page is in English.
         $products = $this->withLocale('bn', fn () => implode(', ', MarketPrice::itemNames()));
 
-        return 'Expected: a product price question such as “আলুর দাম কত?”, or a command. '
+        return 'Expected: the name of any one product below, often followed by “দাম কত?”, or a command. '
+            .'All products are equally likely. '
             ."Products: {$products}. Commands: ".self::COMMANDS.'.';
     }
 }
