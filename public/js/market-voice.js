@@ -1,29 +1,60 @@
+// Speech services spell the same sound in different ways: পেঁয়াজ or পেয়াজ, শসা or শশা, মুরগি or মুরগী.
+// Reduce both the spoken words and the product names to one simple spelling before comparing them.
+function simpleSpelling(text) {
+    return text.normalize().replace(/[ঁ\u200c\u200d]/gu, '').replace(/[শষ]/gu, 'স').replace(/ণ/gu, 'ন')
+        .replace(/ী/gu, 'ি').replace(/ূ/gu, 'ু').replace(/ঙ্গ/gu, 'ঙ').replace(/[ড\u09a2]\u09bc/gu, 'র')
+        .replace(/[\p{P}\s]+/gu, ' ').trim();
+}
+
+const endings = ['', 'র', 'ের', 'এর', 'য়ের', 'টা', 'টার'].map(ending => ending.normalize());
+
 // Match whole product names, including the possessive in "আলুর দাম কত?".
-// Leave the form untouched when the speaker names more than one product.
+// match: the one product that was named. options: the products to choose from after a general word
+// ("চাল", "মাছ") or after more than one product.
 export function matchProduct(transcript, products) {
-    let words = ' ' + transcript.normalize().replace(/[\p{P}\s]+/gu, ' ').trim() + ' ';
-    const phrases = [];
-    for (const [code, { name }] of Object.entries(products)) {
+    const names = [];
+    const general = [];
+    for (const [code, { name, group, spoken = [] }] of Object.entries(products)) {
         // Turn labels like "চাল (মোটা)" and "ইলিশ (মাছ)" into spoken phrases.
-        const [base, qualifier] = name.normalize().split(/ \(|\)/u);
-        const names = qualifier ? [base + ' ' + qualifier, qualifier + ' ' + base] : [base];
-        if (qualifier === 'মাছ') names.push(base);
-        for (const phrase of names) phrases.push({ code, phrase });
+        const [base, qualifier] = name.split(/ \(|\)/u);
+        const phrases = qualifier ? [base + ' ' + qualifier, qualifier + ' ' + base] : [base];
+        if (qualifier === 'মাছ') phrases.push(base);
+        for (const phrase of [...phrases, ...spoken].map(simpleSpelling)) {
+            names.push([phrase, code]);
+            if (phrase.includes(' ')) names.push([phrase.replaceAll(' ', ''), code]); // "কাঁচামরিচ"
+        }
+        // The kind of product: "চাল" from "চাল (মোটা)", "ডিম" from "হাঁসের ডিম".
+        if (group === 'fish') general.push(['মাছ', code]);
+        else if (qualifier) general.push([simpleSpelling(base), code]);
+        else if (base.includes(' ')) general.push([simpleSpelling(base).split(' ').at(-1), code]);
     }
 
-    // Consume "হাঁসের ডিম" before testing "হাঁস" on its own.
-    phrases.sort((a, b) => b.phrase.length - a.phrase.length);
-    let match = null;
-    for (const { code, phrase } of phrases) {
-        for (const suffix of ['', 'র', 'ের']) {
-            const token = ' ' + phrase + suffix + ' ';
-            if (!words.includes(token)) continue;
-            if (match && match !== code) return null;
-            match = code;
-            words = words.replaceAll(token, ' ');
+    let words = ' ' + simpleSpelling(transcript) + ' ';
+    const find = phrases => {
+        const found = new Set();
+        for (const [phrase, code] of phrases) {
+            if (endings.some(ending => words.includes(' ' + phrase + ending + ' '))) found.add(code);
         }
+        return [...found];
+    };
+    // Consume "হাঁসের ডিম" before testing "হাঁস" on its own.
+    const named = new Set();
+    for (const [phrase, code] of names.sort((a, b) => b[0].length - a[0].length)) {
+        if (!find([[phrase, code]]).length) continue;
+        named.add(code);
+        for (const ending of endings) words = words.replaceAll(' ' + phrase + ending + ' ', ' ');
     }
-    return match;
+    if (named.size === 1) return { match: [...named][0], options: [] };
+    return { match: null, options: named.size ? [...named] : find(general) };
+}
+
+// Chrome lists several guesses, best first. Prefer the first one that names a product or a command.
+export function bestGuess(guesses, products) {
+    const understood = guess => {
+        const { match, options } = matchProduct(guess, products);
+        return match || options.length || voiceCommand(guess);
+    };
+    return guesses.find(understood) ?? guesses[0] ?? '';
 }
 
 // Only complete commands can open a page. Prices and free-form answers stay separate.
@@ -168,7 +199,7 @@ export function encodeWav(samples, rate = SAMPLE_RATE) {
 }
 
 // Chrome listens, notices the end of the sentence and returns the words. Rejects when its service is unusable.
-function browserSpeech(Recognition, signal, started) {
+function browserSpeech(Recognition, signal, choose, started) {
     return new Promise((resolve, reject) => {
         const input = new Recognition();
         // Some browsers offer the service but never start it.
@@ -178,8 +209,9 @@ function browserSpeech(Recognition, signal, started) {
         }, 3000);
         signal.addEventListener('abort', () => input.abort());
         input.lang = 'bn-BD';
+        input.maxAlternatives = 5;
         input.onaudiostart = () => clearTimeout(timer);
-        input.onresult = event => resolve(event.results[0][0].transcript.trim());
+        input.onresult = event => resolve(choose(Array.from(event.results[0], guess => guess.transcript.trim())));
         input.onerror = event => {
             clearTimeout(timer);
             if (event.error === 'no-speech' || event.error === 'aborted') resolve('');
@@ -472,13 +504,32 @@ function setupVoice(panel) {
         window.location.assign(destination.href);
     }
 
-    async function findPrices(text) {
-        const code = matchProduct(text, products);
-        if (!code) {
-            readings = [];
-            return finish(messages.retry);
-        }
+    function findPrices(text) {
+        const { match, options } = matchProduct(text, products);
+        readings = [];
+        if (match) return showPrices(match);
+        if (!options.length) return finish(messages.retry);
 
+        // "চালের দাম" could mean three products, so ask instead of guessing.
+        const question = document.createElement('p');
+        question.textContent = 'কোনটির দাম জানতে চান?';
+        results.append(question);
+        for (const code of options) {
+            const choice = document.createElement('button');
+            choice.type = 'button';
+            choice.textContent = products[code].name;
+            choice.addEventListener('click', () => {
+                cancel();
+                results.replaceChildren();
+                showPrices(code);
+            });
+            results.append(choice);
+        }
+        finish();
+        if (voice) speak([question.textContent, ...options.map(code => products[code].name)]);
+    }
+
+    async function showPrices(code) {
         // Only the selected filters leave the page. A spoken search never submits a form.
         readings = [];
         const url = new URL(panel.dataset.search);
@@ -559,8 +610,9 @@ function setupVoice(panel) {
             let invitation = messages.listening;
             if (fastSpeech) {
                 stream.getTracks().forEach(track => track.stop());
+                const choose = guesses => draft ? guesses[0] : bestGuess(guesses, products);
                 try {
-                    text = await browserSpeech(Recognition, attempt.signal, listening(invitation));
+                    text = await browserSpeech(Recognition, attempt.signal, choose, listening(invitation));
                 } catch {
                     fastSpeech = false; // do not try it again on this page
                     invitation = messages.repeat;

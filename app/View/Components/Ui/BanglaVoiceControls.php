@@ -12,6 +12,33 @@ class BanglaVoiceControls extends Component
 {
     use Localizable;
 
+    /**
+     * Other Bangla names people say for a product. market-voice.js already accepts small spelling differences
+     * (পেয়াজ, শশা, মুরগী) and names written as one word, so only list really different words here.
+     */
+    private const SPOKEN_NAMES = [
+        'rice_fine' => ['চিকন চাল'],
+        'lentil' => ['মসুরের ডাল', 'মসুরি ডাল', 'মসুর', 'মুসুর ডাল', 'মুসুরির ডাল'],
+        'onion' => ['পিয়াজ'],
+        'green_chilli' => ['কাঁচা লঙ্কা'],
+        'tomato' => ['টম্যাটো', 'টমাটো'],
+        'pumpkin' => ['মিষ্টি কুমড়ো', 'মিষ্টি লাউ'],
+        'cauliflower' => ['ফুল কপি'],
+        'cabbage' => ['বাঁধা কপি', 'পাতা কপি'],
+        'fish_katla' => ['কাতল', 'কাতল মাছ'],
+        'fish_tilapia' => ['টিলাপিয়া', 'টিলাপিয়া মাছ'],
+        'fish_prawn' => ['চিংড়ি', 'চিংড়ি মাছ', 'গলদা', 'গলদা চিংড়ি মাছ'],
+        'beef' => ['গরু মাংস', 'গরুর গোশত', 'গোমাংস'],
+        'mutton' => ['ছাগলের মাংস', 'খাসির গোশত', 'মাটন'],
+        'chicken_broiler' => ['ব্রয়লার', 'বয়লার মুরগি', 'বয়লার', 'ফার্মের মুরগি'],
+        'chicken_sonali' => ['সোনালি', 'সোনালিকা মুরগি'],
+        'egg_chicken' => ['মুরগি ডিম', 'ফার্মের ডিম', 'ফার্মের মুরগির ডিম'],
+        'egg_duck' => ['হাঁস ডিম'],
+        'milk_cow' => ['দুধ', 'গাভীর দুধ'],
+        'oil_mustard' => ['সরিষা তেল', 'সর্ষের তেল', 'সরষের তেল'],
+        'oil_soybean' => ['সয়াবিন', 'সয়াবিনের তেল'],
+    ];
+
     public bool $canPost;
 
     public array $products = [];
@@ -28,7 +55,9 @@ class BanglaVoiceControls extends Component
         $this->withLocale('bn', function () use ($board) {
             $names = MarketPrice::itemNames();
             foreach (MarketPrice::ITEMS as $code => [$group]) {
-                $this->products[$code] = ['name' => $names[$code], 'group' => $group];
+                $this->products[$code] = [
+                    'name' => $names[$code], 'group' => $group, 'spoken' => self::SPOKEN_NAMES[$code] ?? [],
+                ];
             }
 
             foreach ($board as $row) {
