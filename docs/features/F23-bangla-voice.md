@@ -7,7 +7,8 @@ Sprint 4, [issue #90](https://github.com/imoooooooon/KrishiBondhu/issues/90), Me
 1. Sign in on localhost or HTTPS. From any page with the app layout, tap the microphone in the bottom right. Allow the microphone when the browser asks.
 2. Ask “আলুর দাম কত?” or “সরু চালের দাম”. Listening stops when you stop talking. The panel should show today's prices on the first matching page and read them aloud if a Bangla voice is available. No need to submit a search. Use **Stop**, **Hear prices** or close the panel.
 3. Follow **Market prices** for the full search. Starting from the price board keeps the selected market and price type. A conflicting group is omitted. Check that the spoken unit and amount match today's column.
-4. Try “আলু আর পেঁয়াজ”, close during recognition, and deny microphone permission. No new search should run. The manual controls should still work.
+4. Try “চালের দাম” or “আলু আর পেঁয়াজ”: the panel asks which product you mean. Tap one to see its prices.
+5. Close during recognition, and deny microphone permission. No new search should run. The manual controls should still work.
 
 ## Moving the microphone button (#139, Jarif)
 
@@ -77,8 +78,8 @@ For “প্রতি একক” there is one extra question before the amoun
 ## How it works
 
 - The signed-in view renders `BanglaVoiceControls` with product labels. The market page also supplies today’s observations from F11. Laravel switches to Bangla while formatting them and restores the page language.
-- `public/js/market-voice.js` matches whole product names and possessive endings. Longer names take priority so হাঁসের ডিম selects duck eggs. It does not interpret markets, quantities or price types.
-- A single match triggers a read-only GET to the existing MarketPriceController. The browser reads the results from the returned page without executing its scripts or navigating away. On the market page it also selects the product. The planned `voice.speak` route remains a placeholder.
+- `public/js/market-voice.js` matches whole product names and possessive endings. Longer names take priority so হাঁসের ডিম selects duck eggs. Both sides are first reduced to one simple spelling, so পেয়াজ, শশা, মুরগী and কাঁচামরিচ also match. Really different names (ব্রয়লার, পাতা কপি) are listed in `SPOKEN_NAMES` in `BanglaVoiceControls`. A general word (চাল, মুরগি, ডিম, মাছ) or several products shows a choice. Chrome returns up to five guesses and the first one that names a product or command is used. It does not interpret markets, quantities or price types.
+- A single match or a tapped choice triggers a read-only GET to the existing MarketPriceController. The browser reads the results from the returned page without executing its scripts or navigating away. On the market page it also selects the product. The planned `voice.speak` route remains a placeholder.
 - Chrome sends speech to its own service. Other recordings go to Google Gemini through Laravel. Krishi Bondhu does not store it. On the free tier Google may use the content to improve its products, so the panel asks people not to say private details. Dictated form details reach the application when the farmer publishes the job. Playback prefers a Bangladesh voice, then another Bangla voice. Input and playback may be available independently.
 
 Run `php artisan test --filter=BanglaVoiceTest` for rendering and price checks and `--filter=TranscribeVoiceTest` for transcription (Gemini is faked). With Node 22.7+ or 24, run `node --test tests/js/*.test.mjs` for matching, commands, dates, amounts, the silence check and the WAV format. No JS packages or build step are needed.

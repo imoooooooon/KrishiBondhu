@@ -4,6 +4,7 @@ namespace Tests\Feature\MarketPrices;
 
 use App\Models\MarketPrice;
 use App\Models\Role;
+use App\View\Components\Ui\BanglaVoiceControls;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -34,6 +35,17 @@ class BanglaVoiceTest extends TestCase
             ->assertSee('data-movable')->assertSee('js/voice-move.js')
             ->assertSee('data-search="'.route('market-prices.index').'"', false)
             ->assertSee('data-readings="[]"', false)->assertDontSee('data-market-filters');
+    }
+
+    public function test_the_assistant_knows_every_product_and_no_spoken_name_means_two_products(): void
+    {
+        $this->actingAs($this->userWith(Role::BUYER));
+        $products = (new BanglaVoiceControls([]))->products;
+
+        $this->assertSame(MarketPrice::itemCodes(), array_keys($products));
+        $spoken = collect($products)->flatMap(fn (array $product) => [$product['name'], ...$product['spoken']]);
+        $this->assertSame([], $spoken->duplicates()->all());
+        $this->assertContains('ব্রয়লার', $products['chicken_broiler']['spoken']);
     }
 
     public function test_service_shortcuts_follow_farm_job_permissions(): void
