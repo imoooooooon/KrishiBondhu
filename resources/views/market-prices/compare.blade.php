@@ -2,7 +2,7 @@
     Market price comparison (route market-prices.compare, public). F13. Controller: PriceComparisonController@index.
     The visitor chooses a product, sell or buy, and (optionally) wholesale or retail. The page ranks that product's
     latest actual price at each market: selling = highest first, buying = cheapest first. Retail and wholesale are
-    never mixed. The ranking comes from MarketPriceService::comparison(); this view only formats it.
+    never mixed. The ranking comes from PriceComparisonService::comparison(); this view only formats it.
     Contributors' names and notes are never shown. The form is a plain GET form: it works without JavaScript and a
     comparison can be shared.
 
@@ -15,7 +15,7 @@
 
     Location and transport: the visitor's location is typed (F12's place search), pinned on the map or the browser's
     own. Without one, public/js/price-compare.js asks the browser once per visit (only when a product is chosen); if
-    that is refused or fails, the prices still show. With a location, $transport (MarketPriceService::afterTransport)
+    that is refused or fails, the prices still show. With a location, $transport (PriceComparisonService::afterTransport)
     adds the road distance, the journey time leaving now, and the total after transport for $quantity units
     (wholesale: goods at $rate Taka per tonne per km + the person one way at $travel Taka per km; retail: the person
     there and back), and the rows follow $transport['order']: most profitable first. Without a location they stay in
@@ -25,14 +25,14 @@
 --}}
 @use('App\Models\MarketPrice')
 @use('App\Models\CropListing')
-@use('App\Services\MarketPriceService')
+@use('App\Services\PriceComparisonService')
 @use('App\Services\MarketDistanceService', 'Distance')
 @php
     $typeName = mb_strtolower(MarketPrice::typeLabels()[$type]);
     $intraday = $item !== null && MarketPrice::changesDuringDay($item);
     $ranked = $comparison['ranked'] ?? collect();
     $older = $comparison['older'] ?? collect();
-    $recentDays = CropListing::localiseDigits((string) MarketPriceService::COMPARISON_RECENT_DAYS);
+    $recentDays = CropListing::localiseDigits((string) PriceComparisonService::RECENT_DAYS);
     $history = fn ($price) => route('market-prices.index', ['item' => $price->item_code, 'market' => $price->market_id, 'type' => $price->price_type]);
     $trend = fn ($price) => route('market-prices.trends', ['item' => $price->item_code, 'market' => $price->market_id, 'type' => $price->price_type]);
     $unitName = $item ? MarketPrice::unitName(MarketPrice::ITEMS[$item][1]) : '';
@@ -178,7 +178,7 @@
                 @endif
 
                 @if ($overRetailLimit)
-                    <x-ui.alert tone="warning" :title="__('Retail is for up to :max :unit', ['max' => CropListing::localiseDigits(MarketPriceService::COMPARISON_RETAIL_MAX_QUANTITY), 'unit' => $unitName])">
+                    <x-ui.alert tone="warning" :title="__('Retail is for up to :max :unit', ['max' => CropListing::localiseDigits(PriceComparisonService::RETAIL_MAX_QUANTITY), 'unit' => $unitName])">
                         <p>{{ __('For :quantity :unit, compare wholesale prices: the transport is worked out for goods, not only your own trip.', ['quantity' => CropListing::localiseDigits($quantity), 'unit' => $unitName]) }}</p>
                         <x-ui.button size="md" variant="secondary" class="mt-4" :href="$otherType('wholesale')">{{ __('Compare wholesale prices instead') }}</x-ui.button>
                     </x-ui.alert>

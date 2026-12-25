@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\MarketPrices\ComparePricesRequest;
 use App\Models\MarketPrice;
 use App\Services\MarketDistanceService;
-use App\Services\MarketPriceService;
 use App\Services\PlaceSearchService;
+use App\Services\PriceComparisonService;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 
@@ -17,13 +17,13 @@ use Illuminate\View\View;
  * journey time and what the deal is worth after transport, and the list is ordered most profitable first.
  * Retail for more than 20 units gets no transport figures: the page asks the visitor to compare wholesale.
  * Spec: docs/features/F13-market-price-comparison.md. This controller only coordinates: the filters are checked by
- * ComparePricesRequest, the ranking and transport rules live in MarketPriceService, and the location, distances and
+ * ComparePricesRequest, the ranking and transport rules live in PriceComparisonService, and the location, distances and
  * journey times come from F12's PlaceSearchService and MarketDistanceService.
  */
 class PriceComparisonController extends Controller
 {
     public function __construct(
-        private readonly MarketPriceService $prices,
+        private readonly PriceComparisonService $comparisons,
         private readonly PlaceSearchService $places,
         private readonly MarketDistanceService $distances,
     ) {}
@@ -31,7 +31,7 @@ class PriceComparisonController extends Controller
     public function index(ComparePricesRequest $request): View
     {
         $item = $request->item();
-        $comparison = $item ? $this->prices->comparison($item, $request->type(), $request->mode()) : null;
+        $comparison = $item ? $this->comparisons->comparison($item, $request->type(), $request->mode()) : null;
         $location = $this->places->locate($request->placeQuery(), $request->coordinates(), $request->placeName(), nameTheArea: true);
 
         return view('market-prices.compare', $location + [
@@ -45,7 +45,7 @@ class PriceComparisonController extends Controller
             'quantityTyped' => $request->quantityTyped(),
             'rate' => $request->rate(),
             'travel' => $request->travel(),
-            'overRetailLimit' => MarketPriceService::exceedsRetailLimit($request->type(), $request->quantity()),
+            'overRetailLimit' => PriceComparisonService::exceedsRetailLimit($request->type(), $request->quantity()),
             'transport' => $this->transport($request, $comparison, $location['coordinates']),
         ]);
     }
@@ -61,7 +61,7 @@ class PriceComparisonController extends Controller
     private function transport(ComparePricesRequest $request, ?array $comparison, ?array $coordinates): ?array
     {
         if ($comparison === null || $coordinates === null || $comparison['ranked']->isEmpty()
-            || MarketPriceService::exceedsRetailLimit($request->type(), $request->quantity())) {
+            || PriceComparisonService::exceedsRetailLimit($request->type(), $request->quantity())) {
             return null;
         }
 
@@ -69,7 +69,7 @@ class PriceComparisonController extends Controller
             $comparison['ranked']->pluck('market_id')->unique()->values()->all(), routeAll: true);
         $routes = $nearby['rows']->keyBy(fn (array $row) => $row['market']->id)->all();
 
-        return $this->prices->afterTransport($comparison['ranked'], $routes, $request->quantity(), $request->rate(),
+        return $this->comparisons->afterTransport($comparison['ranked'], $routes, $request->quantity(), $request->rate(),
             $request->travel(), $request->mode(), $request->type()) + ['by_road' => $nearby['by_road'], 'period' => $nearby['period']];
     }
 }
