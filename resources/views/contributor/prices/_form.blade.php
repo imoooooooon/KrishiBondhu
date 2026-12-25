@@ -10,18 +10,7 @@
     $radioError = fn (string $key) => $errors->first($key);
 @endphp
 
-@if ($errors->any())
-    <x-ui.alert tone="danger" role="alert" tabindex="-1"
-        :title="trans_choice('Please fix :count problem.|Please fix :count problems.', count($errors->all()), ['count' => count($errors->all())])">
-        <ul class="stack stack-sm">
-            @foreach ($errors->getMessages() as $key => $messages)
-                @foreach ($messages as $message)
-                    <li><a href="#field-{{ $key }}">{{ $message }}</a></li>
-                @endforeach
-            @endforeach
-        </ul>
-    </x-ui.alert>
-@endif
+@include('contributor._errors')
 
 {{-- What is being recorded: a price seen at the market, or an estimate for tomorrow. --}}
 <fieldset class="fieldset" id="field-entry_kind" tabindex="-1">
