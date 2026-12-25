@@ -126,18 +126,15 @@ class MarketLocationController extends Controller
     }
 
     /**
-     * What the location form shows. The place box shows the place in use; after a search that found no single
-     * place (none, several, or the search failed), it keeps the visitor's text so it can be corrected.
+     * What the location form shows: the place box (see PlaceSearchService::locate) and the departure and order.
      *
      * @param  array<string, mixed>  $location
      * @return array{q: string, day: string, time: string, sort: string}
      */
     private function formValues(NearbyMarketsRequest $request, array $location): array
     {
-        $unresolved = $location['query'] !== null && ($location['choices'] !== null || $location['searchFailed']);
-
         return [
-            'q' => (string) ($unresolved ? $location['query'] : $location['placeName']),
+            'q' => $location['placeBox'],
             'day' => $request->departureDay(),
             'time' => $request->departure()->format('H:i'),
             'sort' => $request->sort(),

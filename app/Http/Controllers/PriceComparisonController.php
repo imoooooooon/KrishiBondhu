@@ -47,9 +47,6 @@ class PriceComparisonController extends Controller
             'travel' => $request->travel(),
             'overRetailLimit' => MarketPriceService::exceedsRetailLimit($request->type(), $request->quantity()),
             'transport' => $this->transport($request, $comparison, $location['coordinates']),
-            // The place box shows the place in use; after a search that found no single place, the visitor's text.
-            'placeBox' => (string) ($location['query'] !== null && ($location['choices'] !== null || $location['searchFailed'])
-                ? $location['query'] : $location['placeName']),
         ]);
     }
 
