@@ -121,7 +121,7 @@
 }
 .voice-shortcuts a:hover, .voice-shortcuts a:focus-visible { background: var(--accent-bg); }
 .voice-shortcuts svg { color: var(--accent-fg); flex: none; }
-.voice-panel [data-review] button {
+.voice-panel .voice-results button {
     display: block;
     width: 100%;
     padding: var(--space-3);
@@ -132,8 +132,8 @@
     border: 1px solid var(--border);
     overflow-wrap: anywhere;
 }
-.voice-panel [data-review] button + button { margin-top: var(--space-2); }
-.voice-panel [data-review] button:hover { background: var(--accent-bg); }
+.voice-panel .voice-results button + button { margin-top: var(--space-2); }
+.voice-panel .voice-results button:hover { background: var(--accent-bg); }
 .voice-tools { justify-content: center; }
 .voice-panel [data-question] { overflow-wrap: anywhere; }
 .voice-panel [data-answer] > * { width: 100%; }
