@@ -42,15 +42,7 @@
         @endif
 
         <form method="GET" action="{{ route('markets.index') }}" class="card stack mb-6" role="search" aria-label="{{ __('Your location') }}" data-location-form>
-            @if ($coordinates)
-                <input type="hidden" name="lat" value="{{ $coordinates[0] }}" data-location-lat>
-                <input type="hidden" name="lng" value="{{ $coordinates[1] }}" data-location-lng>
-                <input type="hidden" name="place" value="{{ $placeName }}" data-location-place>
-            @else
-                <input type="hidden" name="lat" value="" data-location-lat disabled>
-                <input type="hidden" name="lng" value="" data-location-lng disabled>
-                <input type="hidden" name="place" value="" data-location-place disabled>
-            @endif
+            @include('markets._location-fields')
 
             <h2 class="t-title-3">{{ __('Where are you?') }}</h2>
             {{-- spellcheck off: place names (Karwan, Mohasthan) are not dictionary words. --}}

@@ -37,11 +37,13 @@ class PlaceSearchService
     /**
      * Where the visitor is, for a location form (F12's market pages, F13's comparison): the coordinates from the URL,
      * or the result of searching the typed place. A search with several results asks the visitor to choose one; with
-     * one result it is used straight away. placeName is what the place box shows: the found place, the chosen place,
-     * or (with $nameTheArea) the name of the area around a position sent by "Use my location".
+     * one result it is used straight away. placeName is the place in use: the found place, the chosen place, or (with
+     * $nameTheArea) the name of the area around a position sent by "Use my location". placeBox is what the place box
+     * shows: the place in use, or, after a search that found no single place (none, several, or the search failed), the
+     * visitor's own text so it can be corrected.
      *
      * @param  array{0: float, 1: float}|null  $coordinates
-     * @return array{coordinates: array{0: float, 1: float}|null, placeName: string|null, query: string|null, choices: list<array<string, mixed>>|null, searchFailed: bool}
+     * @return array{coordinates: array{0: float, 1: float}|null, placeName: string|null, query: string|null, choices: list<array<string, mixed>>|null, searchFailed: bool, placeBox: string}
      */
     public function locate(?string $query, ?array $coordinates, ?string $placeName, bool $nameTheArea = false): array
     {
@@ -52,7 +54,7 @@ class PlaceSearchService
                 $result['placeName'] = $this->nameOf(...$coordinates) ?? __('your current location');
             }
 
-            return $result;
+            return $this->withPlaceBox($result);
         }
 
         $found = $this->search($query);
@@ -65,7 +67,15 @@ class PlaceSearchService
             $result['choices'] = $found; // none, or several to choose from
         }
 
-        return $result;
+        return $this->withPlaceBox($result);
+    }
+
+    /** Adds placeBox (see locate()) to a location result. */
+    private function withPlaceBox(array $result): array
+    {
+        $unresolved = $result['query'] !== null && ($result['choices'] !== null || $result['searchFailed']);
+
+        return $result + ['placeBox' => (string) ($unresolved ? $result['query'] : $result['placeName'])];
     }
 
     /**

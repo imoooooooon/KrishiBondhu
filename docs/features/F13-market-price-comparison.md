@@ -65,14 +65,14 @@ All GET query parameters, so a comparison can be refreshed or shared. Bangla dig
 
 A wrong value sends the visitor back to the empty comparison page with the error shown.
 
-### 3.2 The comparison (`MarketPriceService::comparison()`)
+### 3.2 The comparison (`PriceComparisonService::comparison()`)
 
 - Two queries (the latest prices and their markets), however many markets there are.
 - Ties in price are ordered by market name, then id, so the order never changes between visits.
 - The gaps and badges are worked out in the service with brick/math, never with floats in the view.
 - Contributor names and notes are never shown.
 
-### 3.3 After transport (`MarketPriceService::afterTransport()`)
+### 3.3 After transport (`PriceComparisonService::afterTransport()`)
 
 - The km used is the distance shown (rounded to 0.1 km), so the visitor can check the sum.
 - Each part (goods, trip, goods value) is rounded half up to paisa, so the parts shown add up to the total.
@@ -99,7 +99,7 @@ No change. F13 reads `market_prices` and `markets`.
 | Route | `routes/modules/market-prices.php` (`market-prices.compare`, `throttle:30,1,market-price-compare`) |
 | Controller | `app/Http/Controllers/PriceComparisonController.php` |
 | Request | `app/Http/Requests/MarketPrices/ComparePricesRequest.php`; the location rules shared with F12 in `app/Http/Requests/Markets/ChoosesLocation.php` |
-| Rules | `MarketPriceService::comparison()`, `comparisonGaps()`, `exceedsRetailLimit()`, `afterTransport()` and the `COMPARISON_*` constants |
+| Rules | `PriceComparisonService` (`comparison()`, `comparisonGaps()`, `exceedsRetailLimit()`, `afterTransport()` and its constants); the latest prices come from F11's `MarketPriceService::latestPrices()` |
 | Location, distances | F12's `PlaceSearchService::locate()` and `MarketDistanceService::nearby()` |
 | Model | `MarketPrice::daysOld()`, `ageLabel()` |
 | View | `resources/views/market-prices/compare.blade.php`; "Compare markets" links in `market-prices/index.blade.php` |
